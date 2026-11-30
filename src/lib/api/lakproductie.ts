@@ -78,6 +78,38 @@ export async function getLakproductieItems(): Promise<LakproductieItem[]> {
   return data.items;
 }
 
+export type LakorderOpvolgingBron = {
+  bonnr: number;
+  blijnnr: number;
+  productielijnnr: number | null;
+  artnr: string;
+  omschrijving: string | null;
+  leverancier: string | null;
+  behandeling: string | null;
+  kleurTechniekAfwerking: string | null;
+  openSaldo: number | null;
+};
+
+export type LakorderOpvolgingResponse = {
+  teBestellen: (LakorderOpvolgingBron & {
+    productiedeadline: string | null;
+    status: Extract<LakproductieStatus, "Nog te bestellen" | "Deels gereserveerd"> | null;
+    relatieTotKlantorderregel: null;
+  })[];
+  besteld: (LakorderOpvolgingBron & {
+    ordnr: number;
+    ordlijnnr: number;
+    bestellingsdatum: string | null;
+    beloofdeLeverdatum: string | null;
+    ontvangen: boolean | null;
+    externeStap: string | null;
+  })[];
+};
+
+export function getLakorderOpvolging(): Promise<LakorderOpvolgingResponse> {
+  return request<LakorderOpvolgingResponse>("GET", "/lakproduktie/opvolging");
+}
+
 export type CreateBestellingLine = {
   artnr: string;
   omschrijving: string;

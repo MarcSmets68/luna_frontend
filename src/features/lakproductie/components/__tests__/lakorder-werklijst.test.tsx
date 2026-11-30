@@ -18,6 +18,12 @@ function zichtbareArtikels() {
 }
 
 describe("Lakorders werklijst", () => {
+  it("shows a load error instead of an empty or fixture worklist", () => {
+    render(<LakorderWerklijst werklijsten={null} />);
+    expect(screen.getByRole("alert")).toHaveTextContent("Lakorders konden niet worden geladen");
+    expect(screen.queryByRole("tablist")).not.toBeInTheDocument();
+  });
+
   it("sorts by deadline, then source reference, with unknown deadlines last", () => {
     renderProef();
     expect(zichtbareArtikels()).toEqual(["DEMO-LAK-01", "DEMO-LAK-02", "DEMO-LAK-04", "DEMO-LAK-03"]);
