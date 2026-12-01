@@ -87,7 +87,7 @@ export function OffertesPage({
 
   return (
     <div>
-      <PageHeader section="Offertes" title="Alle offertes">
+      <PageHeader section="Offertes" title="Alle offertes" density="compact">
         <span>Pagina {page}</span>
       </PageHeader>
 
@@ -97,7 +97,7 @@ export function OffertesPage({
         <p className="text-sm text-muted-foreground">Geen offertes gevonden.</p>
       ) : (
         <>
-          <Table mobileLabel="Offertes">
+          <Table mobileLabel="Offertes" density="compact">
             <TableHeader>
               <TableRow>
                 <TableHead>Offnr<span className="sm:hidden"> / versie</span></TableHead>

@@ -622,7 +622,7 @@ export function OfferteLijnenEditor(props: OfferteLijnenEditorProps) {
 
   return (
     <div>
-      <Table containerClassName="scroll-pr-48">
+      <Table density="compact" className="md:[&_input]:h-8 md:[&_input]:text-[13px] md:[&_select]:text-[13px]" containerClassName="scroll-pr-48">
         <TableHeader>
           <TableRow>
             <TableHead>Lijnnr</TableHead>
