@@ -277,7 +277,8 @@ export function BonDetailPage({
         lpostnr: form.lpostnr,
         lstad: form.lstad,
       };
-      await updateBon(bon.bonnr, payload);
+      const updated = await updateBon(bon.bonnr, payload);
+      setBon(updated);
       markSaved();
       setEditing(false);
       router.refresh();
