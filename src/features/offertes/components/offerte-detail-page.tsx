@@ -24,11 +24,11 @@ import {
 
 function DetailField({ label, value }: { label: string; value: string }) {
   return (
-    <div className="grid grid-cols-1 gap-1 sm:grid-cols-[140px_1fr] sm:items-center sm:gap-3">
+    <div className="grid grid-cols-1 gap-1 sm:grid-cols-[140px_1fr] sm:items-center sm:gap-3 md:grid-cols-[112px_minmax(0,1fr)] md:gap-2">
       <div className="text-[11px] font-semibold tracking-[0.04em] text-muted-foreground uppercase">
         {label}
       </div>
-      <div className="text-sm text-foreground">{value || "\u2014"}</div>
+      <div className="min-w-0 wrap-anywhere text-sm text-foreground md:text-[13px] md:leading-5">{value || "\u2014"}</div>
     </div>
   );
 }
@@ -45,7 +45,7 @@ function EditField({
   type?: string;
 }) {
   return (
-    <label className="grid grid-cols-1 gap-1 sm:grid-cols-[140px_1fr] sm:items-center sm:gap-3">
+    <label className="grid grid-cols-1 gap-1 sm:grid-cols-[140px_1fr] sm:items-center sm:gap-3 md:grid-cols-[112px_minmax(0,1fr)] md:gap-2">
       <span className="text-[11px] font-semibold tracking-[0.04em] text-muted-foreground uppercase">
         {label}
       </span>
@@ -53,7 +53,7 @@ function EditField({
         type={type}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="font-normal normal-case"
+        className="font-normal normal-case md:h-8 md:text-[13px]"
       />
     </label>
   );
@@ -269,13 +269,14 @@ export function OfferteDetailPage({
       </div>
 
       <EntityDetailHeader
+        density="compact"
         title={`Offerte ${offerte.offnr}/${offerte.versie}`}
         subtitle={undefined}
         dirty={editing && isDirty}
         actions={headerActions}
       />
 
-      <div className="mb-3 -mt-6 text-[13px] text-[#5e5e5e]">
+      <div className="mb-3 -mt-6 text-[13px] text-[#5e5e5e] md:-mt-1">
         Klant{" "}
         <Link href={`/klanten/${offerte.klnr}`} className="underline">
           {offerte.naam}
@@ -291,12 +292,12 @@ export function OfferteDetailPage({
         <p role="alert" className="mb-4 text-sm text-destructive">{convertError}</p>
       )}
 
-      <Card className="mb-6">
+      <Card className="mb-6 md:mb-4 md:[--card-spacing:--spacing(3)]">
         <CardContent>
           {editing ? (
             <>
-              <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-                <FieldGroup title="Algemeen">
+              <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 md:gap-4">
+                <FieldGroup title="Algemeen" density="compact">
                   <DetailField label="Offnr" value={String(offerte.offnr)} />
                   <DetailField label="Versie" value={String(offerte.versie)} />
                   <EditField label="Datum" value={form.datum} onChange={(v) => setField("datum", v)} type="date" />
@@ -307,7 +308,7 @@ export function OfferteDetailPage({
                   <EditField label="Munt" value={form.munt} onChange={(v) => setField("munt", v)} />
                 </FieldGroup>
 
-                <FieldGroup title="Commercieel">
+                <FieldGroup title="Commercieel" density="compact">
                   <DetailField label="Bedrag" value={formatBedrag(offerte.bedrag)} />
                   <DetailField label="Btw" value={formatBedrag(offerte.btw)} />
                   <EditField
@@ -339,8 +340,9 @@ export function OfferteDetailPage({
                 </FieldGroup>
               </div>
 
-              <div className="mt-6">
+              <div className="mt-6 md:mt-3">
                 <FlagGrid
+                  density="compact"
                   title="Kenmerken"
                   items={[
                     {
@@ -372,8 +374,8 @@ export function OfferteDetailPage({
             </>
           ) : (
             <>
-              <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-                <FieldGroup title="Algemeen">
+              <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 md:gap-4">
+                <FieldGroup title="Algemeen" density="compact">
                   <DetailField label="Offnr" value={String(offerte.offnr)} />
                   <DetailField label="Versie" value={String(offerte.versie)} />
                   <DetailField label="Datum" value={formatDatum(offerte.datum)} />
@@ -384,7 +386,7 @@ export function OfferteDetailPage({
                   <DetailField label="Munt" value={offerte.munt} />
                 </FieldGroup>
 
-                <FieldGroup title="Commercieel">
+                <FieldGroup title="Commercieel" density="compact">
                   <DetailField label="Status" value={statusLabel(offerte)} />
                   <DetailField label="Bedrag" value={formatBedrag(offerte.bedrag)} />
                   <DetailField label="Btw" value={formatBedrag(offerte.btw)} />
@@ -398,8 +400,9 @@ export function OfferteDetailPage({
                 </FieldGroup>
               </div>
 
-              <div className="mt-6">
+              <div className="mt-6 md:mt-3">
                 <FlagGrid
+                  density="compact"
                   title="Kenmerken"
                   items={[
                     {
