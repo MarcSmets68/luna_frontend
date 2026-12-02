@@ -119,6 +119,10 @@ describe("Lakorders werklijst", () => {
     expect(dialoog.getByText("Reservaties:").parentElement).toHaveTextContent("Onbekend");
     expect(dialoog.getByText("Verpakkingsveelvouden:").parentElement).toHaveTextContent("Onbekend");
     expect(dialoog.getAllByRole("button")).toEqual([dialoog.getByRole("button", { name: "Annuleren" })]);
+    const annuleren = dialoog.getByRole("button", { name: "Annuleren" });
+    annuleren.focus();
+    await user.tab({ shift: true });
+    expect(dialoog.getByRole("region", { name: "Bestelregels per leverancier" })).toHaveFocus();
     await user.click(dialoog.getByRole("button", { name: "Annuleren" }));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(screen.getByText("3 geselecteerd (2 buiten de filters)")).toBeVisible();

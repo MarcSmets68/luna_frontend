@@ -34,7 +34,12 @@ export function LakorderBestelpreview({ regels, disabled }: { regels: PreviewReg
             Proef met testgegevens. Elke leverancier krijgt een aparte preview. Er wordt niets besteld of opgeslagen.
           </DialogDescription>
         </DialogHeader>
-        <div className="min-h-0 space-y-4 overflow-y-auto">
+        <div
+          role="region"
+          aria-label="Bestelregels per leverancier"
+          tabIndex={0}
+          className="min-h-0 space-y-4 overflow-y-auto rounded-lg focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+        >
           <dl className="flex flex-wrap gap-x-6 gap-y-1 rounded-lg bg-muted/60 px-3 py-2 text-xs">
             <div className="flex gap-1.5"><dt>Reservaties:</dt><dd className="font-medium">{ONBEKEND}</dd></div>
             <div className="flex gap-1.5"><dt>Verpakkingsveelvouden:</dt><dd className="font-medium">{ONBEKEND}</dd></div>
