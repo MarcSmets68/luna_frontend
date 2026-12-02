@@ -57,7 +57,7 @@ function DetailField({ label, value }: { label: string; value: string }) {
       <div className="text-[11px] font-semibold tracking-[0.04em] text-muted-foreground uppercase">
         {label}
       </div>
-      <div className="text-sm text-foreground">{value || "\u2014"}</div>
+      <div className="min-w-0 wrap-anywhere text-sm text-foreground md:text-[13px] md:leading-5">{value || "\u2014"}</div>
     </div>
   );
 }
@@ -88,7 +88,7 @@ function EditField({
         type={type}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="mt-1 font-normal normal-case"
+        className="mt-1 font-normal normal-case md:mt-0.5 md:h-8 md:text-[13px]"
       />
     </label>
   );
@@ -277,7 +277,8 @@ export function BonDetailPage({
         lpostnr: form.lpostnr,
         lstad: form.lstad,
       };
-      await updateBon(bon.bonnr, payload);
+      const updated = await updateBon(bon.bonnr, payload);
+      setBon(updated);
       markSaved();
       setEditing(false);
       router.refresh();
@@ -371,13 +372,14 @@ export function BonDetailPage({
       </div>
 
       <EntityDetailHeader
+        density="compact"
         title={`Bon ${bon.bonnr}`}
         subtitle={undefined}
         dirty={editing && isDirty}
         actions={headerActions}
       />
 
-      <div className="mb-3 -mt-6 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-[#5e5e5e]">
+      <div className="mb-3 -mt-6 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-[#5e5e5e] md:-mt-1">
         <BonStatusBadge stempel={bon.stempel} />
         <span>
           Klant{" "}
@@ -393,7 +395,7 @@ export function BonDetailPage({
       </div>
 
       <OrderCodeHelp />
-      <Card className="mb-6">
+      <Card className="mb-6 md:mb-4 md:[--card-spacing:--spacing(3)]">
         <CardHeader>
           <div className="text-[11px] font-semibold tracking-[0.04em] text-muted-foreground uppercase">
             Ordergegevens
@@ -402,7 +404,7 @@ export function BonDetailPage({
         <CardContent>
           {editing ? (
             <>
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 md:gap-y-2 xl:grid-cols-4">
                 <DetailField label="Bonnr" value={String(bon.bonnr)} />
                 <EditField label="Type" value={form.type} onChange={(v) => setField("type", v)} />
                 <DetailField label="Orderstatus" value={bon.stempel ? `${getStempelLabel(bon.stempel)} (${bon.stempel})` : "Onbekend"} />
@@ -444,8 +446,9 @@ export function BonDetailPage({
                 <EditField label="Opmerking" value={form.opm} onChange={(v) => setField("opm", v)} />
               </div>
 
-              <div className="mt-6">
+              <div className="mt-6 md:mt-3">
                 <FlagGrid
+                  density="compact"
                   title="Kenmerken"
                   items={[
                     {
@@ -464,12 +467,12 @@ export function BonDetailPage({
                 />
               </div>
 
-              <Separator className="my-4" />
+              <Separator className="my-4 md:my-3" />
               <div>
                 <div className="mb-2 text-[11px] font-semibold tracking-[0.08em] text-muted-foreground uppercase">
                   Extra klantnummers
                 </div>
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 md:gap-y-2 xl:grid-cols-4">
                   <EditField
                     label="Klnr2"
                     value={form.klnr2}
@@ -485,12 +488,12 @@ export function BonDetailPage({
                 </div>
               </div>
 
-              <Separator className="my-4" />
+              <Separator className="my-4 md:my-3" />
               <div>
                 <div className="mb-2 text-[11px] font-semibold tracking-[0.08em] text-muted-foreground uppercase">
                   Afleveradres
                 </div>
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 md:gap-y-2 xl:grid-cols-4">
                   <EditField label="Naam" value={form.lnaam} onChange={(v) => setField("lnaam", v)} />
                   <EditField
                     label="Naam 1"
@@ -511,12 +514,12 @@ export function BonDetailPage({
                 </div>
               </div>
 
-              <Separator className="my-4" />
+              <Separator className="my-4 md:my-3" />
               <div>
                 <div className="mb-2 text-[11px] font-semibold tracking-[0.08em] text-muted-foreground uppercase">
                   Bedragen (extra)
                 </div>
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 md:gap-y-2 xl:grid-cols-4">
                   <EditField
                     label="Recupel bedrag"
                     value={form.recupelBedrag}
@@ -536,7 +539,7 @@ export function BonDetailPage({
             </>
           ) : (
             <>
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 md:gap-y-2 xl:grid-cols-4">
                 <DetailField label="Bonnr" value={String(bon.bonnr)} />
                 <DetailField label="Type" value={getBonTypeLabel(bon.type)} />
                 <DetailField label="Orderstatus" value={bon.stempel ? `${getStempelLabel(bon.stempel)} (${bon.stempel})` : "Onbekend"} />
@@ -555,8 +558,9 @@ export function BonDetailPage({
                 <DetailField label="Opmerking" value={bon.opm} />
               </div>
 
-              <div className="mt-6">
+              <div className="mt-6 md:mt-3">
                 <FlagGrid
+                  density="compact"
                   title="Kenmerken"
                   items={[
                     {
@@ -579,12 +583,12 @@ export function BonDetailPage({
 
               {heeftExtraKlantnrs && (
                 <>
-                  <Separator className="my-4" />
+                  <Separator className="my-4 md:my-3" />
                   <div>
                     <div className="mb-2 text-[11px] font-semibold tracking-[0.08em] text-muted-foreground uppercase">
                       Extra klantnummers
                     </div>
-                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 md:gap-y-2 xl:grid-cols-4">
                       {Boolean(bon.klnr2) && (
                         <DetailField label="Klnr2" value={String(bon.klnr2)} />
                       )}
@@ -598,7 +602,7 @@ export function BonDetailPage({
 
               {heeftAfleveradres && (
                 <>
-                  <Separator className="my-4" />
+                  <Separator className="my-4 md:my-3" />
                   <div>
                     <div className="mb-2 text-[11px] font-semibold tracking-[0.08em] text-muted-foreground uppercase">
                       Afleveradres
@@ -615,12 +619,12 @@ export function BonDetailPage({
                 </>
               )}
 
-              <Separator className="my-4" />
+              <Separator className="my-4 md:my-3" />
               <div>
                 <div className="mb-2 text-[11px] font-semibold tracking-[0.08em] text-muted-foreground uppercase">
                   Bedragen (extra)
                 </div>
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 md:gap-y-2 xl:grid-cols-4">
                   <DetailField label="Recupel bedrag" value={formatBedrag(bon.recupelBedrag)} />
                   <DetailField label="A-bedrag" value={formatBedrag(bon.aBedrag)} />
                 </div>
@@ -660,7 +664,7 @@ export function BonDetailPage({
           {rows.length === 0 ? (
             <p className="text-sm text-muted-foreground">Geen lijnen gevonden voor deze order.</p>
           ) : (
-            <Table>
+            <Table density="compact">
               <TableHeader>
                 <TableRow>
                   <TableHead className="w-8" />

@@ -414,6 +414,30 @@ describe("BonDetailPage", () => {
     expect(refreshMock).toHaveBeenCalled();
   });
 
+  it("shows the saved reference in read-only mode without reloading", async () => {
+    stubFetch();
+    const user = userEvent.setup();
+    const savedReference = "Nieuwe orderreferentie";
+    updateBonMock.mockResolvedValue({ ...mockBon, uRef: savedReference });
+
+    render(<BonDetailPage bon={mockBon} lijnen={[]} />);
+    expect(screen.getByText(mockBon.uRef)).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Bewerken" }));
+    const referenceInput = screen.getByRole("textbox", { name: "Uw referentie" });
+    await user.clear(referenceInput);
+    await user.type(referenceInput, savedReference);
+    await user.click(screen.getByRole("button", { name: "Opslaan" }));
+
+    expect(updateBonMock).toHaveBeenCalledWith(
+      mockBon.bonnr,
+      expect.objectContaining({ uRef: savedReference })
+    );
+    expect(await screen.findByRole("button", { name: "Bewerken" })).toBeInTheDocument();
+    expect(screen.getByText(savedReference)).toBeInTheDocument();
+    expect(screen.queryByText(mockBon.uRef)).not.toBeInTheDocument();
+  });
+
   it("shows an error and stays in edit mode when the update API call fails", async () => {
     stubFetch();
     const user = userEvent.setup();

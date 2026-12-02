@@ -2,7 +2,7 @@ import { BON_STEMPEL_LABELS } from "../lib/bon-stempel";
 
 export function OrderCodeHelp() {
   return (
-    <details className="mb-4 rounded-xl border border-border bg-card px-4 py-3 text-sm">
+    <details className="mb-4 rounded-xl border border-border bg-card px-4 py-3 text-sm md:mb-3 md:px-3 md:py-2 md:text-[13px]">
       <summary className="cursor-pointer font-medium text-primary-600 focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-ring">
         Uitleg bij ordercodes
       </summary>

@@ -6,9 +6,13 @@ import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { Columns3 } from "lucide-react"
 
-type TableProps = React.ComponentProps<"table"> & { mobileLabel?: string; containerClassName?: string }
+type TableProps = React.ComponentProps<"table"> & {
+  mobileLabel?: string
+  containerClassName?: string
+  density?: "default" | "compact"
+}
 
-function Table({ className, mobileLabel, containerClassName, ...props }: TableProps) {
+function Table({ className, mobileLabel, containerClassName, density = "default", ...props }: TableProps) {
   const [expanded, setExpanded] = React.useState(false)
   const scrollRef = React.useRef<HTMLDivElement>(null)
   const id = React.useId()
@@ -51,7 +55,11 @@ function Table({ className, mobileLabel, containerClassName, ...props }: TablePr
       <table
         data-slot="table"
         data-mobile-columns={mobileLabel ? (expanded ? "all" : "priority") : undefined}
-        className={cn("w-full caption-bottom text-sm", className)}
+        className={cn(
+          "w-full caption-bottom text-sm",
+          density === "compact" && "md:text-[13px] md:leading-5 md:[&>thead>tr>th]:h-9 md:[&>thead>tr>th]:px-3 md:[&>tbody>tr>td]:px-3 md:[&>tbody>tr>td]:py-1.5",
+          className
+        )}
         {...props}
       />
       {mobileLabel && expanded && <div aria-hidden="true" data-slot="table-scroll-tail" className="hidden" />}

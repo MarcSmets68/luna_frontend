@@ -88,7 +88,7 @@ export function OrdersPage({
 
   return (
     <div>
-      <PageHeader section="Orders & Productie" title="Alle orders">
+      <PageHeader section="Orders & Productie" title="Alle orders" density="compact">
         <span>Pagina {page}</span>
       </PageHeader>
 
@@ -99,7 +99,7 @@ export function OrdersPage({
         <p className="text-sm text-muted-foreground">Geen orders gevonden.</p>
       ) : (
         <>
-          <Table mobileLabel="Orders">
+          <Table mobileLabel="Orders" density="compact">
             <TableHeader>
               <TableRow>
                 <TableHead>Bonnr</TableHead>

@@ -16,6 +16,11 @@ bun dev
 
 Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
 
+For the read-only Lakorders trial, run the development server with
+`LAKORDER_OPVOLGING=1` and `API_BASE_URL` set to the test PASOE API base
+ending in `/web`. Open `/lakproduktie/opvolging` after signing in. The
+trial is disabled outside development; its fixtures are only used by tests.
+
 ### Voorraad: Aanvulling nakijken
 
 Set the server-side `LUNA_AANVULLING_PILOT_GROEP` (article group) and

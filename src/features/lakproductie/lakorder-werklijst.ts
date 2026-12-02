@@ -1,4 +1,4 @@
-import type { LakproductieBron, LakproductieStatus } from "@/lib/api/lakproductie";
+import type { LakorderOpvolgingBron, LakorderOpvolgingResponse, LakproductieBron, LakproductieStatus } from "@/lib/api/lakproductie";
 
 type Bronregel = {
   bron: LakproductieBron;
@@ -14,9 +14,13 @@ type Bronregel = {
 export type TeBestellenRegel = Bronregel & {
   productiedeadline: string | null;
   status: Extract<LakproductieStatus, "Nog te bestellen" | "Deels gereserveerd"> | null;
+  relatieTotKlantorderregel?: null;
+  kleurOnbepaald?: boolean;
+  maatBevestigd?: boolean | null;
 };
 
 export type BesteldeRegel = Bronregel & {
+  inkoopreferentie?: string;
   bestellingsdatum: string | null;
   beloofdeLeverdatum: string | null;
   ontvangen: boolean | null;
@@ -24,7 +28,6 @@ export type BesteldeRegel = Bronregel & {
 };
 
 export type LakordersData = {
-  // The source supplies one canonical row per verified need, not one per raw source row.
   teBestellen: Readonly<Record<string, TeBestellenRegel>>;
   besteld: Readonly<Record<string, BesteldeRegel>>;
 };
@@ -32,6 +35,47 @@ export type LakordersData = {
 export const ONBEKEND = "Onbekend";
 const bronVolgorde = new Intl.Collator("nl-BE", { numeric: true });
 const brusselseDatum = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Brussels" });
+
+function mapBron({
+  bonnr, blijnnr, productielijnnr, artnr, omschrijving, leverancier, behandeling, kleurTechniekAfwerking, openSaldo,
+}: LakorderOpvolgingBron): Bronregel {
+  const productie = productielijnnr !== null;
+  return {
+    bron: productie ? "lopende-productielijnen" : "lopende-orders",
+    bronreferentie: productie ? `${bonnr} / ${blijnnr} / ${productielijnnr}` : `${bonnr} / ${blijnnr}`,
+    artnr,
+    omschrijving: omschrijving ?? ONBEKEND,
+    leverancier,
+    behandeling,
+    kleurTechniekAfwerking,
+    openSaldo,
+  };
+}
+
+export function mapLakorderOpvolging(response: LakorderOpvolgingResponse): LakordersData {
+  return {
+    teBestellen: Object.fromEntries(response.teBestellen.map((regel) => {
+      const bron = mapBron(regel);
+      return [`${bron.bron}:${bron.bronreferentie}`, {
+        ...bron,
+        productiedeadline: regel.productiedeadline,
+        status: regel.status,
+        ...(regel.productielijnnr === null ? {} : { relatieTotKlantorderregel: regel.relatieTotKlantorderregel }),
+      } satisfies TeBestellenRegel];
+    })),
+    besteld: Object.fromEntries(response.besteld.map((regel) => [
+      `${regel.ordnr}:${regel.ordlijnnr}`,
+      {
+        ...mapBron(regel),
+        inkoopreferentie: `${regel.ordnr} / ${regel.ordlijnnr}`,
+        bestellingsdatum: regel.bestellingsdatum,
+        beloofdeLeverdatum: regel.beloofdeLeverdatum,
+        ontvangen: regel.ontvangen,
+        externeStap: regel.externeStap,
+      } satisfies BesteldeRegel,
+    ])),
+  };
+}
 
 export function brusselseDag(datum: Date): string {
   return brusselseDatum.format(datum);
