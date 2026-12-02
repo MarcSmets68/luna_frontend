@@ -1,17 +1,24 @@
-import { notFound } from "next/navigation";
+import { notFound, unstable_rethrow } from "next/navigation";
 import { AppShell } from "@/components/layout/app-shell";
 import { LakorderWerklijst } from "@/features/lakproductie/components/lakorder-werklijst";
-import { maakLakorderFixtures } from "@/features/lakproductie/lakorder-fixtures";
 import { lakorderProefBeschikbaar } from "@/features/lakproductie/lakorder-proef";
-import { brusselseDag, maakLakordersWerklijsten } from "@/features/lakproductie/lakorder-werklijst";
+import { brusselseDag, maakLakordersWerklijsten, mapLakorderOpvolging } from "@/features/lakproductie/lakorder-werklijst";
+import { getLakorderOpvolging } from "@/lib/api-client";
 
-export default function LakorderOpvolgingPage() {
+export default async function LakorderOpvolgingPage() {
   if (!lakorderProefBeschikbaar()) notFound();
 
-  const vandaag = brusselseDag(new Date());
+  let werklijsten: ReturnType<typeof maakLakordersWerklijsten> | null = null;
+  try {
+    const bron = mapLakorderOpvolging(await getLakorderOpvolging());
+    werklijsten = maakLakordersWerklijsten(bron, brusselseDag(new Date()));
+  } catch (error) {
+    unstable_rethrow(error);
+  }
+
   return (
     <AppShell>
-      <LakorderWerklijst werklijsten={maakLakordersWerklijsten(maakLakorderFixtures(vandaag), vandaag)} />
+      <LakorderWerklijst werklijsten={werklijsten} />
     </AppShell>
   );
 }

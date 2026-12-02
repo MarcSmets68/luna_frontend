@@ -220,6 +220,12 @@ function Werklijst({ regels, opvolgen }: { regels: Regel[]; opvolgen: boolean })
                   {regel.bron !== "min-max-voorraad" && (
                     <span className="mt-1 block text-xs text-muted-foreground">{regel.bronreferentie ?? ONBEKEND}</span>
                   )}
+                  {"relatieTotKlantorderregel" in regel && regel.relatieTotKlantorderregel === null && (
+                    <span className="block text-xs text-muted-foreground">Relatie tot orderregel: {ONBEKEND}</span>
+                  )}
+                  {"inkoopreferentie" in regel && regel.inkoopreferentie && (
+                    <span className="block text-xs text-muted-foreground">Inkoop: {regel.inkoopreferentie}</span>
+                  )}
                 </TableCell>
                 <TableCell mobileHidden>{regel.leverancier ?? ONBEKEND}</TableCell>
                 <TableCell mobileHidden className="whitespace-normal">
@@ -254,7 +260,7 @@ function Werklijst({ regels, opvolgen }: { regels: Regel[]; opvolgen: boolean })
   );
 }
 
-export function LakorderWerklijst({ werklijsten }: { werklijsten: Werklijsten }) {
+export function LakorderWerklijst({ werklijsten }: { werklijsten: Werklijsten | null }) {
   return (
     <>
       <PageHeader section="Productie" title="Lakorders opvolgen">
@@ -265,20 +271,29 @@ export function LakorderWerklijst({ werklijsten }: { werklijsten: Werklijsten })
       </PageHeader>
       <p className="mb-4 flex items-start gap-2 rounded-lg border border-border bg-card px-4 py-3 text-sm text-muted-foreground">
         <FlaskConical aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-primary" />
-        <span><strong className="font-semibold text-foreground">Proefweergave met testgegevens.</strong> Selecteren en vooraf bekijken kan; bestellen niet. Niet gekoppeld aan OpenEdge.</span>
+        <span>
+          <strong className="font-semibold text-foreground">Alleen-lezen proef via LunaNew.</strong>{" "}
+          Selectie is alleen voor een preview; bestellen kan niet. De lijsten bevestigen niet of een behoefte of bestelling nog openstaat.
+        </span>
       </p>
-      <Tabs defaultValue="te-bestellen">
-        <TabsList aria-label="Lakorders">
-          <TabsTrigger value="te-bestellen">Te bestellen</TabsTrigger>
-          <TabsTrigger value="besteld">Besteld, op te volgen</TabsTrigger>
-        </TabsList>
-        <TabsContent value="te-bestellen" keepMounted>
-          <Werklijst regels={werklijsten.teBestellen} opvolgen={false} />
-        </TabsContent>
-        <TabsContent value="besteld" keepMounted>
-          <Werklijst regels={werklijsten.besteld} opvolgen />
-        </TabsContent>
-      </Tabs>
+      {werklijsten ? (
+        <Tabs defaultValue="te-bestellen">
+          <TabsList aria-label="Lakorders">
+            <TabsTrigger value="te-bestellen">Te bestellen</TabsTrigger>
+            <TabsTrigger value="besteld">Besteld, op te volgen</TabsTrigger>
+          </TabsList>
+          <TabsContent value="te-bestellen" keepMounted>
+            <Werklijst regels={werklijsten.teBestellen} opvolgen={false} />
+          </TabsContent>
+          <TabsContent value="besteld" keepMounted>
+            <Werklijst regels={werklijsten.besteld} opvolgen />
+          </TabsContent>
+        </Tabs>
+      ) : (
+        <p role="alert" className="rounded-xl border border-destructive/50 bg-card p-6 text-sm text-destructive">
+          Lakorders konden niet worden geladen. Probeer de pagina opnieuw te laden.
+        </p>
+      )}
     </>
   );
 }
