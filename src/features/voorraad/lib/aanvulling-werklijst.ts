@@ -48,6 +48,12 @@ const signaalVolgorde: Record<Signaal, number> = {
 
 export const AANVULLING_PAGE_SIZE = 6;
 
+function decimaleEenheden(waarde: number) {
+  const [coefficient, exponent = "0"] = waarde.toString().split("e");
+  const [geheel, fractie = ""] = coefficient.split(".");
+  return { eenheden: BigInt(geheel + fractie), exponent: Number(exponent) - fractie.length };
+}
+
 export function classificeer(artikel: AanvullingArtikel): {
   beschikbaar: number | null;
   signaal: Signaal;
@@ -62,14 +68,22 @@ export function classificeer(artikel: AanvullingArtikel): {
     };
   }
 
-  const beschikbaar = voorraad - gereserveerd;
-  if (beschikbaar <= 0) {
+  const fysiek = decimaleEenheden(voorraad);
+  const reservatie = decimaleEenheden(gereserveerd);
+  const minimum = voorraadMin !== null && Number.isFinite(voorraadMin) && voorraadMin >= 0
+    ? decimaleEenheden(voorraadMin) : null;
+  const schaal = Math.min(fysiek.exponent, reservatie.exponent, minimum?.exponent ?? Infinity);
+  const opSchaal = ({ eenheden, exponent }: ReturnType<typeof decimaleEenheden>) =>
+    eenheden * BigInt(10) ** BigInt(exponent - schaal);
+  const saldo = opSchaal(fysiek) - opSchaal(reservatie);
+  const beschikbaar = Number(`${saldo}e${schaal}`);
+  if (saldo <= BigInt(0)) {
     return { beschikbaar, signaal: "dringend", reden: "Intern beschikbaar is nul of negatief." };
   }
-  if (voorraadMin === null || !Number.isFinite(voorraadMin) || voorraadMin < 0) {
+  if (minimum === null) {
     return { beschikbaar, signaal: "te-controleren", reden: "Geen geldig intern minimum bekend." };
   }
-  if (beschikbaar < voorraadMin) {
+  if (saldo < opSchaal(minimum)) {
     return { beschikbaar, signaal: "onder-minimum", reden: "Intern beschikbaar ligt onder het minimum." };
   }
   return { beschikbaar, signaal: "geen-signaal", reden: "Intern beschikbaar haalt het minimum." };

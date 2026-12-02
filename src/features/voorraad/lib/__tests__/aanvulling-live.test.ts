@@ -79,6 +79,24 @@ describe("live aanvullingbron", () => {
     expect(request).not.toHaveBeenCalled();
   });
 
+  it("classificeert decimale saldi precies op of net onder het minimum", async () => {
+    vi.mocked(request).mockResolvedValueOnce({
+      items: [
+        { ...artikel, artnr: "A", voorraad: 0.3, gereserveerd: 0.2, voorraadMin: 0.1 },
+        { ...artikel, artnr: "B", voorraad: 0.3, gereserveerd: 0.2, voorraadMin: 0.10000000000000002 },
+      ],
+      peildatum: null,
+      afgekapt: false,
+    });
+
+    await expect(laadAanvullingWerklijst(aanvullingLiveBron, {})).resolves.toMatchObject({
+      artikelen: [
+        { artnr: "B", beschikbaar: 0.1, signaal: "onder-minimum" },
+        { artnr: "A", beschikbaar: 0.1, signaal: "geen-signaal" },
+      ],
+    });
+  });
+
   it("laat een redirect bij een verlopen sessie door", async () => {
     vi.mocked(request).mockImplementationOnce(() => redirect("/api/auth/session-expired"));
     await expect(laadAanvullingWerklijst(aanvullingLiveBron, {})).rejects.toMatchObject({
