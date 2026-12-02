@@ -1,3 +1,4 @@
+import { unstable_rethrow } from "next/navigation";
 import type { ArtikelItem } from "@/lib/api-client";
 
 export type AanvullingArtikel = Pick<ArtikelItem, "artnr" | "omschrijvingNl" | "groep" | "stock" | "geblokkeerd"> & {
@@ -23,6 +24,8 @@ export interface AanvullingBron {
   lees(): Promise<AanvullingMomentopname | null>;
 }
 
+export class AanvullingPilotNietGeconfigureerd extends Error {}
+
 export const signalen = {
   dringend: "Dringend",
   "onder-minimum": "Onder minimum",
@@ -45,6 +48,12 @@ const signaalVolgorde: Record<Signaal, number> = {
 
 export const AANVULLING_PAGE_SIZE = 6;
 
+function decimaleEenheden(waarde: number) {
+  const [coefficient, exponent = "0"] = waarde.toString().split("e");
+  const [geheel, fractie = ""] = coefficient.split(".");
+  return { eenheden: BigInt(geheel + fractie), exponent: Number(exponent) - fractie.length };
+}
+
 export function classificeer(artikel: AanvullingArtikel): {
   beschikbaar: number | null;
   signaal: Signaal;
@@ -59,14 +68,22 @@ export function classificeer(artikel: AanvullingArtikel): {
     };
   }
 
-  const beschikbaar = voorraad - gereserveerd;
-  if (beschikbaar <= 0) {
+  const fysiek = decimaleEenheden(voorraad);
+  const reservatie = decimaleEenheden(gereserveerd);
+  const minimum = voorraadMin !== null && Number.isFinite(voorraadMin) && voorraadMin >= 0
+    ? decimaleEenheden(voorraadMin) : null;
+  const schaal = Math.min(fysiek.exponent, reservatie.exponent, minimum?.exponent ?? Infinity);
+  const opSchaal = ({ eenheden, exponent }: ReturnType<typeof decimaleEenheden>) =>
+    eenheden * BigInt(10) ** BigInt(exponent - schaal);
+  const saldo = opSchaal(fysiek) - opSchaal(reservatie);
+  const beschikbaar = Number(`${saldo}e${schaal}`);
+  if (saldo <= BigInt(0)) {
     return { beschikbaar, signaal: "dringend", reden: "Intern beschikbaar is nul of negatief." };
   }
-  if (voorraadMin === null || !Number.isFinite(voorraadMin) || voorraadMin < 0) {
+  if (minimum === null) {
     return { beschikbaar, signaal: "te-controleren", reden: "Geen geldig intern minimum bekend." };
   }
-  if (beschikbaar < voorraadMin) {
+  if (saldo < opSchaal(minimum)) {
     return { beschikbaar, signaal: "onder-minimum", reden: "Intern beschikbaar ligt onder het minimum." };
   }
   return { beschikbaar, signaal: "geen-signaal", reden: "Intern beschikbaar haalt het minimum." };
@@ -81,14 +98,6 @@ function opties(waarden: (string | null)[]) {
     .sort((a, b) => a.localeCompare(b, "nl-BE"));
 }
 
-async function leesBron(bron: AanvullingBron) {
-  try {
-    return await bron.lees();
-  } catch {
-    return null;
-  }
-}
-
 export async function laadAanvullingWerklijst(bron: AanvullingBron, params: AanvullingZoekparams) {
   const urgentie = leesFilter(params.urgentie);
   const filters = {
@@ -98,7 +107,16 @@ export async function laadAanvullingWerklijst(bron: AanvullingBron, params: Aanv
     urgentie: Object.hasOwn(signalen, urgentie) ? urgentie as Signaal : "",
   };
 
-  const snapshot = await leesBron(bron);
+  let snapshot: AanvullingMomentopname | null;
+  try {
+    snapshot = await bron.lees();
+  } catch (error) {
+    unstable_rethrow(error);
+    if (error instanceof AanvullingPilotNietGeconfigureerd) {
+      return { status: "niet-beschikbaar" as const, reden: "pilot-niet-geconfigureerd" as const, filters };
+    }
+    snapshot = null;
+  }
   if (!snapshot) {
     return { status: "niet-beschikbaar" as const, filters };
   }

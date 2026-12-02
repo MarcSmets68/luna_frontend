@@ -30,6 +30,37 @@ type ArtikelenResponse = {
   hasMore: boolean;
 };
 
+export type AanvullingSnapshotArtikel = {
+  artnr: string;
+  omschrijvingNl: string | null;
+  groep: string;
+  leverancierNr: number;
+  leverancier: string | null;
+  stock: boolean;
+  geblokkeerd: boolean;
+  voorraad: number | null;
+  gereserveerd: number | null;
+  voorraadMin: number | null;
+  minimumBewustIngesteld: boolean | null;
+  externAantal: number | null;
+  externGereserveerd: number | null;
+  openInkoop: number | null;
+  bevestigdeLeverdatum: string | null;
+};
+
+type AanvullingSnapshotResponse = {
+  items: AanvullingSnapshotArtikel[];
+  peildatum: string | null;
+  afgekapt: boolean;
+};
+
+export function getAanvullingSnapshot(groep: string, levnr: string) {
+  return request<AanvullingSnapshotResponse>(
+    "GET",
+    `/artikel/aanvulling/snapshot?groep=${encodeURIComponent(groep)}&levnr=${encodeURIComponent(levnr)}`,
+  );
+}
+
 /**
  * Paged list of artikelen (products/inventory). No exact total count is
  * available - see Backend/README.md ("No exact totalCount") - so pagination

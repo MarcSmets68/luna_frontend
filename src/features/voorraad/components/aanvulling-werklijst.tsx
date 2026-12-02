@@ -71,8 +71,14 @@ export function AanvullingWerklijst({ resultaat }: { resultaat: WerklijstResulta
         <PageHeader section="Voorraad" title="Aanvulling nakijken" />
         <div role="alert" className="rounded-xl border border-error/30 bg-error-bg p-4 text-sm text-error-fg">
           <p className="font-semibold">Voorraadgegevens niet beschikbaar</p>
-          <p className="mt-1">De werklijst kon niet worden geladen.</p>
-          <Link href={paginalink(1)} prefetch={false} className="mt-2 inline-block underline">Opnieuw proberen</Link>
+          {resultaat.reden === "pilot-niet-geconfigureerd" ? (
+            <p className="mt-1">Pilot niet geconfigureerd.</p>
+          ) : (
+            <>
+              <p className="mt-1">De werklijst kon niet worden geladen.</p>
+              <Link href={paginalink(1)} prefetch={false} className="mt-2 inline-block underline">Opnieuw proberen</Link>
+            </>
+          )}
         </div>
       </div>
     );
