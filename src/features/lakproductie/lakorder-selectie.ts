@@ -32,9 +32,9 @@ export function controleerBestelregel(
 }
 
 function splitsAantal(tekst: string) {
-  if (!/^\d+(?:[.,]\d+)?$/.test(tekst)) return null;
+  if (!/^(?:\d+|\d*[.,]\d+)$/.test(tekst)) return null;
   const [geheel, decimalen = ""] = tekst.split(/[.,]/);
-  return [geheel.replace(/^0+(?=\d)/, ""), decimalen.replace(/0+$/, "")] as const;
+  return [(geheel || "0").replace(/^0+(?=\d)/, ""), decimalen.replace(/0+$/, "")] as const;
 }
 
 export function geldigBestelaantal(tekst: string, maximum: string): string | null {

@@ -181,6 +181,21 @@ describe("Lakorders werklijst", () => {
     expect(screen.getByRole("button", { name: "Bestelpreview" })).toBeEnabled();
   });
 
+  it("accepts comma and dot fractions without a leading zero", async () => {
+    const user = userEvent.setup();
+    renderProef();
+    for (const [artikel, waarde] of [["01", ",5"], ["02", ".5"]]) {
+      await user.click(screen.getByRole("checkbox", { name: `Selecteer DEMO-LAK-${artikel}` }));
+      const aantal = screen.getByRole("textbox", { name: `Aantal DEMO-LAK-${artikel}` });
+      await user.clear(aantal);
+      await user.type(aantal, waarde);
+      expect(aantal).toHaveValue(waarde);
+    }
+    await user.click(screen.getByRole("button", { name: "Bestelpreview" }));
+    const dialoog = within(screen.getByRole("dialog", { name: "Bestelpreview per leverancier" }));
+    expect(dialoog.getAllByText("0,5")).toHaveLength(2);
+  });
+
   it("uses the calendar day in Brussels, including the daylight-saving offset", () => {
     expect(brusselseDag(new Date("2026-07-19T22:30:00Z"))).toBe("2026-07-20");
     expect(brusselseDag(new Date("2026-11-19T22:30:00Z"))).toBe("2026-11-19");
