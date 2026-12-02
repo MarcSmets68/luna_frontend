@@ -15,6 +15,8 @@ export type TeBestellenRegel = Bronregel & {
   productiedeadline: string | null;
   status: Extract<LakproductieStatus, "Nog te bestellen" | "Deels gereserveerd"> | null;
   relatieTotKlantorderregel?: null;
+  kleurOnbepaald?: boolean;
+  maatBevestigd?: boolean | null;
 };
 
 export type BesteldeRegel = Bronregel & {

@@ -4,12 +4,17 @@ import { useId, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, FlaskConical } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
 import { PageHeader } from "@/components/ui/page-header";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { controleerBestelregel, geldigBestelaantal } from "../lakorder-selectie";
 import { ONBEKEND, type maakLakordersWerklijsten } from "../lakorder-werklijst";
 import { BRON_LABELS, BronBadge } from "./bron-badge";
+import { LakorderBestelpreview, type PreviewRegel } from "./lakorder-bestelpreview";
 
 type Werklijsten = ReturnType<typeof maakLakordersWerklijsten>;
 type Regel = Werklijsten["teBestellen"][number] | Werklijsten["besteld"][number];
@@ -57,11 +62,85 @@ function Filter({
   );
 }
 
+function Bestelkeuze({
+  regel, gegevens, keuze, onChange,
+}: {
+  regel: Regel;
+  gegevens: ReturnType<typeof controleerBestelregel>;
+  keuze: string | undefined;
+  onChange: (waarde?: string) => void;
+}) {
+  const id = useId();
+  const reden = "reden" in gegevens ? gegevens.reden : undefined;
+  const maximum = "maximum" in gegevens ? gegevens.maximum : undefined;
+  const gekozen = keuze !== undefined;
+  const ongeldig = keuze !== undefined && maximum !== undefined && geldigBestelaantal(keuze, maximum) === null;
+
+  return (
+    <>
+      <Checkbox
+        className="col-start-1 row-start-1 mt-0.5 data-disabled:cursor-not-allowed data-disabled:opacity-50"
+        aria-label={`Selecteer ${regel.artnr}`}
+        aria-describedby={reden ? `${id}-reden` : undefined}
+        checked={gekozen}
+        disabled={maximum === undefined}
+        onCheckedChange={(checked) => onChange(checked ? maximum : undefined)}
+      />
+      {reden && <span id={`${id}-reden`} className="col-start-2 whitespace-normal text-xs text-muted-foreground">{reden}</span>}
+      {gekozen && maximum !== undefined && (
+        <div className="col-start-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+          <label htmlFor={id}>Aantal</label>
+          <Input
+            id={id}
+            inputMode="decimal"
+            className="h-7 w-20"
+            value={keuze}
+            onChange={(event) => onChange(event.target.value)}
+            aria-label={`Aantal ${regel.artnr}`}
+            aria-invalid={ongeldig}
+            aria-describedby={`${id}-maximum`}
+          />
+          <span id={`${id}-maximum`} className={ongeldig ? "text-destructive" : "text-muted-foreground"}>
+            {ongeldig ? `Kies meer dan 0 en maximaal ${maximum}.` : `Max. ${maximum}`}
+          </span>
+        </div>
+      )}
+    </>
+  );
+}
+
 function Werklijst({ regels, opvolgen }: { regels: Regel[]; opvolgen: boolean }) {
   const [keuzes, setKeuzes] = useState<Record<string, string>>({});
-  const gefilterd = regels.filter((regel) =>
+  const [selectie, setSelectie] = useState(() => new Map<string, string>());
+  const rijen = regels.map((regel) => ({ regel, gegevens: opvolgen ? null : controleerBestelregel(regel) }));
+  const gefilterd = rijen.filter(({ regel }) =>
     filters.every(({ label, waarde }) => !keuzes[label] || keuzes[label] === waarde(regel)),
   );
+  const previewRegels: PreviewRegel[] = [];
+  let geselecteerd = 0;
+  for (const { regel, gegevens } of rijen) {
+    const keuze = selectie.get(regel.id);
+    if (keuze === undefined || !gegevens || !("maximum" in gegevens)) continue;
+    geselecteerd++;
+    const aantal = geldigBestelaantal(keuze, gegevens.maximum);
+    if (aantal !== null) {
+      const { leverancier, afwerking } = gegevens;
+      previewRegels.push({ ...regel, leverancier, afwerking, aantal });
+    }
+  }
+  const verborgen = geselecteerd - gefilterd.filter(({ regel, gegevens }) =>
+    gegevens && "maximum" in gegevens && selectie.has(regel.id),
+  ).length;
+  const ongeldigeSelectie = previewRegels.length !== geselecteerd;
+
+  function wijzigSelectie(id: string, waarde?: string) {
+    setSelectie((vorige) => {
+      const volgende = new Map(vorige);
+      if (waarde === undefined) volgende.delete(id);
+      else volgende.set(id, waarde);
+      return volgende;
+    });
+  }
 
   return (
     <>
@@ -77,9 +156,23 @@ function Werklijst({ regels, opvolgen }: { regels: Regel[]; opvolgen: boolean })
           />
         ))}
       </div>
-      <p className="mb-3 text-sm text-muted-foreground" aria-live="polite">
-        {gefilterd.length} {gefilterd.length === 1 ? "regel" : "regels"}
-      </p>
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <p className="text-sm text-muted-foreground" aria-live="polite">
+          {gefilterd.length} {gefilterd.length === 1 ? "regel" : "regels"}
+        </p>
+        {!opvolgen && (
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-sm text-muted-foreground" aria-live="polite">
+              {geselecteerd} geselecteerd{verborgen > 0 ? ` (${verborgen} buiten de filters)` : ""}
+            </span>
+            {geselecteerd > 0 && (
+              <Button size="sm" variant="ghost" onClick={() => setSelectie(new Map())}>Wis selectie</Button>
+            )}
+            <LakorderBestelpreview regels={previewRegels} disabled={!geselecteerd || ongeldigeSelectie} />
+            {ongeldigeSelectie && <p role="status" className="text-sm text-destructive">Pas de ongeldige aantallen aan.</p>}
+          </div>
+        )}
+      </div>
       {gefilterd.length === 0 ? (
         <p className="rounded-xl border border-border bg-card p-6 text-sm text-muted-foreground">
           {regels.length ? "Geen regels voor de gekozen filters." : "Geen regels in deze werklijst."}
@@ -104,11 +197,23 @@ function Werklijst({ regels, opvolgen }: { regels: Regel[]; opvolgen: boolean })
             </TableRow>
           </TableHeader>
           <TableBody>
-            {gefilterd.map((regel) => (
+            {gefilterd.map(({ regel, gegevens }) => (
               <TableRow key={regel.id}>
                 <TableCell>
-                  <span className="font-medium text-foreground">{regel.artnr}</span>
-                  <span className="block text-xs text-muted-foreground">{regel.omschrijving}</span>
+                  <div className={gegevens ? "grid grid-cols-[auto_1fr] items-start gap-x-3 gap-y-1" : undefined}>
+                    <div className={gegevens ? "col-start-2 row-start-1" : undefined}>
+                      <span className="font-medium text-foreground">{regel.artnr}</span>
+                      <span className="block text-xs text-muted-foreground">{regel.omschrijving}</span>
+                    </div>
+                    {gegevens && (
+                      <Bestelkeuze
+                        regel={regel}
+                        gegevens={gegevens}
+                        keuze={selectie.get(regel.id)}
+                        onChange={(waarde) => wijzigSelectie(regel.id, waarde)}
+                      />
+                    )}
+                  </div>
                 </TableCell>
                 <TableCell mobileHidden>
                   <BronBadge bron={regel.bron} />
@@ -166,7 +271,10 @@ export function LakorderWerklijst({ werklijsten }: { werklijsten: Werklijsten | 
       </PageHeader>
       <p className="mb-4 flex items-start gap-2 rounded-lg border border-border bg-card px-4 py-3 text-sm text-muted-foreground">
         <FlaskConical aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-primary" />
-        <span><strong className="font-semibold text-foreground">Alleen-lezen proef via LunaNew.</strong> De lijsten bevestigen niet of een behoefte of bestelling nog openstaat.</span>
+        <span>
+          <strong className="font-semibold text-foreground">Alleen-lezen proef via LunaNew.</strong>{" "}
+          Selectie is alleen voor een preview; bestellen kan niet. De lijsten bevestigen niet of een behoefte of bestelling nog openstaat.
+        </span>
       </p>
       {werklijsten ? (
         <Tabs defaultValue="te-bestellen">
