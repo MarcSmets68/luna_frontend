@@ -65,10 +65,13 @@ describe("BestellingDetailPage", () => {
   it("posts a partial receipt by purchase-line key and updates the remaining balance and stock allocation", async () => {
     vi.spyOn(ontvangstApi, "getOntvangstSaldo").mockResolvedValue({ teLeveren: 5, ontvangbaar: 5, wachtOpVerzending: 0 });
     const book = vi.spyOn(ontvangstApi, "boekOntvangst").mockResolvedValue({
-      aantal: 2, teLeveren: 3, lijnStempel: "B", orderStempel: "B",
+      aantal: 2, teLeveren: 3, levDatum: "2026-07-20", lijnStempel: "B", orderStempel: "B",
       voorraad: 1, gereserveerd: 1, mailControle: false, printEtiket: true,
     });
-    render(<BestellingDetailPage bestelling={mockBestelling} lijnen={mockLijnen} ontvangstEnabled />);
+    const updatedDate = vi.spyOn(apiClient, "updateBestelorderLijnLeverdatum").mockResolvedValue({
+      ...mockLijnen[0], teLeveren: 3, levDatum: "2026-07-20", opm: "Bijgewerkt", lateForCustomerOrder: false,
+    });
+    render(<BestellingDetailPage bestelling={mockBestelling} lijnen={mockLijnen} ontvangstEnabled writesEnabled />);
     fireEvent.click(screen.getByRole("button", { name: "Ontvangen" }));
     const field = await screen.findByRole("spinbutton", { name: "Aantal ontvangen" });
     await waitFor(() => expect(field).toHaveValue(5));
@@ -77,6 +80,14 @@ describe("BestellingDetailPage", () => {
     expect(await screen.findByText("Ontvangst geboekt: 2. Rest: 3. Gereserveerd: 1. Naar voorraad: 1.")).toBeInTheDocument();
     expect(book).toHaveBeenCalledWith(2169001, 10, expect.objectContaining({ verwachtTeLeveren: 5, aantal: 2 }));
     expect(screen.getByText("Backorder")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Leverdatum wijzigen lijn 10" }));
+    expect(screen.getByLabelText("Nieuwe leverdatum lijn 10")).toHaveValue("2026-07-20");
+    expect(screen.getByRole("button", { name: "Ontvangen" })).toBeDisabled();
+    fireEvent.change(screen.getByLabelText("Opmerking leverdatum lijn 10"), { target: { value: "Bijgewerkt" } });
+    fireEvent.click(screen.getByRole("button", { name: "Datum opslaan" }));
+    await waitFor(() => expect(updatedDate).toHaveBeenCalledWith(2169001, 10, {
+      levDatum: "2026-07-20", opm: "Bijgewerkt",
+    }));
   });
 
   it("renders the ordnr as heading", () => {

@@ -27,6 +27,7 @@ export type OntvangstBoeking = {
 export type OntvangstResultaat = {
   aantal: number;
   teLeveren: number;
+  levDatum: string;
   lijnStempel: string;
   orderStempel: string;
   voorraad: number;

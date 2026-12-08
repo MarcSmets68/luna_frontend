@@ -383,7 +383,7 @@ export function BestellingDetailPage({
   function ontvangstGeboekt(lijnnr: number, result: OntvangstResultaat) {
     setBestelling((current) => ({ ...current, stempel: result.orderStempel }));
     setLijnen((current) => current.map((lijn) => lijn.lijnnr !== lijnnr ? lijn : {
-      ...lijn, teLeveren: result.teLeveren, stempel: result.lijnStempel,
+      ...lijn, teLeveren: result.teLeveren, levDatum: result.levDatum, stempel: result.lijnStempel,
     }));
     setOntvangstLijn(null);
     setError(null);
@@ -968,7 +968,7 @@ export function BestellingDetailPage({
                   {ontvangstEnabled && (
                     <TableCell>
                       {!isOpen && !isClosed && !bestelling.geparkeerd && !lineClosed && lijn.artnr && lijn.teLeveren > 0 && (
-                        <Button type="button" size="sm" variant="outline" onClick={() => setOntvangstLijn(lijn)}>
+                        <Button type="button" size="sm" variant="outline" disabled={isEditingThis || isWijzOrdThis} onClick={() => setOntvangstLijn(lijn)}>
                           Ontvangen
                         </Button>
                       )}
