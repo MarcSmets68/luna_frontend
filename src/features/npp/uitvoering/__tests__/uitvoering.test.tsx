@@ -77,6 +77,21 @@ describe("NPP uitvoering", () => {
     expect(push).toHaveBeenCalledWith("/npp/uitvoering/verpakking/12345/3/20");
   });
 
+  it("displays each returned configuration number next to its part", async () => {
+    vi.mocked(getTaak).mockResolvedValue({
+      ...detail,
+      onderdelen: [
+        ...detail.onderdelen,
+        { ...detail.onderdelen[0], configuratie: 4 },
+        { lijnnr: 2, artnr: "B-02", omschrijving: "Klem", aantal: 2 },
+      ],
+    });
+    render(<TaakDetailView taak={key} />);
+    expect(await screen.findByText(/A-01 · Profiel · Configuratie 3/)).toBeInTheDocument();
+    expect(screen.getByText(/A-01 · Profiel · Configuratie 4/)).toBeInTheDocument();
+    expect(screen.getByText(/B-02 · Klem · Aantal 2/)).not.toHaveTextContent("Configuratie");
+  });
+
   it("uses the server state for start, pause, resume, stop and confirmed finish", async () => {
     const user = userEvent.setup();
     vi.mocked(getTaak).mockResolvedValue(detail);

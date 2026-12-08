@@ -149,6 +149,7 @@ export function TaakDetailView({ taak }: { taak: TaakKey }) {
                 {detail.onderdelen.map((onderdeel) => (
                   <li key={`${onderdeel.configuratie ?? 0}/${onderdeel.lijnnr}`} className="py-2">
                     {onderdeel.artnr || "—"} · {onderdeel.omschrijving || `Regel ${onderdeel.lijnnr}`}
+                    {onderdeel.configuratie !== undefined && ` · Configuratie ${onderdeel.configuratie}`}
                     {onderdeel.aantal !== undefined && ` · Aantal ${onderdeel.aantal}`}
                   </li>
                 ))}
