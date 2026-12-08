@@ -28,13 +28,16 @@ function Badge({
 export function ReservatieQueueRow({
   item,
   productie = false,
+  sikta = false,
 }: {
   item: NppReservatieQueueItem;
   productie?: boolean;
+  sikta?: boolean;
 }) {
-  const href =
-    `/npp/reservaties/${item.bonnr}` +
-    (item.groepnr > 0 ? `?groepnr=${item.groepnr}` : "");
+  const params = new URLSearchParams();
+  if (item.groepnr > 0) params.set("groepnr", String(item.groepnr));
+  if (sikta) params.set("mode", "sikta");
+  const href = `/npp/reservaties/${item.bonnr}${params.size ? `?${params}` : ""}`;
   const lockId = item.lockId.trim();
   const meta = [item.plaatsingWijze, item.transport, item.stempel]
     .map((v) => v.trim())
@@ -51,7 +54,7 @@ export function ReservatieQueueRow({
           )}
         >
           Bon {item.bonnr}
-          {productie && <> &middot; LVB {item.groepnr}</>}
+          {(productie || (sikta && item.groepnr > 0)) && <> &middot; LVB {item.groepnr}</>}
         </span>
         <span className="text-sm text-muted-foreground">{item.naam}</span>
         <span className="text-xs text-muted-foreground">

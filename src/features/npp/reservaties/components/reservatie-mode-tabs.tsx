@@ -11,9 +11,11 @@ const MODES: { id: NppReservatieMode; label: string }[] = [
 export function ReservatieModeTabs({
   mode,
   onChange,
+  showSikta = false,
 }: {
   mode: NppReservatieMode;
   onChange: (mode: NppReservatieMode) => void;
+  showSikta?: boolean;
 }) {
   return (
     <div
@@ -21,7 +23,7 @@ export function ReservatieModeTabs({
       aria-label="Reservatiemodus"
       className="flex w-fit rounded-lg border border-border bg-card p-1"
     >
-      {MODES.map((m) => (
+      {(showSikta ? [...MODES, { id: "sikta", label: "Sikta / FUR" } as const] : MODES).map((m) => (
         <button
           key={m.id}
           type="button"

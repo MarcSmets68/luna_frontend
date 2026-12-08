@@ -6,4 +6,6 @@ export type {
   NppReservatieMode,
   NppReservatieQueue,
   NppReservatieQueueItem,
+  NppReservatieScanResult,
+  NppReservatieVariant,
 } from "@/lib/api-client";
