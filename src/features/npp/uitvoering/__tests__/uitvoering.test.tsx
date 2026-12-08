@@ -133,4 +133,25 @@ describe("NPP uitvoering", () => {
     expect(await screen.findByRole("button", { name: "Start" })).toBeEnabled();
     expect(boekTaakActie).toHaveBeenCalledTimes(1);
   });
+
+  it("only offers stop for a sawing session left open after QC", async () => {
+    const user = userEvent.setup();
+    const task = { ...key, mode: "zagen" } as const;
+    const stopOnly = { ...detail, ...task, beschikbaar: false, alleenStoppen: true, status: "actief" } as const;
+    vi.mocked(getTaak).mockResolvedValue(stopOnly);
+    vi.mocked(boekTaakActie).mockResolvedValue({ ...stopOnly, alleenStoppen: false, status: "gestopt" });
+    render(<TaakDetailView taak={task} />);
+    const stop = await screen.findByRole("button", { name: "Stop" });
+    expect(within(screen.getByRole("region", { name: "Uitvoering" })).getAllByRole("button")).toEqual([stop]);
+    await user.click(stop);
+    expect(boekTaakActie).toHaveBeenCalledWith(task, "stop", undefined);
+  });
+
+  it("lists a stop-only sawing task returned by the server", async () => {
+    const task = { ...detail, mode: "zagen", beschikbaar: false, alleenStoppen: true } as const;
+    vi.mocked(getTaken).mockResolvedValue({ items: [task], writesEnabled: true });
+    render(<TakenLijst mode="zagen" />);
+    expect(await screen.findByRole("link", { name: /Bon 12345 · Groep 2 · Regel 10/ }))
+      .toHaveAttribute("href", "/npp/uitvoering/zagen/12345/2/10");
+  });
 });

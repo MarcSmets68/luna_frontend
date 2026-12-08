@@ -54,7 +54,7 @@ export function TaakDetailView({ taak }: { taak: TaakKey }) {
   const loading = !detail && !error;
   const reservationMode = mode === "sikta" || mode === "fur" ? "sikta" : "productie";
   const needsLocation = mode === "verpakking" || mode === "sikta" || mode === "fur";
-  const canWrite = detail?.writesEnabled && detail.beschikbaar && !blocked;
+  const canWrite = detail?.writesEnabled && (detail.beschikbaar || detail.alleenStoppen) && !blocked;
 
   function reload() {
     setError("");
@@ -105,11 +105,11 @@ export function TaakDetailView({ taak }: { taak: TaakKey }) {
           <section aria-label="Uitvoering" className="flex flex-col gap-4 rounded-xl border bg-card p-4">
             <p role="status" className="font-medium">Status: {statusLabel[detail.status]}{detail.operator ? ` · ${detail.operator}` : ""}</p>
             {!detail.writesEnabled && <p className="text-sm text-muted-foreground">Alleen lezen — uitvoeringsacties zijn uitgeschakeld.</p>}
-            {detail.writesEnabled && !detail.beschikbaar && detail.status !== "afgewerkt" &&
+            {detail.writesEnabled && !detail.beschikbaar && !detail.alleenStoppen && detail.status !== "afgewerkt" &&
               <p className="text-sm text-muted-foreground">Deze taak is niet meer beschikbaar voor uitvoering.</p>}
             {canWrite && !confirm && (
               <div className="flex flex-wrap gap-2">
-                {actions[detail.status].map((actie) => (
+                {(detail.alleenStoppen ? (["stop"] as const) : actions[detail.status]).map((actie) => (
                   <Button key={actie} type="button" className="min-h-11" disabled={busy}
                     variant={actie === "stop" || actie === "pauze" ? "outline" : "default"}
                     onClick={() => actie === "afwerken" ? setConfirm(true) : void apply(actie)}>

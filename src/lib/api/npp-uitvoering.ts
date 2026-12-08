@@ -34,6 +34,7 @@ export interface TaakDetail extends Taak {
   operator: string | null;
   writesEnabled: boolean;
   beschikbaar: boolean;
+  alleenStoppen?: boolean;
   onderdelen: {
     lijnnr: number;
     configuratie?: number;
