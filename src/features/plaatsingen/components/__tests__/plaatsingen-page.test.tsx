@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ReactNode } from "react";
+import { StrictMode } from "react";
 import DetailRoute from "@/app/plaatsingen/[planr]/page";
 import { PlaatsingenPage } from "../plaatsingen-page";
 import type { PlaatsingItem } from "../../types";
@@ -132,6 +133,13 @@ describe("PlaatsingenPage", () => {
 
     afterEach(() => {
       vi.useRealTimers();
+    });
+
+    it("does not reset the page when a scoped overview remounts in StrictMode", () => {
+      pushMock.mockClear();
+      render(<StrictMode><PlaatsingenPage items={mockItems} page={2} hasMore={false} planr="86" naam="Atlas" klnr={10423} /></StrictMode>);
+      act(() => { vi.advanceTimersByTime(500); });
+      expect(pushMock).not.toHaveBeenCalled();
     });
 
     it("renders the Planr and Klant filter inputs", () => {

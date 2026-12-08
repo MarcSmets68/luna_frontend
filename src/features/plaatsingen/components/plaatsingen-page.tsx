@@ -68,6 +68,9 @@ export function PlaatsingenPage({
       return;
     }
 
+    // Replayed mount effects (StrictMode) are not a user filter change.
+    if (filters.planr === planr && filters.naam === naam) return;
+
     const timeout = setTimeout(() => {
       skipNextPropsSync.current = true;
       router.push(buildHref(1, filters));
