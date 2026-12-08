@@ -52,6 +52,7 @@ export function TakenLijst({ mode }: { mode: TaakMode }) {
     setScanError("");
     if (!result) return;
     const matches = scanMatches(scan, result.items);
+    setScan("");
     if (matches.length === 1) {
       router.push(taakHref(matches[0]));
       return;
