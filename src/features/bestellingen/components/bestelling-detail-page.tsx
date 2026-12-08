@@ -633,7 +633,7 @@ export function BestellingDetailPage({
             onClick={() => {
               setError(null);
               setNotice(null);
-              setNewLevDatum(bestelling.levDatum ?? "");
+              resetAddLineForm();
               setAddingLine(true);
             }}
           >
@@ -778,7 +778,10 @@ export function BestellingDetailPage({
                   type="button"
                   variant="outline"
                   size="sm"
-                  onClick={() => setAddingLine(false)}
+                  onClick={() => {
+                    resetAddLineForm();
+                    setAddingLine(false);
+                  }}
                 >
                   Annuleren
                 </Button>
