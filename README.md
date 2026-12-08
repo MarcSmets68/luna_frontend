@@ -16,6 +16,17 @@ bun dev
 
 Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
 
+To open the dev server from another machine on your network, add the hostnames
+or IP addresses you use to open it to `.env.local` on the machine running Next.js:
+
+```dotenv
+NEXT_DEV_ALLOWED_ORIGINS=192.168.145.81,lh-bart
+```
+
+Use a comma-separated list without schemes, ports, or paths, and restart the dev
+server after changing it. `localhost` and `127.0.0.1` are always allowed. This
+setting only affects development.
+
 Work-floor reservation scanning and confirmation on `/npp/reservaties/[bonnr]`
 are off by default. Set `NEXT_PUBLIC_NPP_RESERVATIE_WRITES_ENABLED=true` at
 build time and connect only to an approved LunaNew 4500 test PASOE with the
