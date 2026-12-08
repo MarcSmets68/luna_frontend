@@ -1,6 +1,7 @@
-import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { BestellingDetailPage } from "../bestelling-detail-page";
+import * as apiClient from "@/lib/api-client";
 import type { BestelorderItem, BestelorderLijnItem } from "@/lib/api-client";
 
 const mockBestelling: BestelorderItem = {
@@ -18,6 +19,12 @@ const mockBestelling: BestelorderItem = {
   opm: "Some remark",
 };
 
+const mockOpenBestelling: BestelorderItem = {
+  ...mockBestelling,
+  stempel: "O",
+  levDatum: "2026-08-01",
+};
+
 const mockLijnen: BestelorderLijnItem[] = [
   {
     ordnr: 2169001,
@@ -32,25 +39,38 @@ const mockLijnen: BestelorderLijnItem[] = [
     bedrag: 52.5,
     stempel: "O",
     levnr: 655,
-    levDatum: null,
-    bonnr: 0,
-    blijnnr: 0,
+    levDatum: "2026-08-01",
+    gewijzigd: false,
+    bonnr: 12345,
+    blijnnr: 1000,
     volgnr: 0,
     opm: "",
   },
 ];
 
 describe("BestellingDetailPage", () => {
+  beforeEach(() => {
+    vi.restoreAllMocks();
+  });
+
   it("renders the ordnr as heading", () => {
     render(<BestellingDetailPage bestelling={mockBestelling} lijnen={mockLijnen} />);
     expect(screen.getByRole("heading", { name: "Bestelling 2169001" })).toBeInTheDocument();
   });
 
-  it("renders identification and supplier fields", () => {
+  it("renders identification, supplier, artikel and klantorder links", () => {
     render(<BestellingDetailPage bestelling={mockBestelling} lijnen={mockLijnen} />);
-    expect(screen.getByText("Alcom electronics nv")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Alcom electronics nv" })).toHaveAttribute(
+      "href",
+      "/leveranciers/655",
+    );
     expect(screen.getByText("Kontich")).toBeInTheDocument();
     expect(screen.getByText("205,70")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "ART-1" })).toHaveAttribute("href", "/voorraad/ART-1");
+    expect(screen.getByRole("link", { name: "12345/1000" })).toHaveAttribute(
+      "href",
+      "/orders/12345",
+    );
   });
 
   it("renders every orderlijn", () => {
@@ -76,11 +96,111 @@ describe("BestellingDetailPage", () => {
     expect(screen.getByText("Geen orderlijnen gevonden.")).toBeInTheDocument();
   });
 
-  it("renders a back link to the bestellingen overview", () => {
-    render(<BestellingDetailPage bestelling={mockBestelling} lijnen={mockLijnen} />);
+  it("renders a back link preserving overview returnHref", () => {
+    render(
+      <BestellingDetailPage
+        bestelling={mockBestelling}
+        lijnen={mockLijnen}
+        returnHref="/bestellingen?page=2&naam=Alcom"
+      />,
+    );
     expect(screen.getByRole("link", { name: /Terug naar overzicht/ })).toHaveAttribute(
       "href",
-      "/bestellingen"
+      "/bestellingen?page=2&naam=Alcom",
     );
+  });
+
+  it("hides all write controls when writesEnabled is false (default)", () => {
+    render(<BestellingDetailPage bestelling={mockOpenBestelling} lijnen={mockLijnen} />);
+    expect(screen.queryByRole("button", { name: /Bewerken/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Annuleer bestelling/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Lijn toevoegen/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Leverdatum wijzigen/ })).not.toBeInTheDocument();
+  });
+
+  it("supports header edit, line add, and order cancel on an open order when writesEnabled is true", async () => {
+    const updateSpy = vi.spyOn(apiClient, "updateBestelorder").mockResolvedValue({
+      ...mockOpenBestelling,
+      uRef: "PO-UPDATED",
+    });
+    const cancelSpy = vi.spyOn(apiClient, "annuleerBestelorder").mockResolvedValue({
+      ...mockOpenBestelling,
+      stempel: "D",
+    });
+    vi.spyOn(apiClient, "getBestelorderLijnen").mockResolvedValue([
+      { ...mockLijnen[0], stempel: "D", teLeveren: 0 },
+    ]);
+
+    render(
+      <BestellingDetailPage
+        bestelling={mockOpenBestelling}
+        lijnen={mockLijnen}
+        writesEnabled={true}
+      />,
+    );
+
+    expect(screen.getByText(/Definitieve orderbevestiging/)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /Bewerken/ }));
+    fireEvent.change(screen.getByLabelText("Uw referentie"), {
+      target: { value: "PO-UPDATED" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Opslaan" }));
+
+    await waitFor(() => {
+      expect(updateSpy).toHaveBeenCalledWith(
+        2169001,
+        expect.objectContaining({ uRef: "PO-UPDATED" }),
+      );
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: /Annuleer bestelling/ }));
+    fireEvent.change(screen.getByLabelText("Reden (optioneel)"), {
+      target: { value: "Dubbele aanvraag" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Bevestig annulatie" }));
+
+    await waitFor(() => {
+      expect(cancelSpy).toHaveBeenCalledWith(2169001, { reden: "Dubbele aanvraag" });
+    });
+    expect(screen.getByText("Bestelling is geannuleerd (status D).")).toBeInTheDocument();
+  });
+
+  it("supports WijzOrd delivery-date update on processed (V) orders and warns when late for customer order", async () => {
+    const levSpy = vi
+      .spyOn(apiClient, "updateBestelorderLijnLeverdatum")
+      .mockResolvedValue({
+        ...mockLijnen[0],
+        levDatum: "2026-09-15",
+        gewijzigd: true,
+        lateForCustomerOrder: true,
+      });
+
+    render(
+      <BestellingDetailPage
+        bestelling={mockBestelling}
+        lijnen={mockLijnen}
+        writesEnabled={true}
+      />,
+    );
+
+    expect(screen.queryByRole("button", { name: /Bewerken/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Lijn toevoegen/ })).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Leverdatum wijzigen lijn 10" }));
+    fireEvent.change(screen.getByLabelText("Nieuwe leverdatum lijn 10"), {
+      target: { value: "2026-09-15" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Datum opslaan" }));
+
+    await waitFor(() => {
+      expect(levSpy).toHaveBeenCalledWith(2169001, 10, {
+        levDatum: "2026-09-15",
+        opm: "",
+      });
+    });
+
+    expect(screen.getByText("Gewijzigd")).toBeInTheDocument();
+    expect(screen.getByText(/valt na de projectdatum van de gekoppelde klantorder/)).toBeInTheDocument();
   });
 });

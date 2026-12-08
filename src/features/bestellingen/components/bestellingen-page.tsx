@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import {
   Table,
   TableBody,
@@ -15,6 +15,7 @@ import {
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { formatBedrag, formatDatum } from "@/lib/format";
+import { withOverviewContext } from "@/lib/overview-navigation";
 import type { BestelorderItem, BestelorderSortDir, BestelorderSortField } from "@/lib/api-client";
 import { BestellingStatusBadge } from "./bestelling-status-badge";
 import { BestellingenFilters, type BestellingenFiltersState } from "./bestellingen-filters";
@@ -32,6 +33,7 @@ export function BestellingenPage({
   naam = "",
   sortField = "ordnr",
   sortDir = "desc",
+  writesEnabled = false,
 }: {
   items: BestelorderItem[];
   page: number;
@@ -40,6 +42,7 @@ export function BestellingenPage({
   naam?: string;
   sortField?: BestelorderSortField;
   sortDir?: BestelorderSortDir;
+  writesEnabled?: boolean;
 }) {
   const router = useRouter();
   const [filters, setFilters] = useState<BestellingenFiltersState>({
@@ -91,7 +94,8 @@ export function BestellingenPage({
   }
 
   function goToBestelling(ordnr: number) {
-    router.push(`/bestellingen/${ordnr}`);
+    const currentOverview = buildHref(page, filters);
+    router.push(withOverviewContext(`/bestellingen/${ordnr}`, currentOverview, "/bestellingen"));
   }
 
   return (
@@ -99,9 +103,20 @@ export function BestellingenPage({
       <div className="mb-1.5 text-[11px] font-semibold tracking-[0.08em] text-muted-foreground uppercase">
         Bestellingen
       </div>
-      <div className="mb-6 flex items-baseline justify-between">
+      <div className="mb-6 flex items-baseline justify-between gap-3">
         <h1 className="text-[26px] font-bold text-foreground">Bestellingen</h1>
-        <div className="text-[13px] text-[#5e5e5e]">Pagina {page}</div>
+        <div className="flex items-center gap-3">
+          <div className="text-[13px] text-[#5e5e5e]">Pagina {page}</div>
+          {writesEnabled && (
+            <Link
+              href={withOverviewContext("/bestellingen/nieuw", buildHref(page, filters), "/bestellingen")}
+              className={cn(buttonVariants({ size: "sm" }))}
+            >
+              <Plus className="h-4 w-4" />
+              Nieuwe bestelling
+            </Link>
+          )}
+        </div>
       </div>
 
       <BestellingenFilters filters={filters} onFiltersChange={setFilters} />
