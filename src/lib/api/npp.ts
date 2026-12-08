@@ -78,6 +78,7 @@ export interface NppReservatieDetailItem {
   lijnnr: number;
   groepnr: number;
   artnr: string;
+  scanArtnr?: string | null;
   omschrijving: string;
   teLeveren: number;
   gereserv: number;

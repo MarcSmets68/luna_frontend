@@ -36,16 +36,21 @@ export function ReservatieDetailRow({
   }
 
   const status = getEffectiefStatus(item.effectiefStatus);
+  const artnr = item.artnr.trim();
+  const scanArtnr = item.scanArtnr?.trim();
 
   return (
     <div className="flex min-h-11 w-full items-center justify-between gap-4 rounded-2xl border border-border bg-card px-4 py-3">
       <div className="flex min-w-0 flex-col gap-0.5">
         <span className="text-base font-medium text-foreground">
-          {item.artnr.trim()}
+          {artnr}
         </span>
         <span className="text-sm text-muted-foreground">
           {item.omschrijving}
         </span>
+        {scanArtnr && scanArtnr !== artnr && (
+          <span className="text-xs text-muted-foreground">Scan: {scanArtnr}</span>
+        )}
         <span className="text-xs text-muted-foreground">
           Te leveren: {item.teLeveren} &middot; Gereserveerd: {item.gereserv}{" "}
           &middot; Effectief: {item.effectiefGereserv}
