@@ -14,6 +14,7 @@ import {
   type CreateBestelorderLijnInput,
 } from "@/lib/api-client";
 import { useGuardedRouter, useUnsavedChanges } from "@/lib/unsaved-changes";
+import { withOverviewContext } from "@/lib/overview-navigation";
 
 type DraftLine = {
   id: number;
@@ -144,7 +145,7 @@ export function BestellingCreatePage({
         lines: payloadLines.length > 0 ? payloadLines : undefined,
       });
       clearDirty();
-      router.push(`/bestellingen/${created.ordnr}`);
+      router.push(withOverviewContext(`/bestellingen/${created.ordnr}`, returnHref, "/bestellingen"));
     } catch (err) {
       setError(
         err instanceof ApiError

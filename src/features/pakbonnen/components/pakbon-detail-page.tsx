@@ -36,9 +36,11 @@ function DetailField({ label, value }: { label: string; value: string }) {
 export function PakbonDetailPage({
   pakbon,
   paklijnen,
+  backHref = "/pakbonnen",
 }: {
   pakbon: PakbonItem;
   paklijnen: PaklijnItem[];
+  backHref?: string;
 }) {
   const router = useRouter();
   const [current, setCurrent] = useState(pakbon);
@@ -114,7 +116,7 @@ export function PakbonDetailPage({
   return (
     <div>
       <Link
-        href="/pakbonnen"
+        href={backHref}
         className={cn(buttonVariants({ variant: "ghost", size: "sm" }), "mb-3 -ml-2.5")}
       >
         <ArrowLeft />

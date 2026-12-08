@@ -1,14 +1,7 @@
 import type { PlaatsingItem } from "../types";
 
-/**
- * TEMPORARY mock data - there is no `PlaatsingBE`/`PlaatsingHandler` on the
- * backend yet (see `features/plaatsingen/types.ts`). These functions mirror
- * the shape/signature of the paged `getX(...)`/`getX(id)` helpers in
- * `lib/api-client.ts` (e.g. `getBestelorders`/`getBestelorder`) so that
- * swapping this module out for a real API client call later is a
- * find-and-replace at the call sites, not a rewrite of the page components.
- */
-const MOCK_PLAATSINGEN: PlaatsingItem[] = [
+/** Test fixtures only. Runtime pages use the authenticated PlaatsingHandler API. */
+export const MOCK_PLAATSINGEN: PlaatsingItem[] = [
   {
     planr: 24001,
     datum: "2026-03-04",
@@ -16,7 +9,7 @@ const MOCK_PLAATSINGEN: PlaatsingItem[] = [
     klantNaam: "Interieur Van Damme bvba",
     vrtgw: "JVH",
     vrtgwNaam: "Jan Van Herck",
-    project: 1042,
+    project: "1042",
     bonnr: 219034,
     factuur: true,
     datumAfsluiting: "2026-04-18",
@@ -96,7 +89,7 @@ const MOCK_PLAATSINGEN: PlaatsingItem[] = [
     klantNaam: "Kantoren Noordzee nv",
     vrtgw: "JVH",
     vrtgwNaam: "Jan Van Herck",
-    project: 1078,
+    project: "1078",
     bonnr: null,
     factuur: false,
     datumAfsluiting: null,

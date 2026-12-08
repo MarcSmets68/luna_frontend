@@ -2,15 +2,15 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { NppMenu } from "@/features/npp/components/npp-menu";
-import { PlaatsingenDemoNotice } from "../plaatsingen-demo-notice";
+import { PlaatsingenReadOnlyNotice } from "../plaatsingen-read-only-notice";
 
 describe("phase one availability labels", () => {
-  it("explains that placements are read-only example data, not backend records", () => {
-    render(<PlaatsingenDemoNotice />);
+  it("explains that placements are read-only without claiming real records are demos", () => {
+    render(<PlaatsingenReadOnlyNotice />);
     const note = screen.getByRole("note");
-    expect(within(note).getByText("Demo — voorbeeldgegevens")).toBeInTheDocument();
-    expect(note).toHaveTextContent("nog niet gekoppeld aan de backend");
-    expect(note).toHaveTextContent("alleen bekijken");
+    expect(within(note).getByText(/Alleen bekijken/)).toBeInTheDocument();
+    expect(note).not.toHaveTextContent("Demo");
+    expect(note).toHaveTextContent("LunaV12");
   });
 
   it("disables and labels unavailable NPP actions without disabling real routes", async () => {

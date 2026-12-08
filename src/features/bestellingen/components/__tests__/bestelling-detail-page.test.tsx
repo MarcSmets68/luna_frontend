@@ -96,12 +96,12 @@ describe("BestellingDetailPage", () => {
     expect(screen.getByText("Geen orderlijnen gevonden.")).toBeInTheDocument();
   });
 
-  it("renders a back link preserving overview returnHref", () => {
+  it("renders a back link preserving overview backHref", () => {
     render(
       <BestellingDetailPage
         bestelling={mockBestelling}
         lijnen={mockLijnen}
-        returnHref="/bestellingen?page=2&naam=Alcom"
+        backHref="/bestellingen?page=2&naam=Alcom"
       />,
     );
     expect(screen.getByRole("link", { name: /Terug naar overzicht/ })).toHaveAttribute(

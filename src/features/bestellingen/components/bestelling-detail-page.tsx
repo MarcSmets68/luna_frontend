@@ -64,12 +64,12 @@ function DetailField({
 export function BestellingDetailPage({
   bestelling: initialBestelling,
   lijnen: initialLijnen,
-  returnHref = "/bestellingen",
+  backHref = "/bestellingen",
   writesEnabled = false,
 }: {
   bestelling: BestelorderItem;
   lijnen: BestelorderLijnItem[];
-  returnHref?: string;
+  backHref?: string;
   writesEnabled?: boolean;
 }) {
   const [bestelling, setBestelling] = useState<BestelorderItem>(initialBestelling);
@@ -356,7 +356,7 @@ export function BestellingDetailPage({
   return (
     <div>
       <Link
-        href={returnHref}
+        href={backHref}
         className={cn(buttonVariants({ variant: "ghost", size: "sm" }), "mb-3 -ml-2.5")}
       >
         <ArrowLeft />

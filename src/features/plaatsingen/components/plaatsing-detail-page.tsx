@@ -1,4 +1,6 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
+import { withOverviewContext } from "@/lib/overview-navigation";
 import { ArrowLeft } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -7,9 +9,9 @@ import { cn } from "@/lib/utils";
 import { formatBedrag, formatDatum } from "@/lib/format";
 import type { PlaatsingItem } from "../types";
 import { PlaatsingStatusBadge } from "./plaatsing-status-badge";
-import { PlaatsingenDemoNotice } from "./plaatsingen-demo-notice";
+import { PlaatsingenReadOnlyNotice } from "./plaatsingen-read-only-notice";
 
-function DetailField({ label, value }: { label: string; value: string }) {
+function DetailField({ label, value }: { label: string; value: ReactNode }) {
   return (
     <div>
       <div className="text-[11px] font-semibold tracking-[0.04em] text-muted-foreground uppercase">
@@ -20,11 +22,12 @@ function DetailField({ label, value }: { label: string; value: string }) {
   );
 }
 
-export function PlaatsingDetailPage({ plaatsing }: { plaatsing: PlaatsingItem }) {
+export function PlaatsingDetailPage({ plaatsing, backHref = "/plaatsingen" }: { plaatsing: PlaatsingItem; backHref?: string }) {
+  const selfHref = withOverviewContext(`/plaatsingen/${plaatsing.planr}`, backHref, "/plaatsingen");
   return (
     <div>
       <Link
-        href="/plaatsingen"
+        href={backHref}
         className={cn(buttonVariants({ variant: "ghost", size: "sm" }), "mb-3 -ml-2.5")}
       >
         <ArrowLeft />
@@ -46,16 +49,17 @@ export function PlaatsingDetailPage({ plaatsing }: { plaatsing: PlaatsingItem })
         <div className="text-[13px] text-[#5e5e5e]">{formatDatum(plaatsing.datum)}</div>
       </div>
 
-      <PlaatsingenDemoNotice />
+      <PlaatsingenReadOnlyNotice />
       {/* Basisgegevens */}
       <Card className="mb-6">
         <CardContent>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <DetailField label="Planr" value={String(plaatsing.planr)} />
-            <DetailField label="Klant" value={`${plaatsing.klnr} - ${plaatsing.klantNaam}`} />
-            <DetailField label="Technieker" value={`${plaatsing.vrtgw} - ${plaatsing.vrtgwNaam}`} />
-            <DetailField label="Project" value={plaatsing.project ? String(plaatsing.project) : ""} />
-            <DetailField label="Orderbevestiging" value={plaatsing.bonnr ? String(plaatsing.bonnr) : ""} />
+            <DetailField label="Klant" value={plaatsing.klnr > 0 ? <Link href={withOverviewContext(`/klanten/${plaatsing.klnr}`, selfHref, "/klanten")} className="underline">{plaatsing.klnr} - {plaatsing.klantNaam}</Link> : plaatsing.klantNaam} />
+            <DetailField label="Technieker" value={[plaatsing.vrtgw, plaatsing.vrtgwNaam].filter(Boolean).join(" - ")} />
+            <DetailField label="Projectcode" value={plaatsing.project} />
+            <DetailField label="Orderbevestiging" value={plaatsing.bonnr && plaatsing.bonnr > 0 ? <Link href={withOverviewContext(`/orders/${plaatsing.bonnr}`, selfHref, "/orders/alle")} className="underline">{plaatsing.bonnr}</Link> : ""} />
+            <DetailField label="Factuur" value={plaatsing.factuur === null ? "Onbekend" : plaatsing.factuur ? "Ja" : "Nee"} />
             <DetailField label="Afsluitdatum" value={formatDatum(plaatsing.datumAfsluiting)} />
           </div>
         </CardContent>
@@ -110,9 +114,9 @@ export function PlaatsingDetailPage({ plaatsing }: { plaatsing: PlaatsingItem })
       <Card className="mb-6">
         <CardContent>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <DetailField label="Wijze" value={plaatsing.plaatsingswijze} />
+            <DetailField label="Wijze" value={plaatsing.plaatsingswijze === "--------" ? "" : plaatsing.plaatsingswijze} />
             <DetailField label="Datum" value={formatDatum(plaatsing.plaatsingsdatum)} />
-            <DetailField label="Prijs" value={formatBedrag(plaatsing.prijs)} />
+            <DetailField label="Prijs" value={plaatsing.prijs === null ? "Onbekend" : formatBedrag(plaatsing.prijs)} />
             <DetailField label="Locatie" value={plaatsing.locatie} />
           </div>
         </CardContent>
@@ -123,7 +127,7 @@ export function PlaatsingDetailPage({ plaatsing }: { plaatsing: PlaatsingItem })
         <Card>
           <CardContent>
             <DetailField
-              label={`Voorbereiding${plaatsing.swVoorbereiding ? " (aangevinkt)" : ""}`}
+              label={`Voorbereiding${plaatsing.swVoorbereiding === null ? " (onbekend)" : plaatsing.swVoorbereiding ? " (aangevinkt)" : ""}`}
               value={plaatsing.voorbereiding}
             />
           </CardContent>
@@ -131,7 +135,7 @@ export function PlaatsingDetailPage({ plaatsing }: { plaatsing: PlaatsingItem })
         <Card>
           <CardContent>
             <DetailField
-              label={`Opvolging${plaatsing.swOpvolging ? " (aangevinkt)" : ""}`}
+              label={`Opvolging${plaatsing.swOpvolging === null ? " (onbekend)" : plaatsing.swOpvolging ? " (aangevinkt)" : ""}`}
               value={plaatsing.opvolging}
             />
           </CardContent>

@@ -1,5 +1,8 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { ReactNode } from "react";
+import { StrictMode } from "react";
+import DetailRoute from "@/app/plaatsingen/[planr]/page";
 import { PlaatsingenPage } from "../plaatsingen-page";
 import type { PlaatsingItem } from "../../types";
 
@@ -7,6 +10,13 @@ const pushMock = vi.fn();
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: pushMock }),
+}));
+
+vi.mock("@/components/layout/app-shell", () => ({
+  AppShell: ({ children }: { children: ReactNode }) => children,
+}));
+vi.mock("@/lib/api-client", () => ({
+  getPlaatsing: vi.fn(() => mockItems[0]),
 }));
 
 const mockItems: PlaatsingItem[] = [
@@ -17,7 +27,7 @@ const mockItems: PlaatsingItem[] = [
     klantNaam: "Interieur Van Damme bvba",
     vrtgw: "JVH",
     vrtgwNaam: "Jan Van Herck",
-    project: 1042,
+    project: "1042",
     bonnr: 219034,
     factuur: true,
     datumAfsluiting: "2026-04-18",
@@ -53,10 +63,26 @@ const mockItems: PlaatsingItem[] = [
 ];
 
 describe("PlaatsingenPage", () => {
+  it("broadens only the customer scope without discarding a placement search", () => {
+    render(<PlaatsingenPage items={[]} page={3} hasMore={false} klnr={10423} planr="861" naam="Damme" />);
+    expect(screen.getByRole("link", { name: "Alle klanten" })).toHaveAttribute("href", "/plaatsingen?page=1&planr=861&naam=Damme");
+  });
+  it("keeps customer, filters, page and dossier source in the detail's return URL", () => {
+    pushMock.mockClear();
+    render(<PlaatsingenPage items={mockItems} page={2} hasMore={true} naam="Damme" klnr={10423} sourceHref="/orders/219034" />);
+    fireEvent.keyDown(screen.getByRole("link", { name: /open plaatsing 24001/i }), { key: "Enter" });
+    const url = new URL(pushMock.mock.calls[0][0], "https://luna.invalid");
+    expect(url.pathname).toBe("/plaatsingen/24001");
+    const overview = new URL(url.searchParams.get("returnTo")!, url.origin);
+    expect(Object.fromEntries(overview.searchParams)).toEqual({ page: "2", naam: "Damme", klnr: "10423", returnTo: "/orders/219034" });
+    expect(screen.getByRole("link", { name: "Terug naar dossier" })).toHaveAttribute("href", "/orders/219034");
+    expect(screen.getByRole("link", { name: /volgende/i })).toHaveAttribute("href", "/plaatsingen?page=3&naam=Damme&klnr=10423&returnTo=%2Forders%2F219034");
+    expect(screen.getByRole("link", { name: "Alle klanten" })).not.toHaveAttribute("href", expect.stringContaining("klnr="));
+  });
   it("renders the page heading", () => {
     render(<PlaatsingenPage items={mockItems} page={1} hasMore={false} />);
     expect(screen.getByRole("heading", { name: "Plaatsingen" })).toBeInTheDocument();
-    expect(screen.getByRole("note")).toHaveTextContent("Demo — voorbeeldgegevens");
+    expect(screen.getByRole("note")).toHaveTextContent("Alleen bekijken");
   });
 
   it("renders every item's planr, klant and status", () => {
@@ -81,6 +107,25 @@ describe("PlaatsingenPage", () => {
     expect(pushMock).toHaveBeenCalledWith("/plaatsingen/24001");
   });
 
+  it("passes the filtered overview to the detail back link", async () => {
+    const { unmount } = render(
+      <PlaatsingenPage items={mockItems} page={2} hasMore={false} planr="240" naam="Damme" />,
+    );
+    fireEvent.click(screen.getByRole("link", { name: /open plaatsing 24001/i }));
+    const detailUrl = new URL(pushMock.mock.lastCall?.[0], "http://localhost");
+    unmount();
+
+    render(await DetailRoute({
+      params: Promise.resolve({ planr: "24001" }),
+      searchParams: Promise.resolve({ returnTo: detailUrl.searchParams.get("returnTo") ?? undefined }),
+    }));
+
+    expect(screen.getByRole("link", { name: "Terug naar overzicht" })).toHaveAttribute(
+      "href",
+      "/plaatsingen?page=2&planr=240&naam=Damme",
+    );
+  });
+
   describe("filters", () => {
     beforeEach(() => {
       vi.useFakeTimers();
@@ -88,6 +133,13 @@ describe("PlaatsingenPage", () => {
 
     afterEach(() => {
       vi.useRealTimers();
+    });
+
+    it("does not reset the page when a scoped overview remounts in StrictMode", () => {
+      pushMock.mockClear();
+      render(<StrictMode><PlaatsingenPage items={mockItems} page={2} hasMore={false} planr="86" naam="Atlas" klnr={10423} /></StrictMode>);
+      act(() => { vi.advanceTimersByTime(500); });
+      expect(pushMock).not.toHaveBeenCalled();
     });
 
     it("renders the Planr and Klant filter inputs", () => {

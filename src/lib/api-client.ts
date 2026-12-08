@@ -16,5 +16,6 @@ export * from "./api/npp";
 export * from "./api/offertes";
 export * from "./api/orders";
 export * from "./api/pakbonnen";
+export * from "./api/plaatsingen";
 export * from "./api/rapportage";
 export * from "./api/voorraad";

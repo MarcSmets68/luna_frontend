@@ -10,10 +10,11 @@ export default async function BestellingDetail({
   searchParams,
 }: {
   params: Promise<{ ordnr: string }>;
-  searchParams: Promise<{ returnTo?: string }>;
+  searchParams?: Promise<{ returnTo?: string }>;
 }) {
-  const [{ ordnr: ordnrParam }, { returnTo }] = await Promise.all([params, searchParams]);
-  const returnHref = overviewReturnHref(returnTo, "/bestellingen");
+  const query = await searchParams;
+  const { ordnr: ordnrParam } = await params;
+  const backHref = overviewReturnHref(query?.returnTo, "/bestellingen");
   const ordnr = Number(ordnrParam);
 
   if (!Number.isInteger(ordnr) || ordnr <= 0) {
@@ -44,7 +45,7 @@ export default async function BestellingDetail({
       <BestellingDetailPage
         bestelling={bestelling}
         lijnen={lijnen}
-        returnHref={returnHref}
+        backHref={backHref}
         writesEnabled={writesEnabled}
       />
     </AppShell>

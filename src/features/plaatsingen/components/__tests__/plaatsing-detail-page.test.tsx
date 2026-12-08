@@ -10,7 +10,7 @@ const mockPlaatsing: PlaatsingItem = {
   klantNaam: "Interieur Van Damme bvba",
   vrtgw: "JVH",
   vrtgwNaam: "Jan Van Herck",
-  project: 1042,
+  project: "1042",
   bonnr: 219034,
   factuur: true,
   datumAfsluiting: "2026-04-18",
@@ -45,10 +45,30 @@ const mockPlaatsing: PlaatsingItem = {
 };
 
 describe("PlaatsingDetailPage", () => {
+  it("links klant and order back to this detail, retaining the filtered overview", () => {
+    render(<PlaatsingDetailPage plaatsing={mockPlaatsing} backHref="/plaatsingen?page=2&klnr=10423" />);
+    for (const [name, path] of [[/10423 - Interieur/, "/klanten/10423"], [/219034/, "/orders/219034"]] as const) {
+      const link = screen.getByRole("link", { name });
+      const url = new URL(link.getAttribute("href")!, "https://luna.invalid");
+      expect(url.pathname).toBe(path);
+      const detail = new URL(url.searchParams.get("returnTo")!, url.origin);
+      expect(detail.pathname).toBe("/plaatsingen/24001");
+      expect(detail.searchParams.get("returnTo")).toBe("/plaatsingen?page=2&klnr=10423");
+    }
+  });
+
+  it("does not invent an order, project number or zero price for missing fields", () => {
+    render(<PlaatsingDetailPage plaatsing={{ ...mockPlaatsing, project: "PV-A/07", bonnr: null, klnr: 0, klantNaam: "", prijs: null, factuur: null, swVoorbereiding: null }} />);
+    expect(screen.getByText("PV-A/07")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /219034/ })).not.toBeInTheDocument();
+    expect(screen.getAllByText("Onbekend")).toHaveLength(2);
+    expect(screen.getByText("Voorbereiding (onbekend)")).toBeInTheDocument();
+    expect(screen.queryByText("0,00")).not.toBeInTheDocument();
+  });
   it("renders the planr as heading", () => {
     render(<PlaatsingDetailPage plaatsing={mockPlaatsing} />);
     expect(screen.getByRole("heading", { name: "Plaatsing 24001" })).toBeInTheDocument();
-    expect(screen.getByRole("note")).toHaveTextContent("Demo — voorbeeldgegevens");
+    expect(screen.getByRole("note")).toHaveTextContent("Alleen bekijken");
   });
 
   it("shows the status badge as Afgesloten when datumAfsluiting is set", () => {

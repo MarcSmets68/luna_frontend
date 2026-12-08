@@ -1,11 +1,27 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
+import type { ReactNode } from "react";
+import DetailRoute from "@/app/pakbonnen/[paknr]/page";
 import { PakbonnenPage } from "../pakbonnen-page";
 import type { PakbonItem } from "@/lib/api-client";
 
 const pushMock = vi.fn();
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: pushMock }),
+}));
+
+vi.mock("@/components/layout/app-shell", () => ({
+  AppShell: ({ children }: { children: ReactNode }) => children,
+}));
+vi.mock("@/lib/api-client", () => ({
+  getPakbon: vi.fn(() => mockItems[0]),
+  getPaklijnen: vi.fn(() => []),
+  updatePakbon: vi.fn(),
+  deletePakbon: vi.fn(),
+  afhalenPakbon: vi.fn(),
+  createPaklijn: vi.fn(),
+  updatePaklijn: vi.fn(),
+  deletePaklijn: vi.fn(),
 }));
 
 const mockItems: PakbonItem[] = [
@@ -71,6 +87,37 @@ describe("PakbonnenPage", () => {
   it("shows an empty state when there are no pakbonnen", () => {
     render(<PakbonnenPage items={[]} page={1} hasMore={false} />);
     expect(screen.getByText("Geen pakbonnen gevonden.")).toBeInTheDocument();
+  });
+
+  it("does not reset a restored filtered overview to the first page", () => {
+    vi.useFakeTimers();
+    pushMock.mockClear();
+    try {
+      render(<PakbonnenPage items={mockItems} page={2} hasMore={false} naam="Atelier" />);
+      act(() => vi.advanceTimersByTime(400));
+      expect(pushMock).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("passes the filtered overview to the detail back link", async () => {
+    const { unmount } = render(
+      <PakbonnenPage items={mockItems} page={2} hasMore={false} paknr="50" naam="CONE & CO" stempel="OPEN" />,
+    );
+    fireEvent.click(screen.getByRole("link", { name: /open pakbon 500/i }));
+    const detailUrl = new URL(pushMock.mock.lastCall?.[0], "http://localhost");
+    unmount();
+
+    render(await DetailRoute({
+      params: Promise.resolve({ paknr: "500" }),
+      searchParams: Promise.resolve({ returnTo: detailUrl.searchParams.get("returnTo") ?? undefined }),
+    }));
+
+    expect(screen.getByRole("link", { name: "Terug naar overzicht" })).toHaveAttribute(
+      "href",
+      "/pakbonnen?page=2&paknr=50&naam=CONE+%26+CO&stempel=OPEN",
+    );
   });
 
   it("navigates to the pakbon detail page on row click", async () => {

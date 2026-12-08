@@ -78,6 +78,8 @@ describe("BestellingCreatePage", () => {
       );
     });
 
-    expect(pushMock).toHaveBeenCalledWith("/bestellingen/99001");
+    expect(pushMock).toHaveBeenCalledWith(
+      "/bestellingen/99001?returnTo=%2Fbestellingen%3Fpage%3D2",
+    );
   });
 });
