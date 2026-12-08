@@ -1,4 +1,5 @@
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import Npp from "../page";
 
@@ -66,9 +67,14 @@ describe("Npp page", () => {
     expect(link).toHaveAttribute("href", "/npp/reservaties");
   });
 
-  it("keeps the other tiles inert (plain buttons, not links)", () => {
+  it("opens task worklists from the selected department without changing the scan links", async () => {
     render(<Npp />);
-    expect(screen.getByRole("button", { name: /Productie starten \/ afsluiten/ })).toBeInTheDocument();
-    expect(screen.queryAllByRole("link")).toHaveLength(6);
+    expect(screen.getByRole("link", { name: "Zagen" })).toHaveAttribute("href", "/npp/uitvoering/zagen");
+    expect(screen.getByRole("link", { name: "Assemblage" })).toHaveAttribute("href", "/npp/uitvoering/assemblage");
+    expect(screen.getByRole("link", { name: "Verpakking" })).toHaveAttribute("href", "/npp/uitvoering/verpakking");
+    await userEvent.setup().click(screen.getByRole("tab", { name: "Sikta" }));
+    expect(screen.getByRole("link", { name: "Sikta-assemblage" })).toHaveAttribute("href", "/npp/uitvoering/sikta");
+    expect(screen.getByRole("link", { name: "FUR-assemblage" })).toHaveAttribute("href", "/npp/uitvoering/fur");
+    expect(screen.getByRole("link", { name: /Scannen \/ verifiëren/ })).toHaveAttribute("href", "/npp/scannen");
   });
 });
