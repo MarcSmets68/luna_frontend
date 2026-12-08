@@ -13,13 +13,13 @@ describe("phase one availability labels", () => {
     expect(note).toHaveTextContent("LunaV12");
   });
 
-  it("disables and labels unavailable NPP actions without disabling real routes", async () => {
+  it("links to NPP execution and scanning routes now available", async () => {
     const user = userEvent.setup();
     render(<NppMenu />);
-    expect(screen.getByRole("button", { name: "Productie starten / afsluiten — Nog niet beschikbaar" })).toBeDisabled();
+    expect(screen.getByRole("link", { name: "Assemblage" })).toHaveAttribute("href", "/npp/uitvoering/assemblage");
     expect(screen.getByRole("link", { name: "Scannen / verifiëren" })).toHaveAttribute("href", "/npp/scannen");
     await user.click(screen.getByRole("tab", { name: "Sikta" }));
-    expect(screen.getByRole("button", { name: "Sikta-assemblage — Nog niet beschikbaar" })).toBeDisabled();
-    expect(screen.getAllByText("Nog niet beschikbaar")).toHaveLength(2);
+    expect(screen.getByRole("link", { name: "Sikta-assemblage" })).toHaveAttribute("href", "/npp/uitvoering/sikta");
+    expect(screen.getByRole("link", { name: "FUR-assemblage" })).toHaveAttribute("href", "/npp/uitvoering/fur");
   });
 });
