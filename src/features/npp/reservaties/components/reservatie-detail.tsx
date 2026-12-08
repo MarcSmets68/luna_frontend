@@ -19,7 +19,8 @@ export function ReservatieDetail({
   groepnr?: number;
   sikta?: boolean;
 }) {
-  const { data, loading, error, refresh } = useReservatieDetail(bonnr, groepnr);
+  const { data, loading, error, refresh } = useReservatieDetail(bonnr, groepnr || undefined);
+  const items = groepnr === 0 ? data?.items.filter((item) => item.groepnr === 0) : data?.items;
   const canScan = reservatieWritesEnabled() && data?.writesEnabled === true;
 
   return (
@@ -42,6 +43,7 @@ export function ReservatieDetail({
             <h1 className="font-heading text-xl font-semibold text-foreground">
               Bon {data.bonnr}
               {data.groepnr > 0 && <> &middot; LVB {data.groepnr}</>}
+              {groepnr === 0 && <> &middot; Groep 0</>}
               {sikta && <> &middot; Sikta / FUR</>}
             </h1>
             <span className="text-base font-medium text-foreground">
@@ -49,13 +51,13 @@ export function ReservatieDetail({
             </span>
           </div>
 
-          {data.items.length === 0 ? (
+          {!items?.length ? (
             <p className="text-sm text-muted-foreground">
               Geen lijnen gevonden.
             </p>
           ) : (
             <div className="flex flex-col gap-2">
-              {data.items.map((item) => (
+              {items.map((item) => (
                 <div key={`${data.bonnr}-${item.groepnr}-${item.lijnnr}`}>
                   <ReservatieDetailRow item={item} />
                   {canScan && item.effectiefStatus !== null &&

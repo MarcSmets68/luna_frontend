@@ -12,15 +12,16 @@ function DetailContent() {
   const params = useParams<{ bonnr: string }>();
   const searchParams = useSearchParams();
   const bonnr = Number(params.bonnr);
-  const groepnrParam = Number(searchParams.get("groepnr"));
+  const groepnrParam = searchParams.get("groepnr");
+  const groupNumber = Number(groepnrParam);
   const groepnr =
-    Number.isInteger(groepnrParam) && groepnrParam > 0
-      ? groepnrParam
+    groepnrParam?.trim() && Number.isInteger(groupNumber) && groupNumber >= 0
+      ? groupNumber
       : undefined;
   const sikta = reservatieWritesEnabled() && searchParams.get("mode") === "sikta";
   const backHref = sikta
     ? "/npp/reservaties?mode=sikta"
-    : groepnr
+    : groepnr !== undefined
     ? "/npp/reservaties?mode=productie"
     : "/npp/reservaties";
 
