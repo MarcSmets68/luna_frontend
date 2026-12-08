@@ -89,7 +89,7 @@ export function PlaatsingenPage({
   }
 
   function goToPlaatsing(planrValue: number) {
-    router.push(withOverviewContext(`/plaatsingen/${planrValue}`, buildHref(page, filters), "/plaatsingen"));
+    router.push(withOverviewContext(`/plaatsingen/${planrValue}`, buildHref(page, { planr, naam }), "/plaatsingen"));
   }
 
   return (

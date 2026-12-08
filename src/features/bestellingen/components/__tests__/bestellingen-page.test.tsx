@@ -1,6 +1,8 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { ReactNode } from "react";
+import DetailRoute from "@/app/bestellingen/[ordnr]/page";
 import { BestellingenPage } from "../bestellingen-page";
 import type { BestelorderItem } from "@/lib/api-client";
 
@@ -8,6 +10,14 @@ const pushMock = vi.fn();
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: pushMock }),
+}));
+
+vi.mock("@/components/layout/app-shell", () => ({
+  AppShell: ({ children }: { children: ReactNode }) => children,
+}));
+vi.mock("@/lib/api-client", () => ({
+  getBestelorder: vi.fn(() => mockItems[0]),
+  getBestelorderLijnen: vi.fn(() => []),
 }));
 
 const mockItems: BestelorderItem[] = [
@@ -89,6 +99,37 @@ describe("BestellingenPage", () => {
     row.focus();
     row.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
     expect(pushMock).toHaveBeenCalledWith("/bestellingen/2169001");
+  });
+
+  it("does not reset a restored filtered overview to the first page", () => {
+    vi.useFakeTimers();
+    pushMock.mockClear();
+    try {
+      render(<BestellingenPage items={mockItems} page={2} hasMore={false} naam="Alcom" />);
+      act(() => vi.advanceTimersByTime(400));
+      expect(pushMock).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("passes the filtered overview to the detail back link", async () => {
+    const { unmount } = render(
+      <BestellingenPage items={mockItems} page={2} hasMore={false} ordnr="2169" naam="Alcom" sortField="naam" sortDir="asc" />,
+    );
+    fireEvent.click(screen.getByRole("link", { name: /open bestelling 2169001/i }));
+    const detailUrl = new URL(pushMock.mock.lastCall?.[0], "http://localhost");
+    unmount();
+
+    render(await DetailRoute({
+      params: Promise.resolve({ ordnr: "2169001" }),
+      searchParams: Promise.resolve({ returnTo: detailUrl.searchParams.get("returnTo") ?? undefined }),
+    }));
+
+    expect(screen.getByRole("link", { name: "Terug naar overzicht" })).toHaveAttribute(
+      "href",
+      "/bestellingen?page=2&ordnr=2169&naam=Alcom&sortField=naam&sortDir=asc",
+    );
   });
 
   describe("filters en sortering", () => {

@@ -1,8 +1,8 @@
 import { AppShell } from "@/components/layout/app-shell";
+import { overviewReturnHref } from "@/lib/overview-navigation";
 import { PlaatsingDetailPage } from "@/features/plaatsingen/components/plaatsing-detail-page";
 import { PlaatsingNotFound } from "@/features/plaatsingen/components/plaatsing-not-found";
 import { getPlaatsing } from "@/lib/api-client";
-import { overviewReturnHref } from "@/lib/overview-navigation";
 
 export default async function PlaatsingDetail({
   params,

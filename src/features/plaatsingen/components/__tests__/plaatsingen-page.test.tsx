@@ -1,5 +1,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { ReactNode } from "react";
+import DetailRoute from "@/app/plaatsingen/[planr]/page";
 import { PlaatsingenPage } from "../plaatsingen-page";
 import type { PlaatsingItem } from "../../types";
 
@@ -7,6 +9,13 @@ const pushMock = vi.fn();
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: pushMock }),
+}));
+
+vi.mock("@/components/layout/app-shell", () => ({
+  AppShell: ({ children }: { children: ReactNode }) => children,
+}));
+vi.mock("@/lib/api-client", () => ({
+  getPlaatsing: vi.fn(() => mockItems[0]),
 }));
 
 const mockItems: PlaatsingItem[] = [
@@ -95,6 +104,25 @@ describe("PlaatsingenPage", () => {
     const row = screen.getByRole("link", { name: /open plaatsing 24001/i });
     row.click();
     expect(pushMock).toHaveBeenCalledWith("/plaatsingen/24001");
+  });
+
+  it("passes the filtered overview to the detail back link", async () => {
+    const { unmount } = render(
+      <PlaatsingenPage items={mockItems} page={2} hasMore={false} planr="240" naam="Damme" />,
+    );
+    fireEvent.click(screen.getByRole("link", { name: /open plaatsing 24001/i }));
+    const detailUrl = new URL(pushMock.mock.lastCall?.[0], "http://localhost");
+    unmount();
+
+    render(await DetailRoute({
+      params: Promise.resolve({ planr: "24001" }),
+      searchParams: Promise.resolve({ returnTo: detailUrl.searchParams.get("returnTo") ?? undefined }),
+    }));
+
+    expect(screen.getByRole("link", { name: "Terug naar overzicht" })).toHaveAttribute(
+      "href",
+      "/plaatsingen?page=2&planr=240&naam=Damme",
+    );
   });
 
   describe("filters", () => {

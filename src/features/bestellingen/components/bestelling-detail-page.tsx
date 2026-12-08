@@ -28,14 +28,16 @@ function DetailField({ label, value }: { label: string; value: string }) {
 export function BestellingDetailPage({
   bestelling,
   lijnen,
+  backHref = "/bestellingen",
 }: {
   bestelling: BestelorderItem;
   lijnen: BestelorderLijnItem[];
+  backHref?: string;
 }) {
   return (
     <div>
       <Link
-        href="/bestellingen"
+        href={backHref}
         className={cn(buttonVariants({ variant: "ghost", size: "sm" }), "mb-3 -ml-2.5")}
       >
         <ArrowLeft />

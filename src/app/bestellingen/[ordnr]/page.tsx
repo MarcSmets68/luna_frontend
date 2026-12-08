@@ -1,13 +1,17 @@
 import { AppShell } from "@/components/layout/app-shell";
+import { overviewReturnHref } from "@/lib/overview-navigation";
 import { BestellingDetailPage } from "@/features/bestellingen/components/bestelling-detail-page";
 import { BestellingNotFound } from "@/features/bestellingen/components/bestelling-not-found";
 import { getBestelorder, getBestelorderLijnen } from "@/lib/api-client";
 
 export default async function BestellingDetail({
   params,
+  searchParams,
 }: {
   params: Promise<{ ordnr: string }>;
+  searchParams?: Promise<{ returnTo?: string }>;
 }) {
+  const query = await searchParams;
   const { ordnr: ordnrParam } = await params;
   const ordnr = Number(ordnrParam);
 
@@ -33,7 +37,7 @@ export default async function BestellingDetail({
 
   return (
     <AppShell>
-      <BestellingDetailPage bestelling={bestelling} lijnen={lijnen} />
+      <BestellingDetailPage bestelling={bestelling} lijnen={lijnen} backHref={overviewReturnHref(query?.returnTo, "/bestellingen")} />
     </AppShell>
   );
 }
