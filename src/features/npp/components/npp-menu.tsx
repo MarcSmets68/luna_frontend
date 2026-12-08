@@ -7,6 +7,8 @@ import {
   ScanLine,
   PackagePlus,
   Factory,
+  Scissors,
+  PackageCheck,
   ClipboardCheck,
   CalendarDays,
   BookmarkCheck,
@@ -34,11 +36,14 @@ type Tile = {
 const TILES: Tile[] = [
   { label: "Scannen / verifiëren", icon: ScanLine, href: "/npp/scannen" },
   { label: "Stockbeweging boeken", icon: PackagePlus, href: "/npp/stockbeweging" },
-  { label: "Productie starten / afsluiten", icon: Factory },
+  { label: "Zagen", icon: Scissors, department: "nomaled", href: "/npp/uitvoering/zagen" },
+  { label: "Assemblage", icon: Factory, department: "nomaled", href: "/npp/uitvoering/assemblage" },
+  { label: "Verpakking", icon: PackageCheck, department: "nomaled", href: "/npp/uitvoering/verpakking" },
   { label: "Kwaliteitscontrole", icon: ClipboardCheck, href: "/npp/kwaliteitscontrole" },
   { label: "Planning raadplegen", icon: CalendarDays, href: "/npp/planning" },
   { label: "Reservaties raadplegen", icon: BookmarkCheck, href: "/npp/reservaties" },
-  { label: "Sikta-assemblage", icon: Puzzle, department: "sikta" },
+  { label: "Sikta-assemblage", icon: Puzzle, department: "sikta", href: "/npp/uitvoering/sikta" },
+  { label: "FUR-assemblage", icon: Factory, department: "sikta", href: "/npp/uitvoering/fur" },
   { label: "Boxoverzicht", icon: Boxes, href: "/npp/boxoverzicht" },
 ];
 
