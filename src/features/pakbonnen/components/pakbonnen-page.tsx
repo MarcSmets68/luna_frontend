@@ -15,6 +15,7 @@ import {
 import { buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
+import { withOverviewContext } from "@/lib/overview-navigation";
 import { formatBedrag, formatDatum } from "@/lib/format";
 import type { PakbonItem } from "@/lib/api-client";
 
@@ -45,7 +46,6 @@ export function PakbonnenPage({
 }) {
   const router = useRouter();
   const [filters, setFilters] = useState<PakbonnenFiltersState>({ paknr, naam, stempel });
-  const isFirstRender = useRef(true);
   const skipNextPropsSync = useRef(false);
 
   useEffect(() => {
@@ -57,10 +57,7 @@ export function PakbonnenPage({
   }, [paknr, naam, stempel]);
 
   useEffect(() => {
-    if (isFirstRender.current) {
-      isFirstRender.current = false;
-      return;
-    }
+    if (filters.paknr === paknr && filters.naam === naam && filters.stempel === stempel) return;
 
     const timeout = setTimeout(() => {
       skipNextPropsSync.current = true;
@@ -69,7 +66,7 @@ export function PakbonnenPage({
 
     return () => clearTimeout(timeout);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [filters]);
+  }, [filters, paknr, naam, stempel]);
 
   function buildHref(targetPage: number, state: PakbonnenFiltersState): string {
     const query = new URLSearchParams();
@@ -81,8 +78,12 @@ export function PakbonnenPage({
     return `/pakbonnen?${query.toString()}`;
   }
 
-  function goToPakbon(paknr: number) {
-    router.push(`/pakbonnen/${paknr}`);
+  function goToPakbon(targetPaknr: number) {
+    router.push(withOverviewContext(
+      `/pakbonnen/${targetPaknr}`,
+      buildHref(page, { paknr, naam, stempel }),
+      "/pakbonnen",
+    ));
   }
 
   return (

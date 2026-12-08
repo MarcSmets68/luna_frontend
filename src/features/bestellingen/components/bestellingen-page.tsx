@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/table";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { withOverviewContext } from "@/lib/overview-navigation";
 import { formatBedrag, formatDatum } from "@/lib/format";
 import type { BestelorderItem, BestelorderSortDir, BestelorderSortField } from "@/lib/api-client";
 import { BestellingStatusBadge } from "./bestelling-status-badge";
@@ -48,7 +49,6 @@ export function BestellingenPage({
     sortField,
     sortDir,
   });
-  const isFirstRender = useRef(true);
   const skipNextPropsSync = useRef(false);
 
   /* The URL is the source of truth (server component re-fetches on every
@@ -65,10 +65,7 @@ export function BestellingenPage({
   }, [ordnr, naam, sortField, sortDir]);
 
   useEffect(() => {
-    if (isFirstRender.current) {
-      isFirstRender.current = false;
-      return;
-    }
+    if (filters.ordnr === ordnr && filters.naam === naam && filters.sortField === sortField && filters.sortDir === sortDir) return;
 
     const timeout = setTimeout(() => {
       skipNextPropsSync.current = true;
@@ -77,7 +74,7 @@ export function BestellingenPage({
 
     return () => clearTimeout(timeout);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [filters]);
+  }, [filters, ordnr, naam, sortField, sortDir]);
 
   function buildHref(targetPage: number, state: BestellingenFiltersState): string {
     const query = new URLSearchParams();
@@ -90,8 +87,12 @@ export function BestellingenPage({
     return `/bestellingen?${query.toString()}`;
   }
 
-  function goToBestelling(ordnr: number) {
-    router.push(`/bestellingen/${ordnr}`);
+  function goToBestelling(targetOrdnr: number) {
+    router.push(withOverviewContext(
+      `/bestellingen/${targetOrdnr}`,
+      buildHref(page, { ordnr, naam, sortField, sortDir }),
+      "/bestellingen",
+    ));
   }
 
   return (
