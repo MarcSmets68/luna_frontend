@@ -17,6 +17,7 @@ export function ReservatieScan({
   onConfirmed: () => void;
 }) {
   const fieldId = useId();
+  const barcodeInput = useRef<HTMLInputElement>(null);
   const inFlight = useRef(false);
   const [opened, setOpened] = useState(false);
   const [scan, setScan] = useState("");
@@ -45,8 +46,8 @@ export function ReservatieScan({
     setBusy(true);
     setError("");
     setMessage("");
+    const barcode = scan.trim();
     try {
-      const barcode = scan.trim();
       const result = pending
         ? await bevestigNppReservatie(bonnr, lijnnr, groepnr, barcode, pending.aantal, pending.doel)
         : await scanNppReservatie(bonnr, lijnnr, groepnr, barcode);
@@ -62,7 +63,14 @@ export function ReservatieScan({
         onConfirmed();
       }
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "De reservatie kon niet worden verwerkt.");
+      const failure = cause instanceof Error ? cause.message : "De reservatie kon niet worden verwerkt.";
+      if (pending) {
+        setError(failure);
+      } else {
+        setError(`${barcode}: ${failure}`);
+        setScan("");
+        barcodeInput.current?.focus();
+      }
     } finally {
       inFlight.current = false;
       setBusy(false);
@@ -94,6 +102,7 @@ export function ReservatieScan({
             Barcode
             <Input
               id={fieldId}
+              ref={barcodeInput}
               autoFocus
               autoComplete="off"
               maxLength={128}

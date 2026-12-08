@@ -89,6 +89,24 @@ describe("ReservatieDetail", () => {
     },
   );
 
+  it("accepts the next scanner input after rejecting a barcode", async () => {
+    vi.stubEnv("NEXT_PUBLIC_NPP_RESERVATIE_WRITES_ENABLED", "true");
+    mockGet.mockResolvedValue(siktaDetail);
+    const mockScan = vi.mocked(scanNppReservatie);
+    mockScan
+      .mockRejectedValueOnce(new Error("Onjuiste barcode"))
+      .mockResolvedValueOnce({ status: "gescand", variant: "sikta_stock", aantal: 2, doel: 3 });
+    const user = userEvent.setup();
+    render(<ReservatieDetail bonnr={100} groepnr={2} />);
+    await user.click(await screen.findByRole("button", { name: "Scan lijn 10" }));
+    await user.keyboard("FOUT{Enter}");
+    expect(await screen.findByRole("alert")).toHaveTextContent("FOUT: Onjuiste barcode");
+    expect(screen.getByLabelText("Barcode")).toHaveFocus();
+    await user.keyboard("SPOT-1{Enter}");
+    expect(mockScan).toHaveBeenNthCalledWith(2, 100, 10, 2, "SPOT-1");
+    expect(await screen.findByLabelText(/Geteld aantal/)).toBeInTheDocument();
+  });
+
   it("confirms only a full Sikta scan and retries with the same bon, line, group and target", async () => {
     vi.stubEnv("NEXT_PUBLIC_NPP_RESERVATIE_WRITES_ENABLED", "true");
     mockGet.mockResolvedValue(siktaDetail);
