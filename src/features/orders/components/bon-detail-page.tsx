@@ -174,10 +174,12 @@ export function BonDetailPage({
   bon: initialBon,
   lijnen,
   backHref = "/orders/alle",
+  pickEnabled = false,
 }: {
   bon: BonItem;
   lijnen: BonLijnItem[];
   backHref?: string;
+  pickEnabled?: boolean;
 }) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -729,7 +731,7 @@ export function BonDetailPage({
                         <TableCell>{lijn.artnr}</TableCell>
                         <TableCell className="whitespace-normal">
                           {lijn.omschrijving}
-                          <BonlijnPakbonBadge bonnr={bon.bonnr} lijnnr={lijn.lijnnr} />
+                          <BonlijnPakbonBadge bonnr={bon.bonnr} lijnnr={lijn.lijnnr} pickEnabled={pickEnabled} />
                         </TableCell>
                         <TableCell>{lijn.aantal}</TableCell>
                         <TableCell>{lijn.teLeveren}</TableCell>

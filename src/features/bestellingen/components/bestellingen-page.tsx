@@ -106,6 +106,12 @@ export function BestellingenPage({
         <h1 className="text-[26px] font-bold text-foreground">Bestellingen</h1>
         <div className="flex items-center gap-3">
           <div className="text-[13px] text-[#5e5e5e]">Pagina {page}</div>
+          <Link
+            href={withOverviewContext("/bestellingen/verzending", buildHref(page, filters), "/bestellingen")}
+            className={buttonVariants({ variant: "outline", size: "sm" })}
+          >
+            Artikelverzending
+          </Link>
           {writesEnabled && (
             <Link
               href={withOverviewContext("/bestellingen/nieuw", buildHref(page, filters), "/bestellingen")}
