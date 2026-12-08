@@ -110,7 +110,7 @@ export function PlaatsingenPage({
       <PlaatsingenReadOnlyNotice />
       {klnr && (
         <p className="mb-3 text-sm text-muted-foreground">
-          Plaatsingen van klant {klnr}. <Link href={buildHref(1, { planr: "", naam: "" }, false)} className="underline">Alle klanten</Link>
+          Plaatsingen van klant {klnr}. <Link href={buildHref(1, filters, false)} className="underline">Alle klanten</Link>
         </p>
       )}
       <PlaatsingenFilters filters={filters} onFiltersChange={setFilters} />

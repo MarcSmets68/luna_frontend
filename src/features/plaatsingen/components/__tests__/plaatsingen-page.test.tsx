@@ -53,6 +53,10 @@ const mockItems: PlaatsingItem[] = [
 ];
 
 describe("PlaatsingenPage", () => {
+  it("broadens only the customer scope without discarding a placement search", () => {
+    render(<PlaatsingenPage items={[]} page={3} hasMore={false} klnr={10423} planr="861" naam="Damme" />);
+    expect(screen.getByRole("link", { name: "Alle klanten" })).toHaveAttribute("href", "/plaatsingen?page=1&planr=861&naam=Damme");
+  });
   it("keeps customer, filters, page and dossier source in the detail's return URL", () => {
     pushMock.mockClear();
     render(<PlaatsingenPage items={mockItems} page={2} hasMore={true} naam="Damme" klnr={10423} sourceHref="/orders/219034" />);
