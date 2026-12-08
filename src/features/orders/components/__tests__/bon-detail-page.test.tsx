@@ -161,6 +161,12 @@ const mockTitleLijn: BonLijnItem = {
 };
 
 describe("BonDetailPage", () => {
+  it("opens placements for the customer without claiming an unsupported order filter", async () => {
+    stubFetch();
+    render(<BonDetailPage bon={mockBon} lijnen={[]} />);
+    await flush();
+    expect(screen.getByRole("link", { name: "Plaatsingen van deze klant" })).toHaveAttribute("href", "/plaatsingen?klnr=14644&returnTo=%2Forders%2F1234567");
+  });
   it.each([[], mockLijnen.map((lijn) => ({ ...lijn, teLeveren: 0 })), mockLijnen.map((lijn) => ({ ...lijn, artnr: "K00" }))].map((lijnen) => ({ lijnen })))("disables packing slip creation when nothing is deliverable", async ({ lijnen }) => {
     stubFetch();
     searchParamsMock.mockReturnValue(new URLSearchParams("tab=lijnen"));
