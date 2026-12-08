@@ -1,8 +1,9 @@
 import { AppShell } from "@/components/layout/app-shell";
-import { overviewReturnHref } from "@/lib/overview-navigation";
 import { BestellingDetailPage } from "@/features/bestellingen/components/bestelling-detail-page";
 import { BestellingNotFound } from "@/features/bestellingen/components/bestelling-not-found";
 import { getBestelorder, getBestelorderLijnen } from "@/lib/api-client";
+import { isBestelorderWritesEnabled } from "@/lib/bestelorder-writes";
+import { overviewReturnHref } from "@/lib/overview-navigation";
 
 export default async function BestellingDetail({
   params,
@@ -13,6 +14,7 @@ export default async function BestellingDetail({
 }) {
   const query = await searchParams;
   const { ordnr: ordnrParam } = await params;
+  const backHref = overviewReturnHref(query?.returnTo, "/bestellingen");
   const ordnr = Number(ordnrParam);
 
   if (!Number.isInteger(ordnr) || ordnr <= 0) {
@@ -33,11 +35,19 @@ export default async function BestellingDetail({
     );
   }
 
-  const lijnen = await getBestelorderLijnen(ordnr);
+  const [lijnen, writesEnabled] = await Promise.all([
+    getBestelorderLijnen(ordnr),
+    isBestelorderWritesEnabled(),
+  ]);
 
   return (
     <AppShell>
-      <BestellingDetailPage bestelling={bestelling} lijnen={lijnen} backHref={overviewReturnHref(query?.returnTo, "/bestellingen")} />
+      <BestellingDetailPage
+        bestelling={bestelling}
+        lijnen={lijnen}
+        backHref={backHref}
+        writesEnabled={writesEnabled}
+      />
     </AppShell>
   );
 }

@@ -5,6 +5,7 @@ import {
   type BestelorderSortDir,
   type BestelorderSortField,
 } from "@/lib/api-client";
+import { isBestelorderWritesEnabled } from "@/lib/bestelorder-writes";
 
 const PAGE_SIZE = 25;
 
@@ -21,14 +22,17 @@ export default async function Bestellingen({
 }) {
   const { page: pageParam, ordnr, naam, sortField, sortDir } = await searchParams;
   const page = Math.max(1, Number(pageParam) || 1);
-  const { items, hasMore } = await getBestelorders({
-    page,
-    pageSize: PAGE_SIZE,
-    ordnr,
-    naam,
-    sortField: sortField as BestelorderSortField | undefined,
-    sortDir: sortDir as BestelorderSortDir | undefined,
-  });
+  const [{ items, hasMore }, writesEnabled] = await Promise.all([
+    getBestelorders({
+      page,
+      pageSize: PAGE_SIZE,
+      ordnr,
+      naam,
+      sortField: sortField as BestelorderSortField | undefined,
+      sortDir: sortDir as BestelorderSortDir | undefined,
+    }),
+    isBestelorderWritesEnabled(),
+  ]);
 
   return (
     <AppShell>
@@ -40,6 +44,7 @@ export default async function Bestellingen({
         naam={naam ?? ""}
         sortField={sortField === "datum" || sortField === "naam" || sortField === "stempel" ? sortField : "ordnr"}
         sortDir={sortDir === "asc" ? "asc" : "desc"}
+        writesEnabled={writesEnabled}
       />
     </AppShell>
   );
