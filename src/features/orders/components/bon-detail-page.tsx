@@ -2,6 +2,7 @@
 
 import { Fragment, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { withOverviewContext } from "@/lib/overview-navigation";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft, ChevronDown, ChevronRight } from "lucide-react";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
@@ -381,6 +382,7 @@ export function BonDetailPage({
 
       <div className="mb-3 -mt-6 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-[#5e5e5e] md:-mt-1">
         <BonStatusBadge stempel={bon.stempel} />
+        {bon.klnr > 0 && <Link href={withOverviewContext(`/plaatsingen?klnr=${bon.klnr}`, withOverviewContext(`/orders/${bon.bonnr}`, backHref, "/orders/alle"), "/plaatsingen")} className="underline">Plaatsingen van deze klant</Link>}
         <span>
           Klant{" "}
           <Link href={`/klanten/${bon.klnr}`} className="underline">

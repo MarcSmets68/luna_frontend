@@ -17,7 +17,7 @@ const mockItems: PlaatsingItem[] = [
     klantNaam: "Interieur Van Damme bvba",
     vrtgw: "JVH",
     vrtgwNaam: "Jan Van Herck",
-    project: 1042,
+    project: "1042",
     bonnr: 219034,
     factuur: true,
     datumAfsluiting: "2026-04-18",
@@ -53,10 +53,22 @@ const mockItems: PlaatsingItem[] = [
 ];
 
 describe("PlaatsingenPage", () => {
+  it("keeps customer, filters, page and dossier source in the detail's return URL", () => {
+    pushMock.mockClear();
+    render(<PlaatsingenPage items={mockItems} page={2} hasMore={true} naam="Damme" klnr={10423} sourceHref="/orders/219034" />);
+    fireEvent.keyDown(screen.getByRole("link", { name: /open plaatsing 24001/i }), { key: "Enter" });
+    const url = new URL(pushMock.mock.calls[0][0], "https://luna.invalid");
+    expect(url.pathname).toBe("/plaatsingen/24001");
+    const overview = new URL(url.searchParams.get("returnTo")!, url.origin);
+    expect(Object.fromEntries(overview.searchParams)).toEqual({ page: "2", naam: "Damme", klnr: "10423", returnTo: "/orders/219034" });
+    expect(screen.getByRole("link", { name: "Terug naar dossier" })).toHaveAttribute("href", "/orders/219034");
+    expect(screen.getByRole("link", { name: /volgende/i })).toHaveAttribute("href", "/plaatsingen?page=3&naam=Damme&klnr=10423&returnTo=%2Forders%2F219034");
+    expect(screen.getByRole("link", { name: "Alle klanten" })).not.toHaveAttribute("href", expect.stringContaining("klnr="));
+  });
   it("renders the page heading", () => {
     render(<PlaatsingenPage items={mockItems} page={1} hasMore={false} />);
     expect(screen.getByRole("heading", { name: "Plaatsingen" })).toBeInTheDocument();
-    expect(screen.getByRole("note")).toHaveTextContent("Demo — voorbeeldgegevens");
+    expect(screen.getByRole("note")).toHaveTextContent("Alleen bekijken");
   });
 
   it("renders every item's planr, klant and status", () => {

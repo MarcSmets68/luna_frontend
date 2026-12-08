@@ -70,7 +70,7 @@ export default async function KlantDetail({
     <AppShell>
       <KlantDetailPage
         klant={klant}
-        backHref={overviewReturnHref(returnTo, "/klanten")}
+        backHref={overviewReturnHref(returnTo, "/klanten", [/^\/plaatsingen\/[1-9]\d*$/])}
         offertes={offertes.items}
         offertesPage={offertes.page}
         offertesHasMore={offertes.hasMore}

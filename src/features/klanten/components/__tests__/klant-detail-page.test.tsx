@@ -77,6 +77,10 @@ beforeEach(() => {
 });
 
 describe("KlantDetailPage", () => {
+  it("opens the exact customer's placements and retains the dossier return path", () => {
+    render(<KlantDetailPage {...defaultProps} />);
+    expect(screen.getByRole("link", { name: "Plaatsingen" })).toHaveAttribute("href", "/plaatsingen?klnr=14644&returnTo=%2Fklanten%2F14644");
+  });
   it("renders the klant naam as heading and klnr", () => {
     render(<KlantDetailPage {...defaultProps} />);
     expect(screen.getByRole("heading", { name: "CONE LIGHTING BV" })).toBeInTheDocument();

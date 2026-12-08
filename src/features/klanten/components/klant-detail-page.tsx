@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
+import { withOverviewContext } from "@/lib/overview-navigation";
 import { useRouter } from "next/navigation";
 import { confirmNavigation, useUnsavedChanges } from "@/lib/unsaved-changes";
 import { ArrowLeft } from "lucide-react";
@@ -240,6 +241,9 @@ export function KlantDetailPage({
       />
 
       <Tabs value={activeTab} onValueChange={(value) => setActiveTab(String(value))}>
+        <Link href={withOverviewContext(`/plaatsingen?klnr=${klant.klnr}`, withOverviewContext(`/klanten/${klant.klnr}`, backHref, "/klanten"), "/plaatsingen")} className={cn(buttonVariants({ variant: "outline", size: "sm" }), "mb-3")}>
+          Plaatsingen
+        </Link>
         <TabsList>
           <TabsTrigger value="algemeen">Algemeen</TabsTrigger>
           <TabsTrigger value="adressen">Adressen</TabsTrigger>

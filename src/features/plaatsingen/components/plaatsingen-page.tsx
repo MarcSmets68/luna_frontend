@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ArrowLeft, ChevronLeft, ChevronRight } from "lucide-react";
+import { withOverviewContext } from "@/lib/overview-navigation";
 import {
   Table,
   TableBody,
@@ -18,7 +19,7 @@ import { formatDatum } from "@/lib/format";
 import type { PlaatsingItem } from "../types";
 import { PlaatsingenFilters, type PlaatsingenFiltersState } from "./plaatsingen-filters";
 import { PlaatsingStatusBadge } from "./plaatsing-status-badge";
-import { PlaatsingenDemoNotice } from "./plaatsingen-demo-notice";
+import { PlaatsingenReadOnlyNotice } from "./plaatsingen-read-only-notice";
 
 /** Debounce (ms) before a filter change is pushed to the URL - avoids
     firing a re-render on every keystroke in the Planr/Klant inputs. */
@@ -30,12 +31,16 @@ export function PlaatsingenPage({
   hasMore,
   planr = "",
   naam = "",
+  klnr,
+  sourceHref = "/plaatsingen",
 }: {
   items: PlaatsingItem[];
   page: number;
   hasMore: boolean;
   planr?: string;
   naam?: string;
+  klnr?: number;
+  sourceHref?: string;
 }) {
   const router = useRouter();
   const [filters, setFilters] = useState<PlaatsingenFiltersState>({ planr, naam });
@@ -72,21 +77,28 @@ export function PlaatsingenPage({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [filters]);
 
-  function buildHref(targetPage: number, state: PlaatsingenFiltersState): string {
+  function buildHref(targetPage: number, state: PlaatsingenFiltersState, includeKlant = true): string {
     const query = new URLSearchParams();
     query.set("page", String(targetPage));
     if (state.planr) query.set("planr", state.planr);
     if (state.naam) query.set("naam", state.naam);
+    if (includeKlant && klnr) query.set("klnr", String(klnr));
+    if (sourceHref !== "/plaatsingen") query.set("returnTo", sourceHref);
 
     return `/plaatsingen?${query.toString()}`;
   }
 
   function goToPlaatsing(planrValue: number) {
-    router.push(`/plaatsingen/${planrValue}`);
+    router.push(withOverviewContext(`/plaatsingen/${planrValue}`, buildHref(page, filters), "/plaatsingen"));
   }
 
   return (
     <div>
+      {sourceHref !== "/plaatsingen" && (
+        <Link href={sourceHref} className={cn(buttonVariants({ variant: "ghost", size: "sm" }), "mb-3 -ml-2.5")}>
+          <ArrowLeft /> Terug naar dossier
+        </Link>
+      )}
       <div className="mb-1.5 text-[11px] font-semibold tracking-[0.08em] text-muted-foreground uppercase">
         Plaatsingen
       </div>
@@ -95,7 +107,12 @@ export function PlaatsingenPage({
         <div className="text-[13px] text-[#5e5e5e]">Pagina {page}</div>
       </div>
 
-      <PlaatsingenDemoNotice />
+      <PlaatsingenReadOnlyNotice />
+      {klnr && (
+        <p className="mb-3 text-sm text-muted-foreground">
+          Plaatsingen van klant {klnr}. <Link href={buildHref(1, { planr: "", naam: "" }, false)} className="underline">Alle klanten</Link>
+        </p>
+      )}
       <PlaatsingenFilters filters={filters} onFiltersChange={setFilters} />
 
       {items.length === 0 ? (
@@ -109,7 +126,8 @@ export function PlaatsingenPage({
                 <TableHead>Datum</TableHead>
                 <TableHead>Klant</TableHead>
                 <TableHead>Technieker</TableHead>
-                <TableHead>Project</TableHead>
+                <TableHead>Projectcode</TableHead>
+                <TableHead>Order</TableHead>
                 <TableHead>Plaatsingsdatum</TableHead>
                 <TableHead>Stad</TableHead>
                 <TableHead>Status</TableHead>
@@ -125,6 +143,7 @@ export function PlaatsingenPage({
                   className="cursor-pointer focus:bg-muted/50 focus:outline-none"
                   onClick={() => goToPlaatsing(item.planr)}
                   onKeyDown={(event) => {
+                    if (event.target !== event.currentTarget) return;
                     if (event.key === "Enter" || event.key === " ") {
                       event.preventDefault();
                       goToPlaatsing(item.planr);
@@ -132,12 +151,13 @@ export function PlaatsingenPage({
                   }}
                 >
                   <TableCell className="font-semibold">{item.planr}</TableCell>
-                  <TableCell>{formatDatum(item.datum)}</TableCell>
-                  <TableCell className="whitespace-normal">{item.klantNaam}</TableCell>
-                  <TableCell>{item.vrtgwNaam}</TableCell>
-                  <TableCell>{item.project ?? "\u2014"}</TableCell>
-                  <TableCell>{formatDatum(item.plaatsingsdatum)}</TableCell>
-                  <TableCell>{item.lstad}</TableCell>
+                  <TableCell>{formatDatum(item.datum) || "—"}</TableCell>
+                  <TableCell className="whitespace-normal">{item.klantNaam || "—"}</TableCell>
+                  <TableCell>{item.vrtgwNaam || item.vrtgw || "—"}</TableCell>
+                  <TableCell>{item.project || "—"}</TableCell>
+                  <TableCell>{item.bonnr && item.bonnr > 0 ? item.bonnr : "—"}</TableCell>
+                  <TableCell>{formatDatum(item.plaatsingsdatum) || "—"}</TableCell>
+                  <TableCell>{item.lstad || "—"}</TableCell>
                   <TableCell>
                     <PlaatsingStatusBadge datumAfsluiting={item.datumAfsluiting} />
                   </TableCell>
