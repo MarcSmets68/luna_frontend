@@ -16,6 +16,11 @@ bun dev
 
 Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
 
+Work-floor reservation scanning and confirmation on `/npp/reservaties/[bonnr]`
+are off by default. Set `NEXT_PUBLIC_NPP_RESERVATIE_WRITES_ENABLED=true` at
+build time and connect only to an approved LunaNew 4500 test PASOE with the
+backend flag enabled. Scanning alone does not book anything.
+
 For the read-only Lakorders trial, run the development server with
 `LAKORDER_OPVOLGING=1` and `API_BASE_URL` set to the test PASOE API base
 ending in `/web`. Open `/lakproduktie/opvolging` after signing in. The

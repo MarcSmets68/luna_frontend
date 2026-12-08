@@ -16,6 +16,7 @@ type State = {
 export function useReservatieDetail(bonnr: number, groepnr?: number) {
   const key = `${bonnr}:${groepnr ?? 0}`;
   const [result, setResult] = useState<State | null>(null);
+  const [revision, setRevision] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -35,12 +36,13 @@ export function useReservatieDetail(bonnr: number, groepnr?: number) {
     return () => {
       cancelled = true;
     };
-  }, [bonnr, groepnr, key]);
+  }, [bonnr, groepnr, key, revision]);
 
   const current = result && result.key === key ? result : null;
   return {
     data: current?.data ?? null,
     loading: current === null,
     error: current?.error ?? null,
+    refresh: () => setRevision((value) => value + 1),
   };
 }

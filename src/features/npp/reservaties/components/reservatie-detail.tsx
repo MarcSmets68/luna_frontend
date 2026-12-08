@@ -2,6 +2,8 @@
 
 import { useReservatieDetail } from "../hooks/use-reservatie-detail";
 import { ReservatieDetailRow } from "./reservatie-detail-row";
+import { ReservatieScan } from "./reservatie-scan";
+import { reservatieWritesEnabled } from "../lib/writes";
 
 const EUR = new Intl.NumberFormat("nl-BE", {
   style: "currency",
@@ -11,11 +13,14 @@ const EUR = new Intl.NumberFormat("nl-BE", {
 export function ReservatieDetail({
   bonnr,
   groepnr,
+  sikta = false,
 }: {
   bonnr: number;
   groepnr?: number;
+  sikta?: boolean;
 }) {
-  const { data, loading, error } = useReservatieDetail(bonnr, groepnr);
+  const { data, loading, error, refresh } = useReservatieDetail(bonnr, groepnr);
+  const canScan = reservatieWritesEnabled() && data?.writesEnabled === true;
 
   return (
     <div className="flex w-full flex-col gap-6 p-6 sm:p-8">
@@ -37,6 +42,7 @@ export function ReservatieDetail({
             <h1 className="font-heading text-xl font-semibold text-foreground">
               Bon {data.bonnr}
               {data.groepnr > 0 && <> &middot; LVB {data.groepnr}</>}
+              {sikta && <> &middot; Sikta / FUR</>}
             </h1>
             <span className="text-base font-medium text-foreground">
               {EUR.format(data.nBedrag)}
@@ -50,10 +56,13 @@ export function ReservatieDetail({
           ) : (
             <div className="flex flex-col gap-2">
               {data.items.map((item) => (
-                <ReservatieDetailRow
-                  key={`${item.groepnr}-${item.lijnnr}`}
-                  item={item}
-                />
+                <div key={`${data.bonnr}-${item.groepnr}-${item.lijnnr}`}>
+                  <ReservatieDetailRow item={item} />
+                  {canScan && item.effectiefStatus !== null &&
+                    (!sikta || item.variant?.startsWith("sikta") || item.variant === "samengesteld") && (
+                      <ReservatieScan bonnr={bonnr} item={item} onConfirmed={refresh} />
+                    )}
+                </div>
               ))}
             </div>
           )}

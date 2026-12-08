@@ -7,6 +7,7 @@ import { useReservatieQueue } from "../hooks/use-reservatie-queue";
 import type { NppReservatieMode } from "../types";
 import { ReservatieModeTabs } from "./reservatie-mode-tabs";
 import { ReservatieQueueRow } from "./reservatie-queue-row";
+import { reservatieWritesEnabled } from "../lib/writes";
 
 export function ReservatiesOverview({
   mode,
@@ -15,7 +16,8 @@ export function ReservatiesOverview({
   mode: NppReservatieMode;
   onModeChange: (mode: NppReservatieMode) => void;
 }) {
-  const { items, loading, error, refresh } = useReservatieQueue(mode);
+  const { items, loading, error, refresh, writesEnabled } = useReservatieQueue(mode);
+  const showSikta = reservatieWritesEnabled() && (writesEnabled || mode === "sikta");
 
   return (
     <div className="flex w-full flex-col gap-6 p-6 sm:p-8">
@@ -47,7 +49,7 @@ export function ReservatiesOverview({
         </div>
       </div>
 
-      <ReservatieModeTabs mode={mode} onChange={onModeChange} />
+      <ReservatieModeTabs mode={mode} onChange={onModeChange} showSikta={showSikta} />
 
       {error && (
         <p role="alert" className="text-sm text-destructive">
@@ -83,6 +85,7 @@ export function ReservatiesOverview({
               <ReservatieQueueRow
                 item={item}
                 productie={mode === "productie"}
+                sikta={mode === "sikta"}
               />
             </li>
           ))}

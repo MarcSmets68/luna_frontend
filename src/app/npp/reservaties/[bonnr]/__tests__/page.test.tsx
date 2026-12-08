@@ -1,5 +1,5 @@
 import { render, screen } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getNppReservatieDetail } from "@/lib/api-client";
 import NppReservatieDetailPage from "../page";
 
@@ -23,6 +23,7 @@ describe("Npp Reservatie detail page", () => {
       items: [],
     });
   });
+  afterEach(() => vi.unstubAllEnvs());
 
   it("fetches without groepnr and links back to the queue", async () => {
     search = "";
@@ -43,6 +44,18 @@ describe("Npp Reservatie detail page", () => {
     expect(screen.getByRole("link", { name: /Terug/ })).toHaveAttribute(
       "href",
       "/npp/reservaties?mode=productie",
+    );
+  });
+
+  it("passes the LVB group and returns from the Sikta worklist to the Sikta filter", async () => {
+    vi.stubEnv("NEXT_PUBLIC_NPP_RESERVATIE_WRITES_ENABLED", "true");
+    search = "groepnr=2&mode=sikta";
+    render(<NppReservatieDetailPage />);
+    expect(await screen.findByRole("heading")).toHaveTextContent("Sikta / FUR");
+    expect(mockGet).toHaveBeenCalledWith(100, 2);
+    expect(screen.getByRole("link", { name: /Terug/ })).toHaveAttribute(
+      "href",
+      "/npp/reservaties?mode=sikta",
     );
   });
 });

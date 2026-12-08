@@ -10,6 +10,7 @@ type State = {
   mode: NppReservatieMode;
   items: NppReservatieQueueItem[] | null;
   dringendDagen: number;
+  writesEnabled?: boolean;
   error: string | null;
   tick: number;
 };
@@ -29,6 +30,7 @@ export function useReservatieQueue(mode: NppReservatieMode) {
             tick,
             items: data.items,
             dringendDagen: data.dringendDagen,
+            writesEnabled: data.writesEnabled,
             error: null,
           });
       },
@@ -57,6 +59,7 @@ export function useReservatieQueue(mode: NppReservatieMode) {
   return {
     items: current?.items ?? null,
     dringendDagen: current?.dringendDagen ?? 0,
+    writesEnabled: result?.writesEnabled === true,
     loading: current === null,
     error: current?.error ?? null,
     refresh,

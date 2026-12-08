@@ -35,7 +35,13 @@ export async function getBoxOverzicht(
   return request<BoxOverzichtResult>("GET", `/npp/boxoverzicht?scan=${encodeURIComponent(scan)}`);
 }
 
-export type NppReservatieMode = "direct" | "productie";
+export type NppReservatieMode = "direct" | "productie" | "sikta";
+export type NppReservatieVariant =
+  | "gewoon"
+  | "sikta_stock"
+  | "sikta_onderdeel"
+  | "samengesteld"
+  | "niet_beschikbaar";
 
 export type EffectiefStatus =
   | "niet_effectief"
@@ -65,6 +71,7 @@ export interface NppReservatieQueue {
   mode: NppReservatieMode;
   dringendDagen: number;
   items: NppReservatieQueueItem[];
+  writesEnabled?: boolean;
 }
 
 export interface NppReservatieDetailItem {
@@ -80,6 +87,7 @@ export interface NppReservatieDetailItem {
   kolomtitel: boolean;
   infolijn: boolean;
   subtotaal: boolean;
+  variant?: NppReservatieVariant;
 }
 
 export interface NppReservatieDetail {
@@ -87,6 +95,7 @@ export interface NppReservatieDetail {
   groepnr: number;
   nBedrag: number;
   items: NppReservatieDetailItem[];
+  writesEnabled?: boolean;
 }
 
 /**
@@ -113,6 +122,41 @@ export async function getNppReservatieDetail(
 ): Promise<NppReservatieDetail> {
   const qs = groepnr ? `?groepnr=${encodeURIComponent(String(groepnr))}` : "";
   return request<NppReservatieDetail>("GET", `/npp/reservaties/${pathSegment(bonnr)}${qs}`);
+}
+
+export interface NppReservatieScanResult {
+  status: "gescand" | "bevestigd" | "al_bevestigd";
+  variant: NppReservatieVariant;
+  aantal: number;
+  doel: number;
+}
+
+export function scanNppReservatie(
+  bonnr: number,
+  lijnnr: number,
+  groepnr: number,
+  scan: string,
+) {
+  return request<NppReservatieScanResult>(
+    "POST",
+    `/npp/reservaties/${pathSegment(bonnr)}/lijn/${pathSegment(lijnnr)}/scan`,
+    { body: { groepnr, scan } },
+  );
+}
+
+export function bevestigNppReservatie(
+  bonnr: number,
+  lijnnr: number,
+  groepnr: number,
+  scan: string,
+  aantal: number,
+  doel: number,
+) {
+  return request<NppReservatieScanResult>(
+    "POST",
+    `/npp/reservaties/${pathSegment(bonnr)}/lijn/${pathSegment(lijnnr)}/bevestig`,
+    { body: { groepnr, scan, aantal, doel } },
+  );
 }
 
 export type PlanningQueueItem = {

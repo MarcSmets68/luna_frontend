@@ -6,6 +6,7 @@ import { useParams, useSearchParams } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { Topbar } from "@/components/layout/topbar";
 import { ReservatieDetail } from "@/features/npp/reservaties/components/reservatie-detail";
+import { reservatieWritesEnabled } from "@/features/npp/reservaties/lib/writes";
 
 function DetailContent() {
   const params = useParams<{ bonnr: string }>();
@@ -16,8 +17,10 @@ function DetailContent() {
     Number.isInteger(groepnrParam) && groepnrParam > 0
       ? groepnrParam
       : undefined;
-  // Only productie rows carry a groepnr, so that implies the productie tab.
-  const backHref = groepnr
+  const sikta = reservatieWritesEnabled() && searchParams.get("mode") === "sikta";
+  const backHref = sikta
+    ? "/npp/reservaties?mode=sikta"
+    : groepnr
     ? "/npp/reservaties?mode=productie"
     : "/npp/reservaties";
 
@@ -33,7 +36,7 @@ function DetailContent() {
         </Link>
       </div>
       {Number.isInteger(bonnr) && bonnr > 0 ? (
-        <ReservatieDetail bonnr={bonnr} groepnr={groepnr} />
+        <ReservatieDetail bonnr={bonnr} groepnr={groepnr} sikta={sikta} />
       ) : (
         <p role="alert" className="p-6 text-sm text-destructive sm:p-8">
           Ongeldig bonnummer.
