@@ -27,6 +27,22 @@ describe("ReservatieDetailRow", () => {
     expect(screen.getByText("Gedeeltelijk")).toBeInTheDocument();
   });
 
+  it("shows the manual scan key when it differs from the display article", () => {
+    render(<ReservatieDetailRow item={{ ...base, scanArtnr: "SNP.SL150-24VF-1" }} />);
+    expect(screen.getByText("ART-1")).toBeInTheDocument();
+    expect(screen.getByText("Scan: SNP.SL150-24VF-1")).toBeInTheDocument();
+  });
+
+  it("hides the scan key when it equals the displayed article", () => {
+    render(<ReservatieDetailRow item={{ ...base, scanArtnr: "ART-1  " }} />);
+    expect(screen.queryByText(/^Scan:/)).not.toBeInTheDocument();
+  });
+
+  it("hides the scan hint when the backend does not send a scan key", () => {
+    render(<ReservatieDetailRow item={base} />);
+    expect(screen.queryByText(/^Scan:/)).not.toBeInTheDocument();
+  });
+
   it.each([
     ["kolomtitel", "font-bold"],
     ["infolijn", "italic"],
