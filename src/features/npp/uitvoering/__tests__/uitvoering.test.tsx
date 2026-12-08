@@ -62,6 +62,36 @@ describe("NPP uitvoering", () => {
     expect(boekTaakActie).not.toHaveBeenCalled();
   });
 
+  it.each(["99999", "12345"])("accepts a new scan after %s without manually clearing", async (scan) => {
+    const user = userEvent.setup();
+    vi.mocked(getTaken).mockResolvedValue({
+      items: [detail, { ...detail, groepnr: 3, lijnnr: 20 }],
+      writesEnabled: false,
+    });
+    render(<TakenLijst mode="verpakking" />);
+    await screen.findByRole("link", { name: /Bon 12345 · Groep 2 · Regel 10/ });
+    const input = screen.getByRole("textbox", { name: "Bon of bon/groep" });
+    await user.type(input, `${scan}{enter}`);
+    expect(push).not.toHaveBeenCalled();
+    await user.keyboard("12345/3{enter}");
+    expect(push).toHaveBeenCalledWith("/npp/uitvoering/verpakking/12345/3/20");
+  });
+
+  it("displays each returned configuration number next to its part", async () => {
+    vi.mocked(getTaak).mockResolvedValue({
+      ...detail,
+      onderdelen: [
+        ...detail.onderdelen,
+        { ...detail.onderdelen[0], configuratie: 4 },
+        { lijnnr: 2, artnr: "B-02", omschrijving: "Klem", aantal: 2 },
+      ],
+    });
+    render(<TaakDetailView taak={key} />);
+    expect(await screen.findByText(/A-01 · Profiel · Configuratie 3/)).toBeInTheDocument();
+    expect(screen.getByText(/A-01 · Profiel · Configuratie 4/)).toBeInTheDocument();
+    expect(screen.getByText(/B-02 · Klem · Aantal 2/)).not.toHaveTextContent("Configuratie");
+  });
+
   it("uses the server state for start, pause, resume, stop and confirmed finish", async () => {
     const user = userEvent.setup();
     vi.mocked(getTaak).mockResolvedValue(detail);
@@ -102,5 +132,26 @@ describe("NPP uitvoering", () => {
     await user.click(screen.getByRole("button", { name: "Vernieuwen" }));
     expect(await screen.findByRole("button", { name: "Start" })).toBeEnabled();
     expect(boekTaakActie).toHaveBeenCalledTimes(1);
+  });
+
+  it("only offers stop for a sawing session left open after QC", async () => {
+    const user = userEvent.setup();
+    const task = { ...key, mode: "zagen" } as const;
+    const stopOnly = { ...detail, ...task, beschikbaar: false, alleenStoppen: true, status: "actief" } as const;
+    vi.mocked(getTaak).mockResolvedValue(stopOnly);
+    vi.mocked(boekTaakActie).mockResolvedValue({ ...stopOnly, alleenStoppen: false, status: "gestopt" });
+    render(<TaakDetailView taak={task} />);
+    const stop = await screen.findByRole("button", { name: "Stop" });
+    expect(within(screen.getByRole("region", { name: "Uitvoering" })).getAllByRole("button")).toEqual([stop]);
+    await user.click(stop);
+    expect(boekTaakActie).toHaveBeenCalledWith(task, "stop", undefined);
+  });
+
+  it("lists a stop-only sawing task returned by the server", async () => {
+    const task = { ...detail, mode: "zagen", beschikbaar: false, alleenStoppen: true } as const;
+    vi.mocked(getTaken).mockResolvedValue({ items: [task], writesEnabled: true });
+    render(<TakenLijst mode="zagen" />);
+    expect(await screen.findByRole("link", { name: /Bon 12345 · Groep 2 · Regel 10/ }))
+      .toHaveAttribute("href", "/npp/uitvoering/zagen/12345/2/10");
   });
 });
