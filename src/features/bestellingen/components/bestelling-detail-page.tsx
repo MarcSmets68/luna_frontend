@@ -209,6 +209,19 @@ export function BestellingDetailPage({
     }
   }
 
+  function resetAddLineForm() {
+    setNewArtnr("");
+    setNewOmschr("");
+    setNewAantal("1");
+    setNewVprijs("0");
+    setNewKorting("0");
+    setNewLevDatum(bestelling.levDatum ?? "");
+    setNewBonnr("");
+    setNewBlijnnr("");
+    setNewVolgnr("");
+    setNewOpm("");
+  }
+
   async function handleAddLine(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError(null);
@@ -243,18 +256,16 @@ export function BestellingDetailPage({
         opm: newOpm.trim() || undefined,
       });
       setLijnen((prev) => [...prev, created]);
-      await refreshFromBackend();
       setAddingLine(false);
-      setNewArtnr("");
-      setNewOmschr("");
-      setNewAantal("1");
-      setNewVprijs("0");
-      setNewKorting("0");
-      setNewBonnr("");
-      setNewBlijnnr("");
-      setNewVolgnr("");
-      setNewOpm("");
-      setNotice(`Orderlijn ${created.lijnnr} toegevoegd.`);
+      resetAddLineForm();
+      try {
+        await refreshFromBackend();
+        setNotice(`Orderlijn ${created.lijnnr} toegevoegd.`);
+      } catch {
+        setNotice(
+          `Orderlijn ${created.lijnnr} toegevoegd, maar het herladen van de totalen mislukte. Vernieuw de pagina indien nodig.`,
+        );
+      }
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Orderlijn toevoegen mislukt.");
     } finally {
