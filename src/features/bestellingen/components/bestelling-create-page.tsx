@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, Plus, Trash2 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -52,6 +52,13 @@ export function BestellingCreatePage({
   returnHref?: string;
 }) {
   const router = useGuardedRouter();
+  const mountedRef = useRef(true);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
   const [levnr, setLevnr] = useState("");
   const [datum, setDatum] = useState(() => new Date().toISOString().slice(0, 10));
   const [levDatum, setLevDatum] = useState("");
@@ -145,7 +152,11 @@ export function BestellingCreatePage({
         lines: payloadLines.length > 0 ? payloadLines : undefined,
       });
       clearDirty();
-      router.push(withOverviewContext(`/bestellingen/${created.ordnr}`, returnHref, "/bestellingen"));
+      if (mountedRef.current) {
+        router.push(
+          withOverviewContext(`/bestellingen/${created.ordnr}`, returnHref, "/bestellingen"),
+        );
+      }
     } catch (err) {
       setError(
         err instanceof ApiError
@@ -370,9 +381,15 @@ export function BestellingCreatePage({
           <Button type="submit" disabled={submitting}>
             {submitting ? "Opslaan..." : "Bestelling aanmaken"}
           </Button>
-          <Link href={returnHref} className={cn(buttonVariants({ variant: "outline" }))}>
-            Annuleren
-          </Link>
+          {submitting ? (
+            <Button type="button" variant="outline" disabled>
+              Annuleren
+            </Button>
+          ) : (
+            <Link href={returnHref} className={cn(buttonVariants({ variant: "outline" }))}>
+              Annuleren
+            </Link>
+          )}
         </div>
       </form>
     </div>
