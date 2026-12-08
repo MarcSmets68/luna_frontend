@@ -3,7 +3,7 @@ import { AppShell } from "@/components/layout/app-shell";
 import { buttonVariants } from "@/components/ui/button";
 import { AANVULLING_HREF, AanvullingWerklijst } from "@/features/voorraad/components/aanvulling-werklijst";
 import { VoorraadPage } from "@/features/voorraad/components/voorraad-page";
-import { aanvullingFixtureBron } from "@/features/voorraad/lib/aanvulling-fixtures";
+import { aanvullingLiveBron } from "@/features/voorraad/lib/aanvulling-live.server";
 import { laadAanvullingWerklijst, type AanvullingZoekparams } from "@/features/voorraad/lib/aanvulling-werklijst";
 import { getArtikelen } from "@/lib/api-client";
 
@@ -29,7 +29,7 @@ export default async function Voorraad({
 }) {
   const params = await searchParams;
   if (params.weergave === "aanvulling") {
-    const resultaat = await laadAanvullingWerklijst(aanvullingFixtureBron, params);
+    const resultaat = await laadAanvullingWerklijst(aanvullingLiveBron, params);
     return (
       <AppShell>
         <VoorraadNavigatie aanvulling />

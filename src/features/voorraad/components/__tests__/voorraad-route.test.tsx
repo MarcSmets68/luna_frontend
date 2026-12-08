@@ -5,6 +5,7 @@ import Voorraad from "@/app/voorraad/page";
 import { getArtikelen } from "@/lib/api-client";
 import { VoorraadPage } from "../voorraad-page";
 import { aanvullingFixtureBron } from "../../lib/aanvulling-fixtures";
+import { aanvullingLiveBron } from "../../lib/aanvulling-live.server";
 
 vi.mock("@/lib/api-client", () => ({ getArtikelen: vi.fn() }));
 vi.mock("@/components/layout/app-shell", () => ({ AppShell: ({ children }: { children: ReactNode }) => children }));
@@ -22,7 +23,9 @@ describe("voorraad route search", () => {
 describe("voorraad route aanvulling nakijken", () => {
   it("houdt externe voorraad, open inkoop en onbekende levering apart van het dringende signaal", async () => {
     vi.mocked(getArtikelen).mockClear();
+    using lees = vi.spyOn(aanvullingLiveBron, "lees").mockImplementationOnce(aanvullingFixtureBron.lees);
     render(await Voorraad({ searchParams: Promise.resolve({ weergave: "aanvulling", zoek: "VB-108" }) }));
+    expect(lees).toHaveBeenCalledOnce();
     expect(getArtikelen).not.toHaveBeenCalled();
     expect(screen.getByText("Peildatum: Onbekend")).toBeVisible();
     expect(screen.getByText("Voorbeeldgegevens")).toBeVisible();
@@ -37,7 +40,7 @@ describe("voorraad route aanvulling nakijken", () => {
   });
 
   it("toont bij een onbereikbare bron een fout in plaats van een leeg resultaat", async () => {
-    const lees = vi.spyOn(aanvullingFixtureBron, "lees").mockRejectedValueOnce(new Error("onbereikbaar"));
+    const lees = vi.spyOn(aanvullingLiveBron, "lees").mockRejectedValueOnce(new Error("onbereikbaar"));
     try {
       render(await Voorraad({ searchParams: Promise.resolve({ weergave: "aanvulling" }) }));
       expect(within(screen.getByRole("alert")).getByText("Voorraadgegevens niet beschikbaar")).toBeVisible();
@@ -49,7 +52,7 @@ describe("voorraad route aanvulling nakijken", () => {
   });
 
   it("waarschuwt als de bron afgekapt én verouderd is, ook bij een leeg resultaat", async () => {
-    const lees = vi.spyOn(aanvullingFixtureBron, "lees").mockResolvedValueOnce({
+    const lees = vi.spyOn(aanvullingLiveBron, "lees").mockResolvedValueOnce({
       artikelen: [], peildatum: "2024-01-02", volledigheid: "afgekapt", actualiteit: "verouderd", bron: "voorbeeld",
     });
     try {
@@ -60,6 +63,17 @@ describe("voorraad route aanvulling nakijken", () => {
       expect(screen.getByText("2/1/2024")).toHaveAttribute("dateTime", "2024-01-02");
     } finally {
       lees.mockRestore();
+    }
+  });
+
+  it("toont waarom de werklijst niet beschikbaar is als de pilot niet geconfigureerd is", async () => {
+    vi.stubEnv("LUNA_AANVULLING_PILOT_GROEP", "");
+    try {
+      render(await Voorraad({ searchParams: Promise.resolve({ weergave: "aanvulling" }) }));
+      expect(within(screen.getByRole("alert")).getByText("Pilot niet geconfigureerd.")).toBeVisible();
+      expect(screen.queryByRole("table")).not.toBeInTheDocument();
+    } finally {
+      vi.unstubAllEnvs();
     }
   });
 });

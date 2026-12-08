@@ -21,6 +21,14 @@ For the read-only Lakorders trial, run the development server with
 ending in `/web`. Open `/lakproduktie/opvolging` after signing in. The
 trial is disabled outside development; its fixtures are only used by tests.
 
+### Voorraad: Aanvulling nakijken
+
+Set the server-side `LUNA_AANVULLING_PILOT_GROEP` (article group) and
+`LUNA_AANVULLING_PILOT_LEVNR` (positive integer supplier number) to enable
+the pilot. On the test deployment, `API_BASE_URL` must point to the Luna
+test PASOE API. If the pilot scope is missing or invalid, the worklist shows
+“Pilot niet geconfigureerd” and makes no inventory request.
+
 You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
