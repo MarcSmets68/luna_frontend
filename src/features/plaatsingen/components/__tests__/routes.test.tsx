@@ -32,8 +32,9 @@ describe("plaatsingen server routes", () => {
 
   it("shows a real 404 as missing and propagates non-404 detail failures", async () => {
     vi.mocked(getPlaatsing).mockResolvedValue(null);
-    render(await PlaatsingDetail({ params: Promise.resolve({ planr: "999" }) }));
+    render(await PlaatsingDetail({ params: Promise.resolve({ planr: "999" }), searchParams: Promise.resolve({ returnTo: "/plaatsingen?page=2&klnr=10423" }) }));
     expect(screen.getByText(/niet gevonden/i)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Terug naar overzicht" })).toHaveAttribute("href", "/plaatsingen?page=2&klnr=10423");
     vi.mocked(getPlaatsing).mockRejectedValue(new Error("unavailable"));
     await expect(PlaatsingDetail({ params: Promise.resolve({ planr: "999" }) })).rejects.toThrow("unavailable");
   });

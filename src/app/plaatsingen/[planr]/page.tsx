@@ -12,13 +12,14 @@ export default async function PlaatsingDetail({
   searchParams?: Promise<{ returnTo?: string }>;
 }) {
   const query = await searchParams;
+  const backHref = overviewReturnHref(query?.returnTo, "/plaatsingen");
   const { planr: planrParam } = await params;
   const planr = Number(planrParam);
 
   if (!Number.isSafeInteger(planr) || planr <= 0) {
     return (
       <AppShell>
-        <PlaatsingNotFound planr={planrParam} />
+        <PlaatsingNotFound planr={planrParam} backHref={backHref} />
       </AppShell>
     );
   }
@@ -28,14 +29,14 @@ export default async function PlaatsingDetail({
   if (!plaatsing) {
     return (
       <AppShell>
-        <PlaatsingNotFound planr={planrParam} />
+        <PlaatsingNotFound planr={planrParam} backHref={backHref} />
       </AppShell>
     );
   }
 
   return (
     <AppShell>
-      <PlaatsingDetailPage plaatsing={plaatsing} backHref={overviewReturnHref(query?.returnTo, "/plaatsingen")} />
+      <PlaatsingDetailPage plaatsing={plaatsing} backHref={backHref} />
     </AppShell>
   );
 }
