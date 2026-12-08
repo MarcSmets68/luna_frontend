@@ -9,7 +9,11 @@ import { getBonLijnPakbonnen, type BonLijnPakbonRef } from "@/lib/api-client";
  * Small reference block per bonlijn-rij, showing in which pakbon(nen) the
  * line is (partially) included. Lazily loaded on mount.
  */
-export function BonlijnPakbonBadge({ bonnr, lijnnr }: { bonnr: number; lijnnr: number }) {
+export function BonlijnPakbonBadge({ bonnr, lijnnr, pickEnabled = false }: {
+  bonnr: number;
+  lijnnr: number;
+  pickEnabled?: boolean;
+}) {
   const [refs, setRefs] = useState<BonLijnPakbonRef[] | null>(null);
   const [failed, setFailed] = useState(false);
 
@@ -45,11 +49,17 @@ export function BonlijnPakbonBadge({ bonnr, lijnnr }: { bonnr: number; lijnnr: n
 
   return (
     <div className="flex flex-wrap gap-1">
-      {refs.map((ref) => (
-        <Link key={ref.paknr} href={`/pakbonnen/${ref.paknr}`}>
-          <Badge variant={ref.afgehaald ? "secondary" : "outline"}>Pakbon {ref.paknr}</Badge>
-        </Link>
-      ))}
+      {refs.map((ref) => {
+        const href = `/pakbonnen/${ref.paknr}`;
+        const pickQuery = new URLSearchParams({ pick: "1", returnTo: `/orders/${bonnr}` });
+        return (
+          <Link key={ref.paknr} href={pickEnabled ? `${href}?${pickQuery}` : href}>
+            <Badge variant={ref.afgehaald ? "secondary" : "outline"}>
+              Pakbon {ref.paknr}{pickEnabled ? " · Pick" : ""}
+            </Badge>
+          </Link>
+        );
+      })}
     </div>
   );
 }

@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 import { formatBedrag, formatDatum } from "@/lib/format";
 import {
@@ -16,6 +17,7 @@ import {
   type PakbonItem,
   type PaklijnItem,
 } from "@/lib/api-client";
+import { valideerPakbon } from "@/lib/api/ontvangst-pick";
 import { PakbonAfhalenDialog } from "./pakbon-afhalen-dialog";
 import { PaklijnTable } from "./paklijn-table";
 import { PakbonEditDialog } from "./pakbon-edit-dialog";
@@ -37,10 +39,14 @@ export function PakbonDetailPage({
   pakbon,
   paklijnen,
   backHref = "/pakbonnen",
+  pickEnabled = false,
+  startPick = false,
 }: {
   pakbon: PakbonItem;
   paklijnen: PaklijnItem[];
   backHref?: string;
+  pickEnabled?: boolean;
+  startPick?: boolean;
 }) {
   const router = useRouter();
   const [current, setCurrent] = useState(pakbon);
@@ -52,7 +58,28 @@ export function PakbonDetailPage({
   const [missing, setMissing] = useState(false);
   const [reloading, setReloading] = useState(false);
   const [printing, setPrinting] = useState(false);
+  const [pickOpen, setPickOpen] = useState(startPick);
+  const [picking, setPicking] = useState(false);
+  const [pickError, setPickError] = useState<string | null>(null);
+  const [pickNotice, setPickNotice] = useState<string | null>(null);
   const locked = current.afgehaald || current.facnr > 0;
+  const canPick = pickEnabled && !current.validatie && current.facnr <= 0;
+
+  async function bevestigPick() {
+    if (!canPick || picking) return;
+    setPicking(true);
+    setPickError(null);
+    try {
+      const { validatie, compleet, afgedrukt, printBijlage } = await valideerPakbon(current.paknr);
+      setCurrent((previous) => ({ ...previous, validatie, compleet, afgedrukt }));
+      setPickOpen(false);
+      setPickNotice(`Pick gevalideerd. ${compleet ? "Order compleet." : "Er zijn nog open orderregels."}${printBijlage ? " Bijlage gereed om af te drukken." : ""}`);
+    } catch (err) {
+      setPickError(err instanceof Error ? err.message : "De pick kon niet worden gevalideerd.");
+    } finally {
+      setPicking(false);
+    }
+  }
 
   async function reload() {
     setReloading(true);
@@ -120,7 +147,7 @@ export function PakbonDetailPage({
         className={cn(buttonVariants({ variant: "ghost", size: "sm" }), "mb-3 -ml-2.5")}
       >
         <ArrowLeft />
-        Terug naar overzicht
+        {backHref.startsWith("/orders/") ? "Terug naar order" : "Terug naar overzicht"}
       </Link>
       <div className="mb-1.5 text-[11px] font-semibold tracking-[0.08em] text-muted-foreground uppercase">
         Pakbonnen
@@ -150,6 +177,11 @@ export function PakbonDetailPage({
           >
             Afdrukken
           </Button>
+          {canPick && (
+            <Button type="button" size="sm" onClick={() => { setPickError(null); setPickOpen(true); }}>
+              Pick valideren
+            </Button>
+          )}
           {!locked && (
             <Button variant="outline" size="sm" onClick={() => setEditOpen(true)}>
               Bewerken
@@ -175,6 +207,25 @@ export function PakbonDetailPage({
       </div>
 
       {actionError && <p className="mb-4 text-sm text-destructive">{actionError}</p>}
+      {pickNotice && <p role="status" className="mb-4 text-sm">{pickNotice}</p>}
+      {current.validatie && !pickNotice && <p className="mb-4 text-sm">Pick gevalideerd.</p>}
+      {canPick && (
+        <Dialog open={pickOpen} onOpenChange={(open) => { if (!picking) setPickOpen(open); }}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Pick valideren</DialogTitle>
+              <DialogDescription>Bevestig de pick van pakbon {current.paknr}. De voorraad en gekoppelde orders worden meteen bijgewerkt.</DialogDescription>
+            </DialogHeader>
+            {pickError && <p role="alert" className="text-sm text-destructive">{pickError}</p>}
+            <DialogFooter>
+              <Button type="button" variant="outline" disabled={picking} onClick={() => setPickOpen(false)}>Annuleren</Button>
+              <Button type="button" disabled={picking} onClick={() => void bevestigPick()}>
+                {picking ? "Valideren…" : "Pick bevestigen"}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      )}
       {locked && (
         <p role="status" className="mb-4 rounded-md border bg-muted p-3 text-sm">
           {current.afgehaald
@@ -219,7 +270,7 @@ export function PakbonDetailPage({
         paknr={current.paknr}
         items={lijnen}
         onItemsChange={setLijnen}
-        locked={locked}
+        locked={locked || current.validatie}
         onReload={reload}
       />
 

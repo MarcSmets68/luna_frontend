@@ -2,6 +2,7 @@ import { AppShell } from "@/components/layout/app-shell";
 import { BestellingDetailPage } from "@/features/bestellingen/components/bestelling-detail-page";
 import { BestellingNotFound } from "@/features/bestellingen/components/bestelling-not-found";
 import { getBestelorder, getBestelorderLijnen } from "@/lib/api-client";
+import { isOntvangstPickEnabled } from "@/lib/api/ontvangst-pick";
 import { isBestelorderWritesEnabled } from "@/lib/bestelorder-writes";
 import { overviewReturnHref } from "@/lib/overview-navigation";
 
@@ -35,9 +36,10 @@ export default async function BestellingDetail({
     );
   }
 
-  const [lijnen, writesEnabled] = await Promise.all([
+  const [lijnen, writesEnabled, ontvangstEnabled] = await Promise.all([
     getBestelorderLijnen(ordnr),
     isBestelorderWritesEnabled(),
+    isOntvangstPickEnabled(),
   ]);
 
   return (
@@ -47,6 +49,7 @@ export default async function BestellingDetail({
         lijnen={lijnen}
         backHref={backHref}
         writesEnabled={writesEnabled}
+        ontvangstEnabled={ontvangstEnabled}
       />
     </AppShell>
   );

@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { PakbonItem, PaklijnItem } from "@/lib/api-client";
+import * as ontvangstApi from "@/lib/api/ontvangst-pick";
 import { PakbonDetailPage } from "../pakbon-detail-page";
 
 const mocks = vi.hoisted(() => ({ get: vi.fn(), lines: vi.fn(), update: vi.fn(), remove: vi.fn(), save: vi.fn(), table: vi.fn(), collect: vi.fn(), deleteLine: vi.fn(), updateLine: vi.fn(), createLine: vi.fn(), text: vi.fn(), pages: vi.fn() }));
@@ -26,6 +27,27 @@ beforeEach(() => {
 });
 
 describe("PakbonDetailPage", () => {
+  it("shows a duplicate validation conflict without treating it as a stock write", async () => {
+    const pick = vi.spyOn(ontvangstApi, "valideerPakbon").mockRejectedValueOnce(new Error("Deze pakbon is al gevalideerd."));
+    render(<PakbonDetailPage pakbon={kop} paklijnen={[line]} pickEnabled startPick backHref="/orders/42" />);
+    await userEvent.click(screen.getByRole("button", { name: "Pick bevestigen" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Deze pakbon is al gevalideerd.");
+    expect(screen.queryByText("Pick gevalideerd.")).not.toBeInTheDocument();
+    expect(pick).toHaveBeenCalledWith(500);
+  });
+
+  it("shows the successful pick and keeps the separate afhalen action", async () => {
+    vi.spyOn(ontvangstApi, "valideerPakbon").mockResolvedValue({
+      paknr: 500, validatie: true, afgedrukt: true, compleet: true, printBijlage: false,
+    });
+    render(<PakbonDetailPage pakbon={kop} paklijnen={[line]} pickEnabled />);
+    await userEvent.click(screen.getByRole("button", { name: "Pick valideren" }));
+    await userEvent.click(screen.getByRole("button", { name: "Pick bevestigen" }));
+    expect(await screen.findByRole("status")).toHaveTextContent("Pick gevalideerd. Order compleet.");
+    expect(screen.queryByRole("button", { name: "Pick valideren" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Afhalen" })).toBeInTheDocument();
+  });
+
   it.each([{ afgehaald: true, afgehaaldId: "Jan", afgehaaldDatum: "2026-09-18" }, { facnr: 88 }])("locks all mutations but retains printing: %j", (values) => {
     show(values);
     for (const name of ["Bewerken", "Verwijderen", "Afhalen", "Paklijn toevoegen", "Verwijder paklijn 1"]) expect(screen.queryByRole("button", { name })).not.toBeInTheDocument();

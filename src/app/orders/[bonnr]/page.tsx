@@ -3,6 +3,7 @@ import { overviewReturnHref } from "@/lib/overview-navigation";
 import { BonDetailPage } from "@/features/orders/components/bon-detail-page";
 import { BonNotFound } from "@/features/orders/components/bon-not-found";
 import { getBon, getBonLijnen } from "@/lib/api-client";
+import { isOntvangstPickEnabled } from "@/lib/api/ontvangst-pick";
 
 export default async function OrderDetail({
   params,
@@ -33,11 +34,11 @@ export default async function OrderDetail({
     );
   }
 
-  const lijnen = await getBonLijnen(bonnr);
+  const [lijnen, pickEnabled] = await Promise.all([getBonLijnen(bonnr), isOntvangstPickEnabled()]);
 
   return (
     <AppShell>
-      <BonDetailPage bon={bon} lijnen={lijnen} backHref={overviewReturnHref(query?.returnTo, "/orders/alle", [/^\/plaatsingen\/[1-9]\d*$/])} />
+      <BonDetailPage bon={bon} lijnen={lijnen} pickEnabled={pickEnabled} backHref={overviewReturnHref(query?.returnTo, "/orders/alle", [/^\/plaatsingen\/[1-9]\d*$/])} />
     </AppShell>
   );
 }

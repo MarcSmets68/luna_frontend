@@ -20,6 +20,14 @@ describe("BonlijnPakbonBadge", () => {
     expect(await screen.findByRole("link", { name: "Pakbon 42" })).toHaveAttribute("href", "/pakbonnen/42");
   });
 
+  it("opens pick from the customer order and retains a return link", async () => {
+    getRefs.mockResolvedValue([{ paknr: 42, afgehaald: false }]);
+    render(<BonlijnPakbonBadge bonnr={1} lijnnr={2} pickEnabled />);
+    expect(await screen.findByRole("link", { name: "Pakbon 42 · Pick" })).toHaveAttribute(
+      "href", "/pakbonnen/42?pick=1&returnTo=%2Forders%2F1",
+    );
+  });
+
   it("renders nothing for empty references", async () => {
     getRefs.mockResolvedValue([]);
     const { container } = render(<BonlijnPakbonBadge bonnr={1} lijnnr={2} />);

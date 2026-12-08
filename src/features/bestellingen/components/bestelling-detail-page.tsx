@@ -32,7 +32,9 @@ import {
   type BestelorderLijnItem,
 } from "@/lib/api-client";
 import { useUnsavedChanges } from "@/lib/unsaved-changes";
+import type { OntvangstResultaat } from "@/lib/api/ontvangst-pick";
 import { BestellingStatusBadge } from "./bestelling-status-badge";
+import { OntvangstDialog } from "./ontvangst-dialog";
 
 function DetailField({
   label,
@@ -66,17 +68,20 @@ export function BestellingDetailPage({
   lijnen: initialLijnen,
   backHref = "/bestellingen",
   writesEnabled = false,
+  ontvangstEnabled = false,
 }: {
   bestelling: BestelorderItem;
   lijnen: BestelorderLijnItem[];
   backHref?: string;
   writesEnabled?: boolean;
+  ontvangstEnabled?: boolean;
 }) {
   const [bestelling, setBestelling] = useState<BestelorderItem>(initialBestelling);
   const [lijnen, setLijnen] = useState<BestelorderLijnItem[]>(initialLijnen);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [lateWarning, setLateWarning] = useState<string | null>(null);
+  const [ontvangstLijn, setOntvangstLijn] = useState<BestelorderLijnItem | null>(null);
 
   // Header edit state (stempel === "O" only)
   const [editingHeader, setEditingHeader] = useState(false);
@@ -375,6 +380,16 @@ export function BestellingDetailPage({
     }
   }
 
+  function ontvangstGeboekt(lijnnr: number, result: OntvangstResultaat) {
+    setBestelling((current) => ({ ...current, stempel: result.orderStempel }));
+    setLijnen((current) => current.map((lijn) => lijn.lijnnr !== lijnnr ? lijn : {
+      ...lijn, teLeveren: result.teLeveren, levDatum: result.levDatum, stempel: result.lijnStempel,
+    }));
+    setOntvangstLijn(null);
+    setError(null);
+    setNotice(`Ontvangst geboekt: ${result.aantal}. Rest: ${result.teLeveren}. Gereserveerd: ${result.gereserveerd}. Naar voorraad: ${result.voorraad}.`);
+  }
+
   return (
     <div>
       <Link
@@ -398,6 +413,14 @@ export function BestellingDetailPage({
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-[13px] text-[#5e5e5e]">{formatDatum(bestelling.datum)}</span>
+          {bestelling.levnr > 0 && (
+            <Link
+              href={`/bestellingen/verzending?${new URLSearchParams({ levnr: String(bestelling.levnr), returnTo: `/bestellingen/${bestelling.ordnr}` })}`}
+              className={buttonVariants({ variant: "outline", size: "sm" })}
+            >
+              Artikelverzending
+            </Link>
+          )}
           {writesEnabled && isOpen && !editingHeader && (
             <Button type="button" variant="outline" size="sm" onClick={startEditHeader}>
               <Pencil className="h-4 w-4" />
@@ -818,6 +841,7 @@ export function BestellingDetailPage({
               <TableHead>Kost</TableHead>
               <TableHead>Leverdatum</TableHead>
               <TableHead>Klantorder</TableHead>
+              {ontvangstEnabled && <TableHead>Ontvangst</TableHead>}
               {writesEnabled && <TableHead>Acties</TableHead>}
             </TableRow>
           </TableHeader>
@@ -941,6 +965,15 @@ export function BestellingDetailPage({
                       "\u2014"
                     )}
                   </TableCell>
+                  {ontvangstEnabled && (
+                    <TableCell>
+                      {!isOpen && !isClosed && !bestelling.geparkeerd && !lineClosed && lijn.artnr && lijn.teLeveren > 0 && (
+                        <Button type="button" size="sm" variant="outline" disabled={isEditingThis || isWijzOrdThis} onClick={() => setOntvangstLijn(lijn)}>
+                          Ontvangen
+                        </Button>
+                      )}
+                    </TableCell>
+                  )}
                   {writesEnabled && (
                     <TableCell>
                       {isEditingThis ? (
@@ -1030,6 +1063,13 @@ export function BestellingDetailPage({
         </Table>
       )}
 
+      {ontvangstLijn && (
+        <OntvangstDialog
+          ordnr={bestelling.ordnr} lijnnr={ontvangstLijn.lijnnr} artnr={ontvangstLijn.artnr}
+          onClose={() => setOntvangstLijn(null)}
+          onBooked={(result) => ontvangstGeboekt(ontvangstLijn.lijnnr, result)}
+        />
+      )}
       {lijnen.length > 0 && (
         <p className="mt-3 text-xs text-muted-foreground">
           Inkoopprijs/kost is wat aan de leverancier wordt betaald voor deze lijn - dit staat vaak
