@@ -20,11 +20,11 @@ function DetailField({ label, value }: { label: string; value: string }) {
   );
 }
 
-export function PlaatsingDetailPage({ plaatsing }: { plaatsing: PlaatsingItem }) {
+export function PlaatsingDetailPage({ plaatsing, backHref = "/plaatsingen" }: { plaatsing: PlaatsingItem; backHref?: string }) {
   return (
     <div>
       <Link
-        href="/plaatsingen"
+        href={backHref}
         className={cn(buttonVariants({ variant: "ghost", size: "sm" }), "mb-3 -ml-2.5")}
       >
         <ArrowLeft />

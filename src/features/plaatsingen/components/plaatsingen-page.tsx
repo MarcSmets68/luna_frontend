@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/table";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { withOverviewContext } from "@/lib/overview-navigation";
 import { formatDatum } from "@/lib/format";
 import type { PlaatsingItem } from "../types";
 import { PlaatsingenFilters, type PlaatsingenFiltersState } from "./plaatsingen-filters";
@@ -82,7 +83,11 @@ export function PlaatsingenPage({
   }
 
   function goToPlaatsing(planrValue: number) {
-    router.push(`/plaatsingen/${planrValue}`);
+    router.push(withOverviewContext(
+      `/plaatsingen/${planrValue}`,
+      buildHref(page, { planr, naam }),
+      "/plaatsingen",
+    ));
   }
 
   return (
