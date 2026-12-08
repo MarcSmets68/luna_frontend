@@ -77,6 +77,16 @@ beforeEach(() => {
 });
 
 describe("KlantDetailPage", () => {
+  it("retains each dossier list's page after a detour through placements", () => {
+    render(<KlantDetailPage {...defaultProps} ordersPage={3} offertesPage={2} facturenPage={4} backHref="/klanten?page=7&naam=Cone" />);
+    const list = new URL(screen.getByRole("link", { name: "Plaatsingen" }).getAttribute("href")!, "https://luna.invalid");
+    const dossier = new URL(list.searchParams.get("returnTo")!, list.origin);
+    expect(dossier.pathname).toBe("/klanten/14644");
+    expect(dossier.searchParams.get("ordersPage")).toBe("3");
+    expect(dossier.searchParams.get("offertesPage")).toBe("2");
+    expect(dossier.searchParams.get("facturenPage")).toBe("4");
+    expect(dossier.searchParams.get("returnTo")).toBe("/klanten?page=7&naam=Cone");
+  });
   it("opens the exact customer's placements and retains the dossier return path", () => {
     render(<KlantDetailPage {...defaultProps} />);
     expect(screen.getByRole("link", { name: "Plaatsingen" })).toHaveAttribute("href", "/plaatsingen?klnr=14644&returnTo=%2Fklanten%2F14644");

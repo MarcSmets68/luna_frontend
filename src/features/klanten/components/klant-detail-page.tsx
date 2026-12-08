@@ -150,6 +150,11 @@ export function KlantDetailPage({
   backHref?: string;
 }) {
   const router = useRouter();
+  const dossierQuery = new URLSearchParams();
+  if (offertesPage > 1) dossierQuery.set("offertesPage", String(offertesPage));
+  if (ordersPage > 1) dossierQuery.set("ordersPage", String(ordersPage));
+  if (facturenPage > 1) dossierQuery.set("facturenPage", String(facturenPage));
+  const dossierHref = `/klanten/${klant.klnr}${dossierQuery.size ? `?${dossierQuery}` : ""}`;
   const [activeTab, setActiveTab] = useState("algemeen");
   const [editing, setEditing] = useState(false);
   const [form, setForm] = useState<KlantFormState>(() => toFormState(klant));
@@ -241,7 +246,7 @@ export function KlantDetailPage({
       />
 
       <Tabs value={activeTab} onValueChange={(value) => setActiveTab(String(value))}>
-        <Link href={withOverviewContext(`/plaatsingen?klnr=${klant.klnr}`, withOverviewContext(`/klanten/${klant.klnr}`, backHref, "/klanten"), "/plaatsingen")} className={cn(buttonVariants({ variant: "outline", size: "sm" }), "mb-3")}>
+        <Link href={withOverviewContext(`/plaatsingen?klnr=${klant.klnr}`, withOverviewContext(dossierHref, backHref, "/klanten"), "/plaatsingen")} className={cn(buttonVariants({ variant: "outline", size: "sm" }), "mb-3")}>
           Plaatsingen
         </Link>
         <TabsList>
