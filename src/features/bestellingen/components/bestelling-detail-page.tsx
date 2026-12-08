@@ -273,7 +273,16 @@ export function BestellingDetailPage({
     }
   }
 
+  function confirmDiscardActiveLineEdit(): boolean {
+    if (editingLijnnr === null && wijzOrdLijnnr === null) return true;
+    return window.confirm(
+      "Niet-opgeslagen wijzigingen op de huidige lijn gaan verloren. Doorgaan?",
+    );
+  }
+
   function startEditLine(lijn: BestelorderLijnItem) {
+    if (editingLijnnr === lijn.lijnnr) return;
+    if (!confirmDiscardActiveLineEdit()) return;
     setError(null);
     setNotice(null);
     setWijzOrdLijnnr(null);
@@ -330,6 +339,8 @@ export function BestellingDetailPage({
   }
 
   function startWijzOrd(lijn: BestelorderLijnItem) {
+    if (wijzOrdLijnnr === lijn.lijnnr) return;
+    if (!confirmDiscardActiveLineEdit()) return;
     setError(null);
     setNotice(null);
     setLateWarning(null);
