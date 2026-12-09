@@ -1,0 +1,69 @@
+import { pathSegment, request } from "./http";
+
+export const documentSoorten = [
+  ["offerte", "Offerte", true],
+  ["orderbevestiging", "Orderbevestiging", true],
+  ["verzendnota", "Verzendnota", true],
+  ["proforma", "Proforma", false],
+  ["factuur", "Factuur / creditnota", true],
+  ["leveranciersbestelling", "Leveranciersbestelling", true],
+  ["aflevernota", "Aflevernota", false],
+  ["aanmaning", "Aanmaning", false],
+  ["afkeurrapport", "Afkeurrapport", false],
+] as const;
+
+export type DocumentSoort = (typeof documentSoorten)[number][0];
+export type DocumentSleutel = { soort: DocumentSoort; nummer: number; versie: number };
+export type DocumentLayout = { merk: string; taal: string; prijs: string; prijsBasis: string };
+export type WerkItem = DocumentSleutel & { code: string; stempel: "O" };
+export type DocumentVoorbeeld = DocumentSleutel & {
+  titel: string;
+  stempel: string;
+  datum: string | null;
+  merk: string;
+  taal: string;
+  metPrijs: boolean;
+  prijsBasis?: string;
+  adres: string[];
+  leveradres: string[];
+  labels: Record<string, string>;
+  info: { labels: string; waarde: string }[];
+  regels: {
+    type: string;
+    lijn: number;
+    artikel: string;
+    omschrijving: string;
+    aantal: number | null;
+    prijs?: number | null;
+    bedrag?: number | null;
+    munt?: string | null;
+  }[];
+  ontbrekendeV12Layouts: string[];
+  bedragen?: { munt: string; netto: number | null; btw: number | null; inclusiefBtw: number | null; voorschot?: number; teBetalen?: number | null };
+};
+
+export type DocumentPdf = { bestandsnaam: string; mediaType: "application/pdf"; base64: string };
+
+function path(sleutel: DocumentSleutel, actie: "preview" | "pdf" | "herdruk", layout: DocumentLayout) {
+  const query = new URLSearchParams();
+  if (sleutel.soort === "offerte") query.set("versie", String(sleutel.versie));
+  for (const [key, value] of Object.entries(layout)) if (value) query.set(key, value);
+  return `/documenten/${pathSegment(sleutel.soort)}/${pathSegment(sleutel.nummer)}/${actie}${query.size ? `?${query}` : ""}`;
+}
+
+export function getDocumentWerklijst(soort: DocumentSoort, na?: DocumentSleutel) {
+  const query = new URLSearchParams({ soort });
+  if (na) {
+    query.set("naNummer", String(na.nummer));
+    query.set("naVersie", String(na.versie));
+  }
+  return request<{ items: WerkItem[]; hasMore: boolean }>("GET", `/documenten/werklijst?${query}`);
+}
+
+export function getDocumentPreview(sleutel: DocumentSleutel, layout: DocumentLayout) {
+  return request<DocumentVoorbeeld>("GET", path(sleutel, "preview", layout));
+}
+
+export function getDocumentPdf(sleutel: DocumentSleutel, layout: DocumentLayout, herdruk: boolean) {
+  return request<DocumentPdf>("GET", path(sleutel, herdruk ? "herdruk" : "pdf", layout));
+}

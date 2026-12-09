@@ -1,13 +1,20 @@
 import Link from "next/link";
-import { BarChart3, ChevronRight, Users } from "lucide-react";
+import { BarChart3, ChevronRight, Printer, Users } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
 
-// Statische lijst van beschikbare reports - Verkoop FUR en Omzetanalyse dealers,
+// Statische lijst van beschikbare rapporten,
 // future-proof zodat hier later meer report-kaarten bijkomen zonder
 // herontwerp (zie docs/architecture/verkoop-fur-ontwerp.md, Frontend §
 // Route/pagina's).
 const REPORTS = [
+  {
+    key: "documenten",
+    label: "Documenten afdrukken",
+    description: "Open documenten bekijken, als PDF downloaden of herdrukken zonder statuswijziging.",
+    href: "/rapportage/documenten",
+    icon: Printer,
+  },
   {
     key: "verkoop-fur",
     label: "Verkoop FUR",

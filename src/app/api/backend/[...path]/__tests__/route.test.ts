@@ -47,6 +47,16 @@ describe("/api/backend proxy route", () => {
     expect(sent()[0]).toBe(`${BACKEND}/artikel/a%20b%25`);
   });
 
+  it("keeps document printing read-only and prevents caching the output", async () => {
+    const path = "/documenten/offerte/123/pdf?versie=2";
+    const headers = { cookie: "luna.auth.token=abc" };
+    const result = await GET(request(path, { headers }));
+    expect(result.headers.get("cache-control")).toBe("private, no-store");
+    expect(sent()[0]).toBe(`${BACKEND}${path}`);
+    await expect(POST(request(path, { method: "POST", headers }))).resolves.toHaveProperty("status", 405);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
   it("allows authenticated repair reads and forwards an empty repair DELETE response", async () => {
     const headers = { cookie: "luna.auth.token=abc" };
     const preview = await GET(request("/herstel/rapporten/35/preview", { headers }));
