@@ -130,7 +130,7 @@ export function PakbonFactuurActies({ factuur }: { factuur: FactuurItem }) {
       <label className="text-sm">Betaalwijze<Input value={wijze} maxLength={10} required onChange={(event) => setWijze(event.target.value)} /></label>
       <label className="text-sm">Betaalreferentie<Input value={referte} maxLength={60} onChange={(event) => setReferte(event.target.value)} /></label>
       <label className="mb-2 flex items-center gap-1 text-sm"><input type="checkbox" checked={afgehaald} onChange={(event) => setAfgehaald(event.target.checked)} /> Afgehaald</label>
-      <Button disabled={disabled}>Betaling registreren</Button>
+      <Button type="submit" disabled={disabled}>Betaling registreren</Button>
     </form>}
     <div className="flex flex-wrap gap-2">
       {open && <Button disabled={disabled} onClick={() => void voerUit("verwerken")}>Verwerken</Button>}

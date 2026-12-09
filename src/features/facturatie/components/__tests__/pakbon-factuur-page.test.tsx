@@ -55,6 +55,14 @@ describe("Factuur uit pakbon", () => {
     expect(m.push).not.toHaveBeenCalled();
   });
 
+  it("searches for the entered customer when clicking Zoek klant", async () => {
+    render(<PakbonFactuurPage config={config} />);
+    fireEvent.change(screen.getByLabelText("Klantnummer of naam"), { target: { value: "70001" } });
+    fireEvent.click(screen.getByRole("button", { name: "Zoek klant" }));
+    expect(await screen.findByRole("link", { name: "Fixture klant (70001)" })).toBeInTheDocument();
+    expect(m.getKlant).toHaveBeenCalledExactlyOnceWith(70001);
+  });
+
   it("defaults to read-only when write config is disabled", async () => {
     render(<PakbonFactuurPage config={{ writesEnabled: false, proformaEnabled: true }} eersteKlant={70001} eerstePakbon={501} />);
     expect(await screen.findByRole("button", { name: "Opslaan en verwerken" })).toBeDisabled();

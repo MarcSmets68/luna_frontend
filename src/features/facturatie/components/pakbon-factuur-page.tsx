@@ -151,7 +151,7 @@ export function PakbonFactuurPage({ config, eersteKlant, eerstePakbon }: {
           Klantnummer of naam
           <Input value={zoekterm} onChange={(event) => setZoekterm(event.target.value)} required className="mt-1" />
         </label>
-        <Button disabled={bezig}>Zoek klant</Button>
+        <Button type="submit" disabled={bezig}>Zoek klant</Button>
       </form>
       {klanten.length > 0 && <ul className="flex flex-wrap gap-2" aria-label="Gevonden klanten">
         {klanten.map((item) => <li key={item.klnr}>
