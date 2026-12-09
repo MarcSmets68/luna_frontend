@@ -82,6 +82,20 @@ describe("/api/backend proxy route", () => {
     expect(sent()[1].headers["X-Auth-Token"]).toBe("abc");
   });
 
+  it("forwards supplier price-list preview JSON and the session token", async () => {
+    const body = JSON.stringify({ levnr: 272, voorzetsel: "ABC.", csv: "10;café;0;;;;;;;;\r\n" });
+    const res = await POST(request("/leveranciersprijslijst/preview", {
+      method: "POST",
+      body,
+      headers: { cookie: "luna.auth.token=abc", "content-type": "application/json" },
+    }));
+    expect(res.status).toBe(200);
+    const [url, init] = sent();
+    expect(url).toBe(`${BACKEND}/leveranciersprijslijst/preview`);
+    expect(init.body).toBe(body);
+    expect(init.headers["X-Auth-Token"]).toBe("abc");
+  });
+
   it.each([
     ["POST", POST],
     ["PUT", PUT],
@@ -113,7 +127,7 @@ describe("/api/backend proxy route", () => {
     expect(headers).not.toHaveProperty("x-auth-token");
   });
 
-  it.each(["/klant", "/dev-users", "/npp/planning", "/npp/reservaties?mode=direct"])(
+  it.each(["/klant", "/dev-users", "/npp/planning", "/npp/reservaties?mode=direct", "/leveranciersprijslijst/config"])(
     "answers 401 to %s without a session cookie and never calls the backend",
     async (path) => {
       const res = await GET(request(path));
