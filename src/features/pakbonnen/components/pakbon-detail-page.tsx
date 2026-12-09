@@ -155,6 +155,11 @@ export function PakbonDetailPage({
       <div className="mb-6 flex flex-wrap items-baseline justify-between gap-3">
         <h1 className="text-[26px] font-bold text-foreground">Pakbon {current.paknr}</h1>
         <div className="flex flex-wrap items-center gap-3">
+          {process.env.NEXT_PUBLIC_PAKBON_FACTUUR_ENABLED === "true" && current.validatie && ["V", "B"].includes(current.stempel) && (
+            <Link href={`/facturatie/uit-pakbon?klnr=${current.klnr}&paknr=${current.paknr}`} className={buttonVariants({ size: "sm" })}>
+              Factuur uit pakbon
+            </Link>
+          )}
           <div className="text-[13px] text-[#5e5e5e]">
             Klant{" "}
             <Link href={`/klanten/${current.klnr}`} className="underline">

@@ -42,7 +42,12 @@ export function FacturenPage({
       </div>
       <div className="mb-6 flex items-baseline justify-between">
         <h1 className="text-[26px] font-bold text-foreground">Alle facturen</h1>
-        <div className="text-[13px] text-[#5e5e5e]">Pagina {page}</div>
+        <div className="flex flex-wrap items-baseline justify-end gap-3">
+          {process.env.NEXT_PUBLIC_PAKBON_FACTUUR_ENABLED === "true" && (
+            <Link href="/facturatie/uit-pakbon" className={buttonVariants({ size: "sm" })}>Factuur uit pakbon</Link>
+          )}
+          <div className="text-[13px] text-[#5e5e5e]">Pagina {page}</div>
+        </div>
       </div>
 
       {items.length === 0 ? (
