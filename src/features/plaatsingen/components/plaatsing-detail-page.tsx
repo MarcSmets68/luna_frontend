@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 import { formatBedrag, formatDatum } from "@/lib/format";
 import type { PlaatsingItem } from "../types";
 import { PlaatsingStatusBadge } from "./plaatsing-status-badge";
-import { PlaatsingenReadOnlyNotice } from "./plaatsingen-read-only-notice";
+import { PlaatsingDossierTools } from "./plaatsing-dossier-tools";
 
 function DetailField({ label, value }: { label: string; value: ReactNode }) {
   return (
@@ -42,14 +42,14 @@ export function PlaatsingDetailPage({ plaatsing, backHref = "/plaatsingen" }: { 
           <PlaatsingStatusBadge datumAfsluiting={plaatsing.datumAfsluiting} />
           {plaatsing.factuur && (
             <Badge variant="outline" className="text-[10.5px] font-medium">
-              Factuur
+              Facturatie ok
             </Badge>
           )}
         </div>
         <div className="text-[13px] text-[#5e5e5e]">{formatDatum(plaatsing.datum)}</div>
       </div>
 
-      <PlaatsingenReadOnlyNotice />
+      <PlaatsingDossierTools planr={plaatsing.planr} backHref={backHref} />
       {/* Basisgegevens */}
       <Card className="mb-6">
         <CardContent>
@@ -57,9 +57,9 @@ export function PlaatsingDetailPage({ plaatsing, backHref = "/plaatsingen" }: { 
             <DetailField label="Planr" value={String(plaatsing.planr)} />
             <DetailField label="Klant" value={plaatsing.klnr > 0 ? <Link href={withOverviewContext(`/klanten/${plaatsing.klnr}`, selfHref, "/klanten")} className="underline">{plaatsing.klnr} - {plaatsing.klantNaam}</Link> : plaatsing.klantNaam} />
             <DetailField label="Technieker" value={[plaatsing.vrtgw, plaatsing.vrtgwNaam].filter(Boolean).join(" - ")} />
-            <DetailField label="Projectcode" value={plaatsing.project} />
+            <DetailField label="Projectbeheerder" value={plaatsing.project} />
             <DetailField label="Orderbevestiging" value={plaatsing.bonnr && plaatsing.bonnr > 0 ? <Link href={withOverviewContext(`/orders/${plaatsing.bonnr}`, selfHref, "/orders/alle")} className="underline">{plaatsing.bonnr}</Link> : ""} />
-            <DetailField label="Factuur" value={plaatsing.factuur === null ? "Onbekend" : plaatsing.factuur ? "Ja" : "Nee"} />
+            <DetailField label="Facturatie ok" value={plaatsing.factuur === null ? "Onbekend" : plaatsing.factuur ? "Ja" : "Nee"} />
             <DetailField label="Afsluitdatum" value={formatDatum(plaatsing.datumAfsluiting)} />
           </div>
         </CardContent>
@@ -76,7 +76,7 @@ export function PlaatsingDetailPage({ plaatsing, backHref = "/plaatsingen" }: { 
               <DetailField label="Naam" value={plaatsing.naam} />
               <DetailField label="Naam (2)" value={plaatsing.naam1} />
               <DetailField label="Straat" value={plaatsing.adres} />
-              <DetailField label="Postcode / stad" value={`${plaatsing.postnr} ${plaatsing.stad}`} />
+              <DetailField label="Postcode / stad" value={[plaatsing.postnr, plaatsing.stad].filter(Boolean).join(" ")} />
               <DetailField label="Land" value={plaatsing.land} />
             </div>
           </CardContent>
@@ -91,7 +91,7 @@ export function PlaatsingDetailPage({ plaatsing, backHref = "/plaatsingen" }: { 
               <DetailField label="Naam" value={plaatsing.lnaam} />
               <DetailField label="Naam (2)" value={plaatsing.lnaam1} />
               <DetailField label="Straat" value={plaatsing.ladres} />
-              <DetailField label="Postcode / stad" value={`${plaatsing.lpostnr} ${plaatsing.lstad}`} />
+              <DetailField label="Postcode / stad" value={[plaatsing.lpostnr, plaatsing.lstad].filter(Boolean).join(" ")} />
             </div>
           </CardContent>
         </Card>
