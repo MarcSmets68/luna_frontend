@@ -16,6 +16,7 @@ const PREFIX = "/api/backend";
 const RESOURCES = new Set([
   "ai-search",
   "artikel",
+  "artikelbeheer",
   "bestelorder",
   "bon",
   "dashboard",

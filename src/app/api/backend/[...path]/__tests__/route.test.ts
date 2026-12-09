@@ -47,6 +47,16 @@ describe("/api/backend proxy route", () => {
     expect(sent()[0]).toBe(`${BACKEND}/artikel/a%20b%25`);
   });
 
+  it("forwards master data to its own route with the exact encoded SKU in the query", async () => {
+    const body = '{"revision":"abc","velden":{"merk":"NomaLED"}}';
+    const res = await PUT(request("/artikelbeheer?artnr=100%25.A%20B", {
+      method: "PUT", body, headers: { cookie: "luna.auth.token=abc", "content-type": "application/json" },
+    }));
+    expect(res.status).toBe(200);
+    expect(sent()[0]).toBe(`${BACKEND}/artikelbeheer?artnr=100%25.A%20B`);
+    expect(sent()[1].body).toBe(body);
+  });
+
   it.each([
     ["POST", POST],
     ["PUT", PUT],

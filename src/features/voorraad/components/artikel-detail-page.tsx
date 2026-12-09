@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { formatBedrag, formatDatum } from "@/lib/format";
+import { artikelbeheerHref } from "@/features/voorraad/lib/artikelbeheer-navigation";
 import type { ArtikelItem } from "@/lib/api-client";
 
 function DetailField({ label, value }: { label: string; value: string }) {
@@ -18,7 +19,9 @@ function DetailField({ label, value }: { label: string; value: string }) {
   );
 }
 
-export function ArtikelDetailPage({ artikel, backHref = "/voorraad" }: { artikel: ArtikelItem; backHref?: string }) {
+export function ArtikelDetailPage({
+  artikel, backHref = "/voorraad", writesEnabled = false,
+}: { artikel: ArtikelItem; backHref?: string; writesEnabled?: boolean }) {
   return (
     <div>
       <Link
@@ -38,6 +41,14 @@ export function ArtikelDetailPage({ artikel, backHref = "/voorraad" }: { artikel
       <div className="mb-6 flex flex-wrap gap-2">
         {artikel.stock && <Badge variant="secondary">Stock</Badge>}
         {artikel.geblokkeerd && <Badge variant="destructive">Geblokkeerd</Badge>}
+        <Link href={artikelbeheerHref("wijzigen", backHref, artikel.artnr)}
+          className={buttonVariants({ variant: "outline", size: "sm" })}>
+          {writesEnabled ? "Stamdata wijzigen" : "Stamdata bekijken"}
+        </Link>
+        {writesEnabled && (
+          <Link href={artikelbeheerHref("kopie", backHref, artikel.artnr)}
+            className={buttonVariants({ variant: "outline", size: "sm" })}>Stamdata kopiëren</Link>
+        )}
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">

@@ -27,6 +27,19 @@ const mockArtikel: ArtikelItem = {
 };
 
 describe("ArtikelDetailPage", () => {
+  it("keeps the view link available but hides the copy action by default", () => {
+    render(<ArtikelDetailPage artikel={mockArtikel} />);
+    expect(screen.getByRole("link", { name: "Stamdata bekijken" })).toBeVisible();
+    expect(screen.queryByRole("link", { name: "Stamdata kopiëren" })).not.toBeInTheDocument();
+  });
+
+  it("carries the exact SKU and filtered overview to the enabled copy form", () => {
+    const backHref = "/voorraad?page=3&artnr=100%25";
+    render(<ArtikelDetailPage artikel={{ ...mockArtikel, artnr: "100%.ABC" }} backHref={backHref} writesEnabled />);
+    expect(screen.getByRole("link", { name: "Stamdata wijzigen" })).toBeVisible();
+    const url = new URL(screen.getByRole("link", { name: "Stamdata kopiëren" }).getAttribute("href")!, "https://luna.invalid");
+    expect(Object.fromEntries(url.searchParams)).toEqual({ mode: "kopie", artnr: "100%.ABC", returnTo: backHref });
+  });
   it("returns to the exact filtered overview when context is supplied", () => {
     render(<ArtikelDetailPage artikel={mockArtikel} backHref="/voorraad?page=3&artnr=AB&lageVoorraad=true" />);
     expect(screen.getByRole("link", { name: /Terug naar overzicht/ })).toHaveAttribute("href", "/voorraad?page=3&artnr=AB&lageVoorraad=true");

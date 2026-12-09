@@ -3,11 +3,13 @@ import { describe, expect, it, vi } from "vitest";
 import type { ReactNode } from "react";
 import Voorraad from "@/app/voorraad/page";
 import { getArtikelen } from "@/lib/api-client";
+import { isArtikelBeheerEnabled } from "@/lib/api/artikelbeheer";
 import { VoorraadPage } from "../voorraad-page";
 import { aanvullingFixtureBron } from "../../lib/aanvulling-fixtures";
 import { aanvullingLiveBron } from "../../lib/aanvulling-live.server";
 
 vi.mock("@/lib/api-client", () => ({ getArtikelen: vi.fn() }));
+vi.mock("@/lib/api/artikelbeheer", () => ({ isArtikelBeheerEnabled: vi.fn() }));
 vi.mock("@/components/layout/app-shell", () => ({ AppShell: ({ children }: { children: ReactNode }) => children }));
 vi.mock("../voorraad-page", () => ({ VoorraadPage: vi.fn(() => null) }));
 
@@ -17,6 +19,13 @@ describe("voorraad route search", () => {
     render(await Voorraad({ searchParams: Promise.resolve({ page: "3", artnr: "100%", omschrijving: "LED & wit", lageVoorraad: "true", toonGeblokkeerd: "true" }) }));
     expect(getArtikelen).toHaveBeenCalledWith(3, 25, { lageVoorraad: true, geblokkeerd: undefined, artnr: "100%", omschrijving: "LED & wit" });
     expect(vi.mocked(VoorraadPage).mock.calls[0][0]).toMatchObject({ page: 3, artnr: "100%", omschrijving: "LED & wit", lageVoorraad: true, toonGeblokkeerd: true });
+  });
+
+  it("passes the backend write gate to the article list", async () => {
+    vi.mocked(getArtikelen).mockResolvedValue({ items: [], page: 1, pageSize: 25, hasMore: false });
+    vi.mocked(isArtikelBeheerEnabled).mockResolvedValueOnce(true);
+    render(await Voorraad({ searchParams: Promise.resolve({}) }));
+    expect(vi.mocked(VoorraadPage).mock.lastCall?.[0]).toMatchObject({ writesEnabled: true });
   });
 });
 
