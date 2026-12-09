@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ArrowLeft, Calendar, Pencil, Plus, Trash2, XCircle } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import {
@@ -32,9 +32,38 @@ import {
   type BestelorderLijnItem,
 } from "@/lib/api-client";
 import { useUnsavedChanges } from "@/lib/unsaved-changes";
-import type { OntvangstResultaat } from "@/lib/api/ontvangst-pick";
+import { getOntvangstSaldo, type OntvangstResultaat, type OntvangstSaldo } from "@/lib/api/ontvangst-pick";
 import { BestellingStatusBadge } from "./bestelling-status-badge";
 import { OntvangstDialog } from "./ontvangst-dialog";
+
+function OntvangstActie({ ordnr, lijnnr, disabled, onOpen }: {
+  ordnr: number;
+  lijnnr: number;
+  disabled: boolean;
+  onOpen: () => void;
+}) {
+  const [saldo, setSaldo] = useState<OntvangstSaldo | null>(null);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    getOntvangstSaldo(ordnr, lijnnr).then((result) => {
+      if (!cancelled) setSaldo(result);
+    }).catch(() => {
+      if (!cancelled) setFailed(true);
+    });
+    return () => { cancelled = true; };
+  }, [ordnr, lijnnr]);
+
+  if (failed) return <span className="text-sm text-muted-foreground">Ontvangbaar saldo niet beschikbaar.</span>;
+  if (!saldo) return <span className="text-sm text-muted-foreground">Saldo laden…</span>;
+  if (saldo.ontvangbaar <= 0) {
+    return saldo.wachtOpVerzending > 0
+      ? <span className="block w-40 whitespace-normal text-sm">Het basisartikel moet nog via Artikelverzending naar de externe leverancier worden verzonden.</span>
+      : null;
+  }
+  return <Button type="button" size="sm" variant="outline" disabled={disabled} onClick={onOpen}>Ontvangen</Button>;
+}
 
 function DetailField({
   label,
@@ -445,6 +474,7 @@ export function BestellingDetailPage({
         </div>
       </div>
 
+      {!ontvangstEnabled && <p className="mb-4 text-sm text-muted-foreground">Ontvangst is tijdelijk uitgeschakeld.</p>}
       {writesEnabled && isOpen && (
         <p className="mb-4 text-xs text-muted-foreground">
           Definitieve orderbevestiging (O &rarr; V) blijft uitgeschakeld totdat dubbele-bestellingbeveiliging
@@ -968,9 +998,8 @@ export function BestellingDetailPage({
                   {ontvangstEnabled && (
                     <TableCell>
                       {!isOpen && !isClosed && !bestelling.geparkeerd && !lineClosed && lijn.artnr && lijn.teLeveren > 0 && (
-                        <Button type="button" size="sm" variant="outline" disabled={isEditingThis || isWijzOrdThis} onClick={() => setOntvangstLijn(lijn)}>
-                          Ontvangen
-                        </Button>
+                        <OntvangstActie key={lijn.teLeveren} ordnr={bestelling.ordnr} lijnnr={lijn.lijnnr}
+                          disabled={isEditingThis || isWijzOrdThis} onOpen={() => setOntvangstLijn(lijn)} />
                       )}
                     </TableCell>
                   )}

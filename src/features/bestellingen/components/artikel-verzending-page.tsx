@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
@@ -9,13 +9,15 @@ import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { formatDatum } from "@/lib/format";
 import { verwerkArtikelVerzending, type ArtikelVerzendregel } from "@/lib/api/ontvangst-pick";
+import { leveranciersnummerFout, parseLeveranciersnummer } from "../lib/leveranciersnummer";
 
 function rowKey(row: ArtikelVerzendregel) {
   return JSON.stringify([row.artnr, row.datum, row.lijnnr]);
 }
 
-export function ArtikelVerzendingPage({ levnr, items, error, writesEnabled, returnTo }: {
+export function ArtikelVerzendingPage({ levnr, supplierInput, items, error, writesEnabled, returnTo }: {
   levnr: number | null;
+  supplierInput?: string;
   items: ArtikelVerzendregel[];
   error: string | null;
   writesEnabled: boolean;
@@ -27,6 +29,9 @@ export function ArtikelVerzendingPage({ levnr, items, error, writesEnabled, retu
   const [pending, setPending] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [invalidSupplier, setInvalidSupplier] = useState(supplierInput !== undefined && levnr === null);
+  const supplierId = useId();
+  const supplierErrorId = `${supplierId}-error`;
   const visible = items.filter((row) => !processed.includes(rowKey(row)));
 
   async function verwerk() {
@@ -48,7 +53,13 @@ export function ArtikelVerzendingPage({ levnr, items, error, writesEnabled, retu
   function zoek(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
-    const query = new URLSearchParams({ levnr: String(data.get("levnr") ?? ""), returnTo });
+    const supplier = parseLeveranciersnummer(String(data.get("levnr") ?? ""));
+    if (supplier === null) {
+      setInvalidSupplier(true);
+      return;
+    }
+    setInvalidSupplier(false);
+    const query = new URLSearchParams({ levnr: String(supplier), returnTo });
     router.push(`/bestellingen/verzending?${query}`);
   }
 
@@ -56,12 +67,16 @@ export function ArtikelVerzendingPage({ levnr, items, error, writesEnabled, retu
     <div>
       <h1 className="text-[26px] font-bold">Artikelverzending</h1>
       <p className="mb-4 text-sm text-muted-foreground">Interne/externe artikelbeweging bij inkoop, los van klantpakbonnen.</p>
-      <form onSubmit={zoek} className="mb-5 flex flex-wrap items-end gap-2">
-        <label className="space-y-1 text-sm">Leveranciersnummer
-          <Input name="levnr" type="number" min="1" required defaultValue={levnr ?? ""} />
-        </label>
-        <Button type="submit" variant="outline">Tonen</Button>
-        {levnr && <Link href={`/leveranciers/${levnr}`} className="self-center text-sm underline">Leverancier {levnr}</Link>}
+      <form noValidate onSubmit={zoek} className="mb-5">
+        <label htmlFor={supplierId} className="mb-1 block text-sm">Leveranciersnummer</label>
+        <div className="flex flex-wrap items-center gap-2">
+          <Input id={supplierId} name="levnr" inputMode="numeric" required className="w-auto"
+            defaultValue={supplierInput ?? levnr ?? ""} onChange={() => setInvalidSupplier(false)}
+            aria-invalid={invalidSupplier || undefined} aria-describedby={invalidSupplier ? supplierErrorId : undefined} />
+          <Button type="submit" variant="outline">Tonen</Button>
+          {levnr && <Link href={`/leveranciers/${levnr}`} className="text-sm underline">Leverancier {levnr}</Link>}
+        </div>
+        {invalidSupplier && <p id={supplierErrorId} role="alert" className="mt-1 text-sm text-destructive">{leveranciersnummerFout}</p>}
       </form>
       {notice && <p role="status" className="mb-4 text-sm">{notice}</p>}
       {error && <p role="alert" className="mb-4 text-sm text-destructive">{error}</p>}

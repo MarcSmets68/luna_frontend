@@ -1,13 +1,26 @@
 import { fireEvent, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import * as api from "@/lib/api/ontvangst-pick";
 import { ArtikelVerzendingPage } from "../artikel-verzending-page";
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
+const push = vi.hoisted(() => vi.fn());
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
 
 const row = { artnr: "RAW%01", datum: "2026-12-08", lijnnr: 8, aantal: 2, ordnr: 12, olijnnr: 3, bonnr: 14, blijnnr: 4 };
 
 describe("ArtikelVerzendingPage", () => {
+  it.each(["0", "-1", "1.5", "2147483648"])("shows a Dutch inline error and keeps invalid supplier %s", async (value) => {
+    push.mockClear();
+    render(<ArtikelVerzendingPage levnr={null} items={[]} error={null} writesEnabled={false} returnTo="/bestellingen/12" />);
+    const field = screen.getByLabelText("Leveranciersnummer");
+    await userEvent.type(field, value);
+    await userEvent.click(screen.getByRole("button", { name: "Tonen" }));
+    expect(screen.getByRole("alert")).toHaveTextContent("Geef een geldig leveranciersnummer op (1 t/m 2147483647).");
+    expect(field).toHaveDisplayValue(value);
+    expect(push).not.toHaveBeenCalled();
+  });
+
   it("lists rows with supplier context while writes are off", () => {
     render(<ArtikelVerzendingPage levnr={272} items={[row]} error={null} writesEnabled={false} returnTo="/bestellingen/12" />);
     expect(screen.getByRole("link", { name: "12/3" })).toHaveAttribute("href", "/bestellingen/12");
