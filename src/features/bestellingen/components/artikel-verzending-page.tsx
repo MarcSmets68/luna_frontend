@@ -30,12 +30,13 @@ export function ArtikelVerzendingPage({ levnr, supplierInput, items, error, writ
   const [notice, setNotice] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [invalidSupplier, setInvalidSupplier] = useState(supplierInput !== undefined && levnr === null);
+  const [hideSupplierResults, setHideSupplierResults] = useState(false);
   const supplierId = useId();
   const supplierErrorId = `${supplierId}-error`;
   const visible = items.filter((row) => !processed.includes(rowKey(row)));
 
   async function verwerk() {
-    if (!levnr || !selected || pending || !writesEnabled) return;
+    if (!levnr || hideSupplierResults || !selected || pending || !writesEnabled) return;
     setPending(true);
     setActionError(null);
     try {
@@ -53,12 +54,19 @@ export function ArtikelVerzendingPage({ levnr, supplierInput, items, error, writ
   function zoek(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
-    const supplier = parseLeveranciersnummer(String(data.get("levnr") ?? ""));
+    const input = String(data.get("levnr") ?? "");
+    const supplier = parseLeveranciersnummer(input);
     if (supplier === null) {
       setInvalidSupplier(true);
+      setHideSupplierResults(true);
+      setSelected(null);
+      if (levnr === null && (supplierInput === undefined || supplierInput === input)) return;
+      const query = new URLSearchParams({ levnr: input, returnTo });
+      router.push(`/bestellingen/verzending?${query}`);
       return;
     }
     setInvalidSupplier(false);
+    if (supplier === levnr) setHideSupplierResults(false);
     const query = new URLSearchParams({ levnr: String(supplier), returnTo });
     router.push(`/bestellingen/verzending?${query}`);
   }
@@ -74,13 +82,13 @@ export function ArtikelVerzendingPage({ levnr, supplierInput, items, error, writ
             defaultValue={supplierInput ?? levnr ?? ""} onChange={() => setInvalidSupplier(false)}
             aria-invalid={invalidSupplier || undefined} aria-describedby={invalidSupplier ? supplierErrorId : undefined} />
           <Button type="submit" variant="outline">Tonen</Button>
-          {levnr && <Link href={`/leveranciers/${levnr}`} className="text-sm underline">Leverancier {levnr}</Link>}
+          {levnr && !hideSupplierResults && <Link href={`/leveranciers/${levnr}`} className="text-sm underline">Leverancier {levnr}</Link>}
         </div>
         {invalidSupplier && <p id={supplierErrorId} role="alert" className="mt-1 text-sm text-destructive">{leveranciersnummerFout}</p>}
       </form>
-      {notice && <p role="status" className="mb-4 text-sm">{notice}</p>}
-      {error && <p role="alert" className="mb-4 text-sm text-destructive">{error}</p>}
-      {levnr && !error && (
+      {notice && !hideSupplierResults && <p role="status" className="mb-4 text-sm">{notice}</p>}
+      {error && !hideSupplierResults && <p role="alert" className="mb-4 text-sm text-destructive">{error}</p>}
+      {levnr && !error && !hideSupplierResults && (
         <>
           {!writesEnabled && <p className="mb-3 text-sm text-muted-foreground">Alleen-lezen: verwerken is uitgeschakeld.</p>}
           {visible.length === 0 ? <p className="text-sm">Geen open artikelverzendingen.</p> : (

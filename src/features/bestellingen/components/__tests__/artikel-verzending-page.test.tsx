@@ -27,6 +27,24 @@ describe("ArtikelVerzendingPage", () => {
     expect(screen.queryByRole("button", { name: "Verwerken" })).not.toBeInTheDocument();
   });
 
+  it("clears the previous supplier and its actions when an invalid search is submitted", async () => {
+    push.mockClear();
+    render(<ArtikelVerzendingPage levnr={272} supplierInput="272" items={[row]} error={null} writesEnabled returnTo="/bestellingen/12" />);
+    expect(screen.getByRole("button", { name: "Verwerken" })).toBeEnabled();
+    const field = screen.getByLabelText("Leveranciersnummer");
+    await userEvent.clear(field);
+    await userEvent.type(field, "2147483648");
+    await userEvent.click(screen.getByRole("button", { name: "Tonen" }));
+    expect(screen.getByRole("alert")).toHaveTextContent("Geef een geldig leveranciersnummer op");
+    expect(field).toHaveDisplayValue("2147483648");
+    expect(screen.queryByRole("link", { name: "Leverancier 272" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "RAW%01" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Verwerken" })).not.toBeInTheDocument();
+    expect(push).toHaveBeenCalledWith("/bestellingen/verzending?levnr=2147483648&returnTo=%2Fbestellingen%2F12");
+    await userEvent.clear(field);
+    expect(screen.queryByRole("button", { name: "Verwerken" })).not.toBeInTheDocument();
+  });
+
   it("processes the selected record and removes it after success", async () => {
     const write = vi.spyOn(api, "verwerkArtikelVerzending").mockResolvedValue({ aantal: 2, printVerzending: true });
     render(<ArtikelVerzendingPage levnr={272} items={[row]} error={null} writesEnabled returnTo="/bestellingen/12" />);
