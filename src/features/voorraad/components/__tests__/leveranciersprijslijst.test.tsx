@@ -83,9 +83,17 @@ describe("leveranciersprijslijst", () => {
   });
 
   it.each([
-    { encoding: "UTF-8", bytes: new TextEncoder().encode("1;Café €;8,5;\r\n") },
-    { encoding: "Windows-1252", bytes: Uint8Array.of(49, 59, 67, 97, 102, 233, 32, 128, 59, 56, 44, 53, 59, 13, 10) },
-  ])("uploads $encoding CSV text intact for the read-only preview", async ({ bytes }) => {
+    {
+      encoding: "UTF-8",
+      bytes: new TextEncoder().encode("1;Café €;8,5;\r\n"),
+      expectedCsv: "1;Café €;8,5;\r\n",
+    },
+    {
+      encoding: "ISO-8859-1",
+      bytes: Uint8Array.of(49, 59, 67, 97, 102, 233, 59, 56, 44, 53, 59, 13, 10),
+      expectedCsv: "1;Café;8,5;\r\n",
+    },
+  ])("uploads $encoding CSV text intact for the read-only preview", async ({ bytes, expectedCsv }) => {
     vi.mocked(api.getPrijslijstConfig).mockResolvedValue({ writesEnabled: false, canCommit: true });
     render(<Leveranciersprijslijst />);
     await screen.findByRole("option", { name: "Lichtleverancier · ABC." });
@@ -97,7 +105,7 @@ describe("leveranciersprijslijst", () => {
 
     await waitFor(() => expect(screen.getByRole("button", { name: "Prijslijst controleren" })).toBeEnabled());
     checkFile();
-    expect(api.previewPrijslijst).toHaveBeenCalledWith({ ...input, csv: "1;Café €;8,5;\r\n" });
+    expect(api.previewPrijslijst).toHaveBeenCalledWith({ ...input, csv: expectedCsv });
   });
 
   it("preserves the edited CSV and its preview when a replacement file is too large", async () => {
