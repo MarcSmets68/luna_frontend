@@ -17,6 +17,8 @@ vi.mock("jspdf-autotable", () => ({ default: mocks.table }));
 
 const kop = { paknr: 500, naam: "Klant", naam1: "", adres: "Straat", postnr: "9000", stad: "Gent", lnaam: "", ladres: "", lpostnr: "", lstad: "", klnr: 1, datum: "2026-09-18", afgehaald: false, facnr: 0, uRef: "Oud", opm: "", verzending: "", tracknr: "", afgehaaldId: "", afgehaaldDatum: null, nBedrag: 0, totBtw: 0, projectnr: 0 } as PakbonItem;
 const line = { paknr: 500, lijnnr: 1, bonnr: 42, artnr: "K00", omschr: "Sectie groen", aantal: 0, teLeveren: 0, afgehaald: 0, groepnr: 1, subgroepnr: 1, vprijs: 0, aprijs: 0, korting: 0, bedrag: 0, klnr: 1, blijnnr: 1 } as PaklijnItem;
+const pickKop = { ...kop, validatie: false };
+const pickLine = { ...line, teLeveren: 1 };
 function show(values: Partial<PakbonItem> = {}) { render(<PakbonDetailPage pakbon={{ ...kop, ...values }} paklijnen={[line]} />); }
 
 beforeEach(() => {
@@ -27,9 +29,21 @@ beforeEach(() => {
 });
 
 describe("PakbonDetailPage", () => {
+  it("offers neither the action nor the deep-linked confirmation for an empty pakbon", () => {
+    render(<PakbonDetailPage pakbon={pickKop} paklijnen={[]} pickEnabled startPick />);
+    expect(screen.queryByRole("button", { name: "Pick valideren" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("explains why validation is not offered when 2B writes are disabled", () => {
+    render(<PakbonDetailPage pakbon={pickKop} paklijnen={[pickLine]} />);
+    expect(screen.getByText("Pick valideren is tijdelijk uitgeschakeld.")).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Pick valideren" })).not.toBeInTheDocument();
+  });
+
   it("shows a duplicate validation conflict without treating it as a stock write", async () => {
     const pick = vi.spyOn(ontvangstApi, "valideerPakbon").mockRejectedValueOnce(new Error("Deze pakbon is al gevalideerd."));
-    render(<PakbonDetailPage pakbon={kop} paklijnen={[line]} pickEnabled startPick backHref="/orders/42" />);
+    render(<PakbonDetailPage pakbon={pickKop} paklijnen={[pickLine]} pickEnabled startPick backHref="/orders/42" />);
     await userEvent.click(screen.getByRole("button", { name: "Pick bevestigen" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Deze pakbon is al gevalideerd.");
     expect(screen.queryByText("Pick gevalideerd.")).not.toBeInTheDocument();
@@ -40,7 +54,7 @@ describe("PakbonDetailPage", () => {
     vi.spyOn(ontvangstApi, "valideerPakbon").mockResolvedValue({
       paknr: 500, validatie: true, afgedrukt: true, compleet: true, printBijlage: false,
     });
-    render(<PakbonDetailPage pakbon={kop} paklijnen={[line]} pickEnabled />);
+    render(<PakbonDetailPage pakbon={pickKop} paklijnen={[pickLine]} pickEnabled />);
     await userEvent.click(screen.getByRole("button", { name: "Pick valideren" }));
     await userEvent.click(screen.getByRole("button", { name: "Pick bevestigen" }));
     expect(await screen.findByRole("status")).toHaveTextContent("Pick gevalideerd. Order compleet.");

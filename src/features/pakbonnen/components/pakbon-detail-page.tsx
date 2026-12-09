@@ -18,6 +18,7 @@ import {
   type PaklijnItem,
 } from "@/lib/api-client";
 import { valideerPakbon } from "@/lib/api/ontvangst-pick";
+import { heeftLeverbarePaklijn, heeftOpenPick } from "../lib/pick-eligibility";
 import { PakbonAfhalenDialog } from "./pakbon-afhalen-dialog";
 import { PaklijnTable } from "./paklijn-table";
 import { PakbonEditDialog } from "./pakbon-edit-dialog";
@@ -63,7 +64,8 @@ export function PakbonDetailPage({
   const [pickError, setPickError] = useState<string | null>(null);
   const [pickNotice, setPickNotice] = useState<string | null>(null);
   const locked = current.afgehaald || current.facnr > 0;
-  const canPick = pickEnabled && !current.validatie && current.facnr <= 0;
+  const pickable = heeftOpenPick(current) && heeftLeverbarePaklijn(lijnen);
+  const canPick = pickEnabled && pickable;
 
   async function bevestigPick() {
     if (!canPick || picking) return;
@@ -207,6 +209,7 @@ export function PakbonDetailPage({
       </div>
 
       {actionError && <p className="mb-4 text-sm text-destructive">{actionError}</p>}
+      {!pickEnabled && pickable && <p className="mb-4 text-sm text-muted-foreground">Pick valideren is tijdelijk uitgeschakeld.</p>}
       {pickNotice && <p role="status" className="mb-4 text-sm">{pickNotice}</p>}
       {current.validatie && !pickNotice && <p className="mb-4 text-sm">Pick gevalideerd.</p>}
       {canPick && (

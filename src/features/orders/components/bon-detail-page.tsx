@@ -39,7 +39,7 @@ import { annuleerBlokkade, getBonTypeLabel, getStempelLabel } from "../lib/bon-s
 import { OrderCodeHelp } from "./order-code-help";
 import { BonlijnProductieTable } from "./bonlijn-productie-table";
 import { BonlijnReserveringDialog } from "./bonlijn-reservering-dialog";
-import { BonlijnPakbonBadge } from "./bonlijn-pakbon-badge";
+import { BonlijnPakbonBadge, createPickableLookup } from "./bonlijn-pakbon-badge";
 import { LedConfigTable } from "./led-config-table";
 import { LedQcTable } from "./led-qc-table";
 import { HerstelDetailPanel } from "./herstel-detail-panel";
@@ -187,6 +187,7 @@ export function BonDetailPage({
   // refresh a single row without a full page re-fetch.
   const [bon, setBon] = useState<BonItem>(initialBon);
   const [rows, setRows] = useState<BonLijnItem[]>(lijnen);
+  const [checkPickable] = useState(createPickableLookup);
   const heeftLeverbareLijnen = leverbareLijnen(rows).length > 0;
   const [expandedLijnnr, setExpandedLijnnr] = useState<number | null>(null);
   const [reserveringTarget, setReserveringTarget] = useState<BonLijnItem | null>(null);
@@ -731,7 +732,7 @@ export function BonDetailPage({
                         <TableCell>{lijn.artnr}</TableCell>
                         <TableCell className="whitespace-normal">
                           {lijn.omschrijving}
-                          <BonlijnPakbonBadge bonnr={bon.bonnr} lijnnr={lijn.lijnnr} pickEnabled={pickEnabled} />
+                          <BonlijnPakbonBadge bonnr={bon.bonnr} lijnnr={lijn.lijnnr} pickEnabled={pickEnabled} checkPickable={checkPickable} />
                         </TableCell>
                         <TableCell>{lijn.aantal}</TableCell>
                         <TableCell>{lijn.teLeveren}</TableCell>

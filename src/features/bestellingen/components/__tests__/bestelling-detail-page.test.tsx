@@ -57,9 +57,36 @@ describe("BestellingDetailPage", () => {
   it("keeps receipt off by default but retains the separate read-only shipment link", () => {
     render(<BestellingDetailPage bestelling={mockBestelling} lijnen={mockLijnen} />);
     expect(screen.queryByRole("button", { name: "Ontvangen" })).not.toBeInTheDocument();
+    expect(screen.getByText("Ontvangst is tijdelijk uitgeschakeld.")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Artikelverzending" })).toHaveAttribute(
       "href", "/bestellingen/verzending?levnr=655&returnTo=%2Fbestellingen%2F2169001",
     );
+  });
+
+  it.each([
+    { teLeveren: 10, ontvangbaar: 10, wachtOpVerzending: 0 },
+    { teLeveren: 10, ontvangbaar: 3, wachtOpVerzending: 7 },
+  ])("blocks above the receivable saldo $ontvangbaar with a visible error", async (saldo) => {
+    vi.spyOn(ontvangstApi, "getOntvangstSaldo").mockResolvedValue(saldo);
+    const book = vi.spyOn(ontvangstApi, "boekOntvangst");
+    render(<BestellingDetailPage bestelling={mockBestelling} lijnen={mockLijnen} ontvangstEnabled />);
+    fireEvent.click(await screen.findByRole("button", { name: "Ontvangen" }));
+    const field = await screen.findByRole("spinbutton", { name: "Aantal ontvangen" });
+    await waitFor(() => expect(field).toHaveValue(saldo.ontvangbaar));
+    fireEvent.change(field, { target: { value: String(saldo.ontvangbaar + 1) } });
+    expect(screen.getByRole("button", { name: "Ontvangst boeken" })).toBeDisabled();
+    expect(field).toHaveAccessibleDescription("Geleverd aantal is te groot!");
+    expect(screen.getByText("Geleverd aantal is te groot!")).toBeVisible();
+    expect(book).not.toHaveBeenCalled();
+  });
+
+  it("explains the pending shipment instead of offering receipt when the receivable saldo is zero", async () => {
+    vi.spyOn(ontvangstApi, "getOntvangstSaldo").mockResolvedValue({ teLeveren: 5, ontvangbaar: 0, wachtOpVerzending: 5 });
+    render(<BestellingDetailPage bestelling={mockBestelling} lijnen={mockLijnen} ontvangstEnabled />);
+    const melding = await screen.findByText("Wacht op verzending");
+    expect(melding).toBeVisible();
+    expect(melding).toHaveAttribute("title", "Het basisartikel moet nog via Artikelverzending naar de externe leverancier worden verzonden.");
+    expect(screen.queryByRole("button", { name: "Ontvangen" })).not.toBeInTheDocument();
   });
 
   it("posts a partial receipt by purchase-line key and updates the remaining balance and stock allocation", async () => {
@@ -72,7 +99,7 @@ describe("BestellingDetailPage", () => {
       ...mockLijnen[0], teLeveren: 3, levDatum: "2026-07-20", opm: "Bijgewerkt", lateForCustomerOrder: false,
     });
     render(<BestellingDetailPage bestelling={mockBestelling} lijnen={mockLijnen} ontvangstEnabled writesEnabled />);
-    fireEvent.click(screen.getByRole("button", { name: "Ontvangen" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Ontvangen" }));
     const field = await screen.findByRole("spinbutton", { name: "Aantal ontvangen" });
     await waitFor(() => expect(field).toHaveValue(5));
     fireEvent.change(field, { target: { value: "2" } });

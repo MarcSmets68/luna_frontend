@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -24,6 +24,8 @@ export function OntvangstDialog({
   const [aantal, setAantal] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const aantalId = useId();
+  const aantalErrorId = `${aantalId}-error`;
 
   useEffect(() => {
     let cancelled = false;
@@ -38,8 +40,8 @@ export function OntvangstDialog({
   }, [ordnr, lijnnr]);
 
   const qty = Number(aantal);
-  const blocked = !saldo || !Number.isFinite(qty) || qty <= 0 || saldo.teLeveren <= 0
-    || (saldo.wachtOpVerzending > 0 && qty > saldo.ontvangbaar);
+  const teGroot = !!saldo && qty > saldo.ontvangbaar;
+  const blocked = !saldo || !Number.isFinite(qty) || qty <= 0 || saldo.teLeveren <= 0 || teGroot;
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -79,14 +81,14 @@ export function OntvangstDialog({
           </p>
         ) : !error && <p role="status" className="text-sm">Saldo laden…</p>}
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-        {saldo && !blocked && qty > saldo.teLeveren && (
-          <p role="status" className="text-sm">Meerlevering: {qty - saldo.teLeveren} boven het open saldo.</p>
-        )}
         <form onSubmit={submit} className="space-y-4">
           <fieldset disabled={saving || !saldo} className="grid grid-cols-2 gap-3">
-            <label className="space-y-1 text-sm">Aantal ontvangen
-              <Input type="number" step="any" required value={aantal} onChange={(event) => setAantal(event.target.value)} />
-            </label>
+            <div className="space-y-1 text-sm">
+              <label htmlFor={aantalId}>Aantal ontvangen</label>
+              <Input id={aantalId} type="number" step="any" required value={aantal} onChange={(event) => setAantal(event.target.value)}
+                aria-invalid={teGroot || undefined} aria-describedby={teGroot ? aantalErrorId : undefined} />
+              {teGroot && <span id={aantalErrorId} role="alert" className="block text-destructive">Geleverd aantal is te groot!</span>}
+            </div>
             <label className="space-y-1 text-sm">Leveranciersreferentie<Input name="refLev" /></label>
             <label className="space-y-1 text-sm">Magazijn<Input name="magazijn" maxLength={10} /></label>
             <label className="space-y-1 text-sm">Doos<Input name="doos" type="number" min="0" step="1" /></label>
