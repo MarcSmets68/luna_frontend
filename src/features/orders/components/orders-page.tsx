@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import {
   Table,
   TableBody,
@@ -90,6 +90,10 @@ export function OrdersPage({
     <div>
       <PageHeader section="Orders & Productie" title="Alle orders" density="compact">
         <span>Pagina {page}</span>
+        <Link href="/orders/nieuw" className={cn(buttonVariants({ size: "sm" }))}>
+          <Plus />
+          Nieuwe order
+        </Link>
       </PageHeader>
 
       <OrdersFilters filters={filters} onFiltersChange={setFilters} />

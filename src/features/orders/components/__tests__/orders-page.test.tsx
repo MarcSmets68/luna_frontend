@@ -176,4 +176,9 @@ describe("OrdersPage", () => {
     row.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
     expect(pushMock).toHaveBeenCalledWith("/orders/1234567");
   });
+
+  it("keeps a 'Nieuwe order' button on the overview, even when the list is empty", () => {
+    render(<OrdersPage items={[]} page={1} hasMore={false} />);
+    expect(screen.getByRole("link", { name: "Nieuwe order" })).toHaveAttribute("href", "/orders/nieuw");
+  });
 });

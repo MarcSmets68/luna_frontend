@@ -179,4 +179,9 @@ describe("OffertesPage", () => {
     row.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
     expect(pushMock).toHaveBeenCalledWith("/offertes/2167769/1");
   });
+
+  it("keeps a 'Nieuwe offerte' button on the overview, even when the list is empty", () => {
+    render(<OffertesPage items={[]} page={1} hasMore={false} />);
+    expect(screen.getByRole("link", { name: "Nieuwe offerte" })).toHaveAttribute("href", "/offertes/nieuw");
+  });
 });
