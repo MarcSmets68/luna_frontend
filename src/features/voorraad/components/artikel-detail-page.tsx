@@ -41,6 +41,14 @@ export function ArtikelDetailPage({
       <div className="mb-6 flex flex-wrap gap-2">
         {artikel.stock && <Badge variant="secondary">Stock</Badge>}
         {artikel.geblokkeerd && <Badge variant="destructive">Geblokkeerd</Badge>}
+        <Link href={artikelbeheerHref("wijzigen", backHref, artikel.artnr)}
+          className={buttonVariants({ variant: "outline", size: "sm" })}>
+          {writesEnabled ? "Stamdata wijzigen" : "Stamdata bekijken"}
+        </Link>
+        {writesEnabled && (
+          <Link href={artikelbeheerHref("kopie", backHref, artikel.artnr)}
+            className={buttonVariants({ variant: "outline", size: "sm" })}>Stamdata kopiëren</Link>
+        )}
         <Link className={buttonVariants({ variant: "outline", size: "sm" })} href={`/voorraad/inventaris?${new URLSearchParams({ artnr: artikel.artnr })}`}>Inventaris</Link>
         <Link className={buttonVariants({ variant: "outline", size: "sm" })} href={`/voorraad/correctie?${new URLSearchParams({ artnr: artikel.artnr })}`}>Voorraadcorrectie</Link>
       </div>
