@@ -29,7 +29,7 @@ export function PakbonFactuurPage({ config, eersteKlant, eerstePakbon }: {
   const [bronnen, setBronnen] = useState<PakbonFactuurBron[]>([]);
   const [proformas, setProformas] = useState<ProformaBron[]>([]);
   const [aantallen, setAantallen] = useState<Record<string, string>>({});
-  const [referte, setReferte] = useState("");
+  const [eigenReferte, setEigenReferte] = useState<string>();
   const [zonderRegelreferte, setZonderRegelreferte] = useState(false);
   const [bezig, setBezig] = useState(false);
   const [fout, setFout] = useState("");
@@ -41,7 +41,7 @@ export function PakbonFactuurPage({ config, eersteKlant, eerstePakbon }: {
     setBronnen([]);
     setProformas([]);
     setAantallen({});
-    setReferte("");
+    setEigenReferte(undefined);
     const [{ items }, prof] = await Promise.all([
       getPakbonFactuurBronnen(gekozen.klnr),
       config.proformaEnabled ? getPakbonProformas(gekozen.klnr) : Promise.resolve({ items: [] }),
@@ -51,7 +51,6 @@ export function PakbonFactuurPage({ config, eersteKlant, eerstePakbon }: {
     const init = items.find((pak) => pak.paknr === paknr);
     if (init) {
       setAantallen(Object.fromEntries(init.regels.map((lijn) => [regelKey(init.paknr, lijn.lijnnr), String(lijn.maximum)])));
-      setReferte(init.referte);
     }
   }
 
@@ -99,6 +98,12 @@ export function PakbonFactuurPage({ config, eersteKlant, eerstePakbon }: {
     }
   }
 
+  const eersteSelectie = Object.keys(aantallen)[0];
+  const bronReferte = bronnen.find((pak) =>
+    pak.regels.some((lijn) => regelKey(pak.paknr, lijn.lijnnr) === eersteSelectie)
+  )?.referte ?? "";
+  const referte = eigenReferte ?? bronReferte;
+
   function wisselPakbon(pak: PakbonFactuurBron, allesGekozen: boolean) {
     const next = { ...aantallen };
     for (const lijn of pak.regels) {
@@ -107,7 +112,6 @@ export function PakbonFactuurPage({ config, eersteKlant, eerstePakbon }: {
       else if (!(key in next)) next[key] = String(lijn.maximum);
     }
     setAantallen(next);
-    if (!referte && !allesGekozen) setReferte(pak.referte);
   }
 
   async function schrijf(actie: "opslaan" | "verwerken" | "proforma" | number) {
@@ -198,7 +202,6 @@ export function PakbonFactuurPage({ config, eersteKlant, eerstePakbon }: {
                           if (gekozen) delete next[key];
                           else next[key] = String(lijn.maximum);
                           setAantallen(next);
-                          if (!gekozen && !referte) setReferte(pak.referte);
                         }} /></TableCell>
                       <TableCell className="whitespace-normal">{lijn.omschrijving || lijn.artnr}</TableCell>
                       <TableCell>{lijn.bonnr > 0 && <Link href={`/orders/${lijn.bonnr}`} className="underline">{lijn.bonnr}</Link>}</TableCell>
@@ -216,7 +219,7 @@ export function PakbonFactuurPage({ config, eersteKlant, eerstePakbon }: {
         })}
         {bronnen.length > 0 && <div className="space-y-3">
           <label className="block max-w-md text-sm font-medium">Factuurreferentie
-            <Input value={referte} onChange={(event) => setReferte(event.target.value)} maxLength={60} className="mt-1" />
+            <Input value={referte} onChange={(event) => setEigenReferte(event.target.value)} maxLength={60} className="mt-1" />
           </label>
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={zonderRegelreferte}
             onChange={(event) => setZonderRegelreferte(event.target.checked)} /> Regelreferenties weglaten</label>

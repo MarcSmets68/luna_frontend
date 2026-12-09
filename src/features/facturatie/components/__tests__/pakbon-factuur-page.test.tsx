@@ -76,6 +76,26 @@ describe("Factuur uit pakbon", () => {
     expect(screen.getByRole("spinbutton", { name: /501.*2000/ })).toHaveValue(5);
   });
 
+  it("saves the selected slip's default reference after changing slips", async () => {
+    m.bronnen.mockResolvedValue({ items: [bron(501, 5), { ...bron(502, 1), referte: "TWEEDE" }] });
+    m.maak.mockResolvedValue({ facnr: 910, stempel: "O", proforma: false });
+    render(<PakbonFactuurPage config={config} eersteKlant={70001} eerstePakbon={501} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Deselecteer pakbon" }));
+    expect(screen.getByLabelText("Factuurreferentie")).toHaveValue("");
+    fireEvent.click(screen.getByRole("checkbox", { name: /502.*1000/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Opslaan" }));
+    expect(m.maak).toHaveBeenCalledWith(expect.objectContaining({ referte: "TWEEDE" }), false);
+  });
+
+  it("keeps an explicitly cleared reference when changing slips", async () => {
+    render(<PakbonFactuurPage config={config} eersteKlant={70001} eerstePakbon={501} />);
+    const referte = await screen.findByLabelText("Factuurreferentie");
+    fireEvent.change(referte, { target: { value: "" } });
+    fireEvent.click(screen.getByRole("checkbox", { name: /501.*1000/ }));
+    fireEvent.click(screen.getByRole("checkbox", { name: /502.*1000/ }));
+    expect(referte).toHaveValue("");
+  });
+
   it("defaults to read-only when write config is disabled", async () => {
     render(<PakbonFactuurPage config={{ writesEnabled: false, proformaEnabled: true }} eersteKlant={70001} eerstePakbon={501} />);
     expect(await screen.findByRole("button", { name: "Opslaan en verwerken" })).toBeDisabled();
