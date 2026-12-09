@@ -11,7 +11,7 @@ import {
   type InventarisConfig, type LijstArtikel, type Telpreview, type Telregel, type Vergelijking,
 } from "@/lib/api/inventaris";
 import { leesAantal, leesScannerbestand, voorraadwaarden } from "../lib/inventaris";
-import { artikelHref, errorText, InventarisLinks, stockNumber, useInventarisConfig, writeError, WriteNotice } from "./inventaris-gedeeld";
+import { artikelHref, errorText, InventarisLinks, isUnknownWriteOutcome, stockNumber, useInventarisConfig, writeError, WriteNotice } from "./inventaris-gedeeld";
 
 const panel = "space-y-4 rounded-xl border border-border bg-card p-4";
 const selectStyle = "h-9 rounded-md border border-input bg-background px-2";
@@ -25,6 +25,7 @@ function Telling({ defaultArtnr = "", config }: { defaultArtnr?: string; config?
   const [status, setStatus] = useState("");
   const [uploaded, setUploaded] = useState<string>();
   const [confirmedUpload, setConfirmedUpload] = useState(new Set<string>());
+  const [unknownOutcome, setUnknownOutcome] = useState(false);
   const canWrite = config?.writesEnabled && config.canTellen;
 
   function invalidate() {
@@ -64,6 +65,7 @@ function Telling({ defaultArtnr = "", config }: { defaultArtnr?: string; config?
   }
 
   async function check() {
+    if (unknownOutcome) return;
     invalidate();
     setBusy(true);
     try { setPreview(await previewTelling(teller.trim(), regels)); }
@@ -72,34 +74,37 @@ function Telling({ defaultArtnr = "", config }: { defaultArtnr?: string; config?
   }
 
   async function save() {
-    if (!preview || !canWrite || preview.fouten.length || !preview.items.length || preview.items.length > 50) return;
+    if (unknownOutcome || !preview || !canWrite || preview.fouten.length || !preview.items.length || preview.items.length > 50) return;
     const items = preview.items.map(({ artnr, aantal, version }) => ({ artnr, aantal, version }));
     invalidate();
     setBusy(true);
     try {
-      if (uploaded) setConfirmedUpload(new Set([...confirmedUpload, uploaded]));
       const result = await registreerTelling(teller.trim(), items);
+      if (uploaded) setConfirmedUpload(new Set([...confirmedUpload, uploaded]));
       setRegels([]);
       setUploaded(undefined);
       setStatus(`Telling opgeslagen voor ${result.opgeslagen} artikel(en).`);
     } catch (cause) {
-      setError(writeError(cause));
+      if (isUnknownWriteOutcome(cause)) {
+        if (uploaded) setConfirmedUpload(new Set([...confirmedUpload, uploaded]));
+        setUnknownOutcome(true);
+      } else setError(writeError(cause));
     } finally { setBusy(false); }
   }
 
   return <section className={panel} aria-label="Tellen">
     <h2 className="text-lg font-semibold">Telling registreren</h2>
     <p>Een telregel wordt toegevoegd aan de staging van de teller. Een handmatig getelde nul telt mee; een ontbrekende regel niet.</p>
-    <label className="block max-w-64">Tellerlabel <Input value={teller} disabled={busy} maxLength={5} onChange={(event) => {
+    <label className="block max-w-64">Tellerlabel <Input value={teller} disabled={busy || unknownOutcome} maxLength={5} onChange={(event) => {
       setTeller(event.target.value); invalidate();
     }} /></label>
     <form onSubmit={addRule} className="flex flex-wrap items-end gap-3">
       <label>Bron <select name="bron" className={`block ${selectStyle}`}><option value="hand">Handmatig</option><option value="scan">Scan</option></select></label>
       <label>Artikelnummer of scan <Input name="code" defaultValue={defaultArtnr} maxLength={100} required /></label>
       <label>Aantal <Input name="aantal" inputMode="decimal" defaultValue="1" required /></label>
-      <Button type="submit" disabled={busy}>Regel toevoegen</Button>
+      <Button type="submit" disabled={busy || unknownOutcome}>Regel toevoegen</Button>
     </form>
-    <label className="block max-w-sm">Scannerbestand (scan;aantal) <Input type="file" accept=".txt,.csv" disabled={busy} onChange={(event) => {
+    <label className="block max-w-sm">Scannerbestand (scan;aantal) <Input type="file" accept=".txt,.csv" disabled={busy || unknownOutcome} onChange={(event) => {
       const file = event.target.files?.[0];
       event.target.value = "";
       if (file) void upload(file);
@@ -108,14 +113,14 @@ function Telling({ defaultArtnr = "", config }: { defaultArtnr?: string; config?
       <ul className="max-h-40 overflow-auto text-sm">
         {regels.map((row, index) => <li key={index} className="flex items-center gap-2">
           {"artnr" in row ? row.artnr : `Scan: ${row.scan}`} · {stockNumber(row.aantal)}
-          <Button size="sm" variant="ghost" disabled={busy} aria-label={`Verwijder regel ${index + 1}`} onClick={() => {
+          <Button size="sm" variant="ghost" disabled={busy || unknownOutcome} aria-label={`Verwijder regel ${index + 1}`} onClick={() => {
             setRegels(regels.filter((_, i) => i !== index)); invalidate();
           }}>Verwijder</Button>
         </li>)}
       </ul>
       <div className="flex flex-wrap gap-2">
-        <Button disabled={busy || !teller.trim()} onClick={check}>Telling controleren</Button>
-        <Button variant="outline" disabled={busy} onClick={() => { setRegels([]); setUploaded(undefined); invalidate(); }}>Invoer wissen</Button>
+        <Button disabled={busy || unknownOutcome || !teller.trim()} onClick={check}>Telling controleren</Button>
+        <Button variant="outline" disabled={busy} onClick={() => { setRegels([]); setUploaded(undefined); setUnknownOutcome(false); invalidate(); }}>Invoer wissen</Button>
       </div>
     </>}
     {preview && <>
@@ -131,6 +136,7 @@ function Telling({ defaultArtnr = "", config }: { defaultArtnr?: string; config?
       {preview.items.length > 50 && <p role="alert">Verdeel de invoer in groepen van maximaal 50 verschillende artikelen.</p>}
       <Button disabled={!canWrite || busy || !preview.items.length || !!preview.fouten.length || preview.items.length > 50} onClick={save}>Telling bevestigen</Button>
     </>}
+    {unknownOutcome && <p role="alert" className="text-destructive">Uitkomst onbekend. Controleer de vergelijking en wis deze invoer voordat u een nieuwe telling maakt.</p>}
     {status && <p role="status">{status}</p>}{error && <p role="alert" className="text-destructive">{error}</p>}
   </section>;
 }

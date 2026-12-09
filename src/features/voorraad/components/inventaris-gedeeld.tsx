@@ -24,8 +24,12 @@ export function errorText(error: unknown) {
   return error instanceof Error ? error.message : "De aanvraag is mislukt.";
 }
 
+export function isUnknownWriteOutcome(error: unknown) {
+  return !(error instanceof ApiError) || error.status >= 500;
+}
+
 export function writeError(error: unknown) {
-  if (!(error instanceof ApiError) || error.status >= 500) {
+  if (isUnknownWriteOutcome(error)) {
     return "Uitkomst onbekend. Controleer de actuele gegevens voordat u opnieuw boekt.";
   }
   return errorText(error);

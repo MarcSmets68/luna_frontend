@@ -84,6 +84,25 @@ describe("inventaris", () => {
     expect(api.registreerTelling).toHaveBeenCalledTimes(1);
   });
 
+  it("blocks replay after an unknown write outcome until the draft is cleared", async () => {
+    vi.mocked(api.previewTelling).mockResolvedValue({ items: [{ ...artikel, aantal: 1, huidig: 2, nieuw: 3 }], fouten: [] });
+    vi.mocked(api.registreerTelling).mockRejectedValue(new TypeError("Connection lost"));
+    render(<InventarisWerkblad defaultArtnr={artikel.artnr} />);
+    fireEvent.change(screen.getByLabelText("Tellerlabel"), { target: { value: "ABC" } });
+    fireEvent.click(screen.getByRole("button", { name: "Regel toevoegen" }));
+    fireEvent.click(screen.getByRole("button", { name: "Telling controleren" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Telling bevestigen" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Uitkomst onbekend. Controleer de vergelijking");
+    expect(screen.getByText(`${artikel.artnr} · 1`)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Telling controleren" })).toBeDisabled();
+    expect(screen.queryByRole("button", { name: "Telling bevestigen" })).not.toBeInTheDocument();
+    expect(api.previewTelling).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole("button", { name: "Invoer wissen" }));
+    expect(screen.queryByText(`${artikel.artnr} · 1`)).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Regel toevoegen" })).toBeEnabled();
+    expect(api.registreerTelling).toHaveBeenCalledTimes(1);
+  });
+
   it("hertelt alleen het geselecteerde artikel met de gelezen versie", async () => {
     vi.mocked(api.hertel).mockResolvedValue({ geteld: 3 });
     render(<InventarisWerkblad />);
