@@ -120,9 +120,6 @@ function Telling({ defaultArtnr = "", config }: { defaultArtnr?: string; config?
       </ul>
       <div className="flex flex-wrap gap-2">
         <Button disabled={busy || unknownOutcome || !teller.trim()} onClick={check}>Telling controleren</Button>
-        {unknownOutcome && <Button variant="outline" disabled={busy} onClick={() => setUnknownOutcome(false)}>
-          Gecontroleerd: niet geboekt, opnieuw voorvertonen
-        </Button>}
         <Button variant="outline" disabled={busy} onClick={() => { setRegels([]); setUploaded(undefined); setUnknownOutcome(false); invalidate(); }}>Invoer wissen</Button>
       </div>
     </>}
@@ -139,7 +136,7 @@ function Telling({ defaultArtnr = "", config }: { defaultArtnr?: string; config?
       {preview.items.length > 50 && <p role="alert">Verdeel de invoer in groepen van maximaal 50 verschillende artikelen.</p>}
       <Button disabled={!canWrite || busy || !preview.items.length || !!preview.fouten.length || preview.items.length > 50} onClick={save}>Telling bevestigen</Button>
     </>}
-    {unknownOutcome && <p role="alert" className="text-destructive">Uitkomst onbekend. Controleer in de vergelijking of deze telling is geboekt. Geef de invoer alleen vrij als de telling niet is geboekt.</p>}
+    {unknownOutcome && <p role="alert" className="text-destructive">Uitkomst onbekend. Controleer de vergelijking en wis deze invoer voordat u een nieuwe telling maakt.</p>}
     {status && <p role="status">{status}</p>}{error && <p role="alert" className="text-destructive">{error}</p>}
   </section>;
 }
