@@ -104,7 +104,7 @@ export function PakbonFactuurPage({ config, eersteKlant, eerstePakbon }: {
     for (const lijn of pak.regels) {
       const key = regelKey(pak.paknr, lijn.lijnnr);
       if (allesGekozen) delete next[key];
-      else next[key] = String(lijn.maximum);
+      else if (!(key in next)) next[key] = String(lijn.maximum);
     }
     setAantallen(next);
     if (!referte && !allesGekozen) setReferte(pak.referte);

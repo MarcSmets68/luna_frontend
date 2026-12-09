@@ -63,6 +63,19 @@ describe("Factuur uit pakbon", () => {
     expect(m.getKlant).toHaveBeenCalledExactlyOnceWith(70001);
   });
 
+  it("bulk-selects missing lines without replacing a partial quantity", async () => {
+    const pakbon = bron(501, 5);
+    pakbon.regels.push({ ...pakbon.regels[0], lijnnr: 2000 });
+    m.bronnen.mockResolvedValue({ items: [pakbon] });
+    render(<PakbonFactuurPage config={config} eersteKlant={70001} />);
+    fireEvent.click(await screen.findByRole("checkbox", { name: /501.*1000/ }));
+    const amount = screen.getByRole("spinbutton", { name: /501.*1000/ });
+    fireEvent.change(amount, { target: { value: "2" } });
+    fireEvent.click(screen.getByRole("button", { name: "Selecteer pakbon" }));
+    expect(amount).toHaveValue(2);
+    expect(screen.getByRole("spinbutton", { name: /501.*2000/ })).toHaveValue(5);
+  });
+
   it("defaults to read-only when write config is disabled", async () => {
     render(<PakbonFactuurPage config={{ writesEnabled: false, proformaEnabled: true }} eersteKlant={70001} eerstePakbon={501} />);
     expect(await screen.findByRole("button", { name: "Opslaan en verwerken" })).toBeDisabled();
