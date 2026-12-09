@@ -17,7 +17,7 @@ export function ReservatiesOverview({
   onModeChange: (mode: NppReservatieMode) => void;
 }) {
   const { items, loading, error, refresh, writesEnabled } = useReservatieQueue(mode);
-  const showSikta = reservatieWritesEnabled() && (writesEnabled || mode === "sikta");
+  const showSikta = mode === "sikta" || (reservatieWritesEnabled() && writesEnabled);
 
   return (
     <div className="flex w-full flex-col gap-6 p-6 sm:p-8">

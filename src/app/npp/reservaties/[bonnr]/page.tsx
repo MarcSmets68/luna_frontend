@@ -6,7 +6,6 @@ import { useParams, useSearchParams } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { Topbar } from "@/components/layout/topbar";
 import { ReservatieDetail } from "@/features/npp/reservaties/components/reservatie-detail";
-import { reservatieWritesEnabled } from "@/features/npp/reservaties/lib/writes";
 
 function DetailContent() {
   const params = useParams<{ bonnr: string }>();
@@ -18,7 +17,7 @@ function DetailContent() {
     groepnrParam?.trim() && Number.isInteger(groupNumber) && groupNumber >= 0
       ? groupNumber
       : undefined;
-  const sikta = reservatieWritesEnabled() && searchParams.get("mode") === "sikta";
+  const sikta = searchParams.get("mode") === "sikta";
   const backHref = sikta
     ? "/npp/reservaties?mode=sikta"
     : groepnr !== undefined
