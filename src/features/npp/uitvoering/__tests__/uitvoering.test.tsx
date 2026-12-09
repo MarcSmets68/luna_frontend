@@ -137,6 +137,23 @@ describe("NPP uitvoering", () => {
     expect(boekTaakActie).toHaveBeenCalledExactlyOnceWith(key, "afwerken", "");
   });
 
+  it.each(["A/B", "ABCDEFGHIJK"])("rejects an invalid finish location %s without posting", async (location) => {
+    const user = userEvent.setup();
+    vi.mocked(getTaak).mockResolvedValue({ ...detail, status: "actief" });
+    vi.mocked(boekTaakActie).mockResolvedValue({ ...detail, status: "afgewerkt" });
+    render(<TaakDetailView taak={key} />);
+    await user.click(await screen.findByRole("button", { name: "Afwerken" }));
+    const input = screen.getByLabelText("Interne magazijnlocatie (optioneel)");
+    await user.type(input, location);
+    await user.click(screen.getByRole("button", { name: "Afwerken bevestigen" }));
+    expect(boekTaakActie).not.toHaveBeenCalled();
+    expect(input).toHaveAccessibleDescription(/zonder \/ van maximaal 10 tekens/);
+    await user.clear(input);
+    await user.type(input, "  A-12345678  ");
+    await user.click(screen.getByRole("button", { name: "Afwerken bevestigen" }));
+    expect(boekTaakActie).toHaveBeenCalledExactlyOnceWith(key, "afwerken", "A-12345678");
+  });
+
   it("does not retry an uncertain write until the detail is refreshed", async () => {
     const user = userEvent.setup();
     vi.mocked(getTaak).mockResolvedValue(detail);
