@@ -5,7 +5,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import {
   Table,
   TableBody,
@@ -89,6 +89,10 @@ export function OffertesPage({
     <div>
       <PageHeader section="Offertes" title="Alle offertes" density="compact">
         <span>Pagina {page}</span>
+        <Link href="/offertes/nieuw" className={cn(buttonVariants({ size: "sm" }))}>
+          <Plus />
+          Nieuwe offerte
+        </Link>
       </PageHeader>
 
       <OffertesFilters filters={filters} onFiltersChange={setFilters} />

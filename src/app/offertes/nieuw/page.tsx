@@ -1,14 +1,36 @@
 import { AppShell } from "@/components/layout/app-shell";
 import { OfferteCreatePage } from "@/features/offertes/components/offerte-create-page";
+import { KlantKiezer } from "@/features/klanten/components/klant-kiezer";
 import { KlantNotFound } from "@/features/klanten/components/klant-not-found";
-import { getKlant } from "@/lib/api-client";
+import { getKlant, getKlanten } from "@/lib/api-client";
+
+const KLANT_KIEZER_PAGE_SIZE = 25;
 
 export default async function OfferteNieuw({
   searchParams,
 }: {
-  searchParams: Promise<{ klnr?: string }>;
+  searchParams: Promise<{ klnr?: string; naam?: string }>;
 }) {
-  const { klnr: klnrParam } = await searchParams;
+  const { klnr: klnrParam, naam: naamParam } = await searchParams;
+
+  if (!klnrParam) {
+    const naam = naamParam?.trim() ?? "";
+    const items = naam
+      ? (await getKlanten({ naam, pageSize: KLANT_KIEZER_PAGE_SIZE })).items
+      : [];
+    return (
+      <AppShell>
+        <KlantKiezer
+          section="Offertes"
+          title="Nieuwe offerte"
+          createPath="/offertes/nieuw"
+          naam={naam}
+          items={items}
+        />
+      </AppShell>
+    );
+  }
+
   const klnr = Number(klnrParam);
 
   if (!Number.isInteger(klnr) || klnr <= 0) {
