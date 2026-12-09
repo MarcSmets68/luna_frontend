@@ -1,6 +1,7 @@
 import { Card, CardContent } from "@/components/ui/card";
 import { formatBedrag, formatDatum } from "@/lib/format";
 import type { FactuurItem } from "@/lib/api-client";
+import { PakbonFactuurActies } from "./pakbon-factuur-acties";
 
 function DetailField({ label, value }: { label: string; value: string }) {
   return (
@@ -77,6 +78,7 @@ export function FactuurDetailPage({ factuur }: { factuur: FactuurItem }) {
           <DetailField label="Opmerking" value={factuur.opm} />
         </CardContent>
       </Card>
+      {process.env.NEXT_PUBLIC_PAKBON_FACTUUR_ENABLED === "true" && <PakbonFactuurActies key={factuur.facnr} factuur={factuur} />}
     </div>
   );
 }
