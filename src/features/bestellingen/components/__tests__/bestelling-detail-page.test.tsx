@@ -83,7 +83,9 @@ describe("BestellingDetailPage", () => {
   it("explains the pending shipment instead of offering receipt when the receivable saldo is zero", async () => {
     vi.spyOn(ontvangstApi, "getOntvangstSaldo").mockResolvedValue({ teLeveren: 5, ontvangbaar: 0, wachtOpVerzending: 5 });
     render(<BestellingDetailPage bestelling={mockBestelling} lijnen={mockLijnen} ontvangstEnabled />);
-    expect(await screen.findByText(/Het basisartikel moet nog via Artikelverzending/)).toBeVisible();
+    const melding = await screen.findByText("Wacht op verzending");
+    expect(melding).toBeVisible();
+    expect(melding).toHaveAttribute("title", "Het basisartikel moet nog via Artikelverzending naar de externe leverancier worden verzonden.");
     expect(screen.queryByRole("button", { name: "Ontvangen" })).not.toBeInTheDocument();
   });
 

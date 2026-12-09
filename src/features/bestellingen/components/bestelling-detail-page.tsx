@@ -59,7 +59,14 @@ function OntvangstActie({ ordnr, lijnnr, disabled, onOpen }: {
   if (!saldo) return <span className="text-sm text-muted-foreground">Saldo laden…</span>;
   if (saldo.ontvangbaar <= 0) {
     return saldo.wachtOpVerzending > 0
-      ? <span className="block w-40 whitespace-normal text-sm">Het basisartikel moet nog via Artikelverzending naar de externe leverancier worden verzonden.</span>
+      ? (
+        <span
+          className="inline-block w-20 whitespace-normal text-xs leading-tight text-muted-foreground"
+          title="Het basisartikel moet nog via Artikelverzending naar de externe leverancier worden verzonden."
+        >
+          Wacht op verzending
+        </span>
+      )
       : null;
   }
   return <Button type="button" size="sm" variant="outline" disabled={disabled} onClick={onOpen}>Ontvangen</Button>;
