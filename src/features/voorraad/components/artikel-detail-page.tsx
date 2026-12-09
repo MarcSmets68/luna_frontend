@@ -38,6 +38,8 @@ export function ArtikelDetailPage({ artikel, backHref = "/voorraad" }: { artikel
       <div className="mb-6 flex flex-wrap gap-2">
         {artikel.stock && <Badge variant="secondary">Stock</Badge>}
         {artikel.geblokkeerd && <Badge variant="destructive">Geblokkeerd</Badge>}
+        <Link className={buttonVariants({ variant: "outline", size: "sm" })} href={`/voorraad/inventaris?${new URLSearchParams({ artnr: artikel.artnr })}`}>Inventaris</Link>
+        <Link className={buttonVariants({ variant: "outline", size: "sm" })} href={`/voorraad/correctie?${new URLSearchParams({ artnr: artikel.artnr })}`}>Voorraadcorrectie</Link>
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">

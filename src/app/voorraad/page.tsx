@@ -18,6 +18,8 @@ function VoorraadNavigatie({ aanvulling = false }: { aanvulling?: boolean }) {
       <Link href={AANVULLING_HREF} aria-current={aanvulling ? "page" : undefined} className={buttonVariants({ variant: aanvulling ? "default" : "outline" })}>
         Aanvulling nakijken
       </Link>
+      <Link href="/voorraad/inventaris" className={buttonVariants({ variant: "outline" })}>Inventaris</Link>
+      <Link href="/voorraad/correctie" className={buttonVariants({ variant: "outline" })}>Voorraadcorrectie</Link>
     </nav>
   );
 }
