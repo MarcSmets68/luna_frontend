@@ -47,6 +47,17 @@ describe("/api/backend proxy route", () => {
     expect(sent()[0]).toBe(`${BACKEND}/artikel/a%20b%25`);
   });
 
+  it("allows authenticated repair reads and forwards an empty repair DELETE response", async () => {
+    const headers = { cookie: "luna.auth.token=abc" };
+    const preview = await GET(request("/herstel/rapporten/35/preview", { headers }));
+    expect(preview.status).toBe(200);
+    expect(sent()[0]).toBe(`${BACKEND}/herstel/rapporten/35/preview`);
+    fetchMock.mockResolvedValueOnce(new Response(null, { status: 204 }));
+    const deleted = await DELETE(request("/herstel/rapporten/35", { method: "DELETE", headers }));
+    expect(deleted.status).toBe(204);
+    await expect(deleted.text()).resolves.toBe("");
+  });
+
   it("forwards master data to its own route with the exact encoded SKU in the query", async () => {
     const body = '{"revision":"abc","velden":{"merk":"NomaLED"}}';
     const res = await PUT(request("/artikelbeheer?artnr=100%25.A%20B", {

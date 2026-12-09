@@ -71,6 +71,11 @@ describe("request", () => {
     });
   });
 
+  it("resolves an empty 204 DELETE without parsing JSON", async () => {
+    mockFetch(new Response(null, { status: 204 }));
+    await expect(request<void>("DELETE", "/herstel/rapporten/35")).resolves.toBeUndefined();
+  });
+
   it.each(["GET", "POST", "PUT", "DELETE"] as const)(
     "%s throws an ApiError with status and backendMessage",
     async (method) => {

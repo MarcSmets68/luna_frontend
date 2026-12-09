@@ -38,7 +38,7 @@ export default async function OrderDetail({
 
   return (
     <AppShell>
-      <BonDetailPage bon={bon} lijnen={lijnen} pickEnabled={pickEnabled} backHref={overviewReturnHref(query?.returnTo, "/orders/alle", [/^\/plaatsingen\/[1-9]\d*$/])} />
+      <BonDetailPage bon={bon} lijnen={lijnen} pickEnabled={pickEnabled} backHref={overviewReturnHref(query?.returnTo, "/orders/alle", [/^\/plaatsingen\/[1-9]\d*$/, /^\/herstel$/])} />
     </AppShell>
   );
 }

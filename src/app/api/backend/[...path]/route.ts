@@ -22,6 +22,7 @@ const RESOURCES = new Set([
   "dashboard",
   "dev-users",
   "factuur",
+  "herstel",
   "inventaris",
   "klant",
   "lakproduktie",

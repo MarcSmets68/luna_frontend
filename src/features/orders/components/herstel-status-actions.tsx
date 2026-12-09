@@ -20,15 +20,18 @@ export function HerstelStatusActions({
   bonnr,
   herstel,
   onUpdated,
+  canWrite,
 }: {
   bonnr: number;
   herstel: BonHerstelItem;
   onUpdated: (updated: BonHerstelItem) => void;
+  canWrite: boolean;
 }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   async function runTransition(action: () => Promise<BonHerstelItem>) {
+    if (!canWrite || busy) return;
     setBusy(true);
     setError(null);
     try {
@@ -49,7 +52,7 @@ export function HerstelStatusActions({
         <Button
           type="button"
           size="sm"
-          disabled={busy || herstel.stempel !== "ONTVANGST"}
+          disabled={!canWrite || busy || herstel.stempel !== "ONTVANGST"}
           onClick={() => runTransition(() => bonHerstelNaarDiagnose(bonnr))}
         >
           Naar diagnose
@@ -57,7 +60,7 @@ export function HerstelStatusActions({
         <Button
           type="button"
           size="sm"
-          disabled={busy || herstel.stempel !== "DIAGNOSE"}
+          disabled={!canWrite || busy || herstel.stempel !== "DIAGNOSE"}
           onClick={() => runTransition(() => bonHerstelOnderdelenBestellen(bonnr))}
         >
           Onderdelen bestellen
@@ -65,12 +68,12 @@ export function HerstelStatusActions({
         <Button
           type="button"
           size="sm"
-          disabled={busy || herstel.stempel !== "IN HERSTELLING"}
+          disabled={!canWrite || busy || herstel.stempel !== "IN HERSTELLING"}
           onClick={() => runTransition(() => bonHerstelHersteld(bonnr))}
         >
           Hersteld
         </Button>
-        {herstel.stempel === "OND.BESTELD" && (
+        {canWrite && herstel.stempel === "OND.BESTELD" && (
           <Badge variant="outline">Wacht op automatische overgang naar IN HERSTELLING</Badge>
         )}
       </div>

@@ -474,13 +474,13 @@ export type BonHerstelItem = {
   facDatum: string | null;
   ordnr: number;
   levDatum: string | null;
-  bestek: string;
+  bestek: boolean;
   bestekKosten: number;
-  stempel: HerstelStempel;
+  stempel: string | null;
   herstelling: string;
   datum: string | null;
   refLev: string;
-  rapnr: string;
+  rapnr: number;
   levnr: number;
   locatie: string;
   herstelDatum: string | null;
@@ -488,7 +488,7 @@ export type BonHerstelItem = {
   technieker: string;
   maxKosten: number;
   garantie: boolean;
-  prior: number;
+  prior: boolean;
   opmTechn: string;
 };
 
@@ -506,7 +506,7 @@ export async function getBonHerstel(
   return request<BonHerstelItem>("GET", path, { nullOn404: true });
 }
 
-export type CreateBonHerstelPayload = Omit<BonHerstelItem, "bonnr">;
+export type CreateBonHerstelPayload = Partial<Omit<BonHerstelItem, "bonnr" | "stempel" | "datum" | "rapnr">>;
 
 /**
  * Backend: POST /web/bon/{bonnr}/herstel (Luna.Web.BonHandler). 409 if
@@ -556,6 +556,40 @@ export async function bonHerstelHersteld(
 ): Promise<BonHerstelItem> {
   return request<BonHerstelItem>("POST", `/bon/${pathSegment(bonnr)}/herstel/hersteld`, { body: {} });
 }
+
+export type HerstelPlanning = Partial<Pick<BonHerstelItem, "herstelDatum" | "herstelLocatieDatum">>;
+
+export type HerstelAfkeur = {
+  rapnr: number;
+  bonnr: number;
+  datum: string | null;
+  stempel: string | null;
+  levnr: number;
+  naam: string;
+  netTel: string;
+  tel: string;
+  land: string;
+  artnr: string;
+  omschr: string;
+  probleem: string;
+  actieOpm: string;
+  levDatum: string;
+  verzendnota: string;
+  klnr: number;
+  opgesteld: string;
+  aantal: number | null;
+  ordnr: number;
+  lijnnr: number;
+};
+
+export type HerstelAfkeurPayload = Partial<Pick<HerstelAfkeur, "aantal" | "probleem" | "actieOpm" | "lijnnr">>;
+
+export const updateHerstelPlanning = (bonnr: number, body: HerstelPlanning) =>
+  request<BonHerstelItem>("PUT", `/bon/${pathSegment(bonnr)}/herstel/planning`, { body });
+export const getHerstelAfkeur = (bonnr: number) =>
+  request<HerstelAfkeur>("GET", `/bon/${pathSegment(bonnr)}/herstel/afkeur`, { nullOn404: true });
+export const createHerstelAfkeur = (bonnr: number, body: HerstelAfkeurPayload) =>
+  request<HerstelAfkeur>("POST", `/bon/${pathSegment(bonnr)}/herstel/afkeur`, { body });
 
 /**
  * Paged list of bonnen (orders/order confirmations etc.). No exact total

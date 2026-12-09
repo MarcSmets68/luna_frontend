@@ -28,6 +28,7 @@ export const navItems: NavItem[] = [
     available: true,
     children: [
       { key: "orders-all", label: "Alle orders", href: "/orders/alle", available: true },
+      { key: "herstel", label: "Herstel", href: "/herstel", available: true },
       { key: "lakproductie", label: "Lakproduktie", href: "/lakproduktie", available: true },
       { key: "pakbonnen", label: "Pakbonnen", href: "/pakbonnen", available: true },
     ],
