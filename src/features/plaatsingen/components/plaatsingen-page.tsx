@@ -110,7 +110,7 @@ export function PlaatsingenPage({
         <div className="text-[13px] text-[#5e5e5e]">Pagina {page}</div>
       </div>
 
-      <PlaatsingDossierTools klnr={klnr} />
+      <PlaatsingDossierTools klnr={klnr} backHref={buildHref(page, { planr, naam })} />
       {klnr && (
         <p className="mb-3 text-sm text-muted-foreground">
           Plaatsingen van klant {klnr}. <Link href={buildHref(1, filters, false)} className="underline">Alle klanten</Link>

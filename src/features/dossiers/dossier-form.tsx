@@ -7,6 +7,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useUnsavedChanges } from "@/lib/unsaved-changes";
 import { ApiError } from "@/lib/api/http";
+import { withOverviewContext } from "@/lib/overview-navigation";
 import { saveDossier, type Dossier, type DossierChild, type DossierFields, type DossierKind, type DossierValue } from "@/lib/api/dossiers";
 import { childFields, childGroups, headGroups, timingIsValid, type Field } from "./fields";
 
@@ -96,7 +97,9 @@ export function DossierForm({ kind, nr, initial, backHref, klantContactEnabled }
       const saved = await saveDossier(kind, nr, body);
       clearDirty();
       const target = kind === "project" ? `/projecten/${saved.kop.projectnr}` : `/plaatsingen/${saved.kop.planr}`;
-      router.replace(nr === undefined ? target : backHref);
+      router.replace(nr === undefined
+        ? (kind === "plaatsing" ? withOverviewContext(target, backHref, "/plaatsingen") : target)
+        : backHref);
       router.refresh();
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Opslaan niet bevestigd. Controleer het overzicht voordat u opnieuw opslaat.");

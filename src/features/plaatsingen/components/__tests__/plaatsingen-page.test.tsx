@@ -2,14 +2,19 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ReactNode } from "react";
 import { StrictMode } from "react";
+import userEvent from "@testing-library/user-event";
 import DetailRoute from "@/app/plaatsingen/[planr]/page";
+import NewRoute from "@/app/plaatsingen/nieuw/page";
+import { getDossierConfig, saveDossier } from "@/lib/api/dossiers";
+import { PlaatsingDossierEditor } from "../plaatsing-dossier-editor";
 import { PlaatsingenPage } from "../plaatsingen-page";
 import type { PlaatsingItem } from "../../types";
 
 const pushMock = vi.fn();
+const replaceMock = vi.fn();
 
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push: pushMock }),
+  useRouter: () => ({ push: pushMock, replace: replaceMock, refresh: vi.fn() }),
 }));
 
 vi.mock("@/components/layout/app-shell", () => ({
@@ -17,6 +22,12 @@ vi.mock("@/components/layout/app-shell", () => ({
 }));
 vi.mock("@/lib/api-client", () => ({
   getPlaatsing: vi.fn(() => mockItems[0]),
+}));
+vi.mock("@/lib/api/dossiers", async (importOriginal) => ({
+  ...await importOriginal<typeof import("@/lib/api/dossiers")>(),
+  getDossier: vi.fn(async () => null),
+  getDossierConfig: vi.fn(async () => null),
+  saveDossier: vi.fn(),
 }));
 
 const mockItems: PlaatsingItem[] = [
@@ -63,6 +74,38 @@ const mockItems: PlaatsingItem[] = [
 ];
 
 describe("PlaatsingenPage", () => {
+  it("returns to the same filtered overview on cancel and from the newly saved detail", async () => {
+    const user = userEvent.setup();
+    vi.mocked(getDossierConfig).mockResolvedValue({ writesEnabled: true, geenTimingDefault: true, klantContactEnabled: false });
+    vi.mocked(saveDossier).mockResolvedValue({ kop: { planr: 24001 } });
+    try {
+      const list = render(<PlaatsingenPage items={mockItems} page={2} hasMore={true} planr="240" naam="Damme" klnr={10423} sourceHref="/orders/219034" />);
+      const link = await screen.findByRole("link", { name: "Nieuwe plaatsing" });
+      const createUrl = new URL(link.getAttribute("href")!, "https://luna.invalid");
+      const overview = "/plaatsingen?page=2&planr=240&naam=Damme&klnr=10423&returnTo=%2Forders%2F219034";
+      expect(createUrl.pathname).toBe("/plaatsingen/nieuw");
+      expect(createUrl.searchParams.get("klnr")).toBe("10423");
+      expect(createUrl.searchParams.get("returnTo")).toBe(overview);
+      list.unmount();
+
+      const route = await NewRoute({ searchParams: Promise.resolve(Object.fromEntries(createUrl.searchParams)) });
+      const editor = render(await PlaatsingDossierEditor(route.props));
+      expect(screen.getByRole("link", { name: "Annuleren" })).toHaveAttribute("href", overview);
+      await user.selectOptions(screen.getByRole("combobox", { name: "Plaatsingswijze" }), "Gratis");
+      await user.click(screen.getByRole("button", { name: "Opslaan" }));
+      const [detailHref] = replaceMock.mock.calls.at(-1)!;
+      const detailUrl = new URL(detailHref, "https://luna.invalid");
+      expect(detailUrl.pathname).toBe("/plaatsingen/24001");
+      editor.unmount();
+
+      render(await DetailRoute({ params: Promise.resolve({ planr: "24001" }),
+        searchParams: Promise.resolve(Object.fromEntries(detailUrl.searchParams)) }));
+      expect(screen.getByRole("link", { name: "Terug naar overzicht" })).toHaveAttribute("href", overview);
+    } finally {
+      vi.mocked(getDossierConfig).mockResolvedValue(null);
+    }
+  });
+
   it("broadens only the customer scope without discarding a placement search", () => {
     render(<PlaatsingenPage items={[]} page={3} hasMore={false} klnr={10423} planr="861" naam="Damme" />);
     expect(screen.getByRole("link", { name: "Alle klanten" })).toHaveAttribute("href", "/plaatsingen?page=1&planr=861&naam=Damme");

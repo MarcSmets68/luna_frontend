@@ -24,7 +24,7 @@ export function PlaatsingDossierTools({ planr, backHref = "/plaatsingen", klnr }
     return () => { active = false; };
   }, [planr]);
   const editHref = planr === undefined
-    ? `/plaatsingen/nieuw${klnr ? `?klnr=${klnr}` : ""}`
+    ? withOverviewContext(`/plaatsingen/nieuw${klnr ? `?klnr=${klnr}` : ""}`, backHref, "/plaatsingen")
     : withOverviewContext(`/plaatsingen/${planr}/bewerken`, backHref, "/plaatsingen");
   return (
     <>
