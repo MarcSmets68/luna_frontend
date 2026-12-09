@@ -47,6 +47,13 @@ describe("/api/backend proxy route", () => {
     expect(sent()[0]).toBe(`${BACKEND}/artikel/a%20b%25`);
   });
 
+  it("forwards inventaris with an encoded scan and session token", async () => {
+    const res = await GET(request("/inventaris/artikel?scan=100%25%2B", { headers: { cookie: "luna.auth.token=abc" } }));
+    expect(res.status).toBe(200);
+    expect(sent()[0]).toBe(`${BACKEND}/inventaris/artikel?scan=100%25%2B`);
+    expect(sent()[1].headers["X-Auth-Token"]).toBe("abc");
+  });
+
   it.each([
     ["POST", POST],
     ["PUT", PUT],

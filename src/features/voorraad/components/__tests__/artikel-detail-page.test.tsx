@@ -69,4 +69,10 @@ describe("ArtikelDetailPage", () => {
       "/voorraad"
     );
   });
+
+  it("opens the inventory count or correction with the exact article preselected", () => {
+    render(<ArtikelDetailPage artikel={{ ...mockArtikel, artnr: "100%+" }} />);
+    expect(screen.getByRole("link", { name: "Inventaris" })).toHaveAttribute("href", "/voorraad/inventaris?artnr=100%25%2B");
+    expect(screen.getByRole("link", { name: "Voorraadcorrectie" })).toHaveAttribute("href", "/voorraad/correctie?artnr=100%25%2B");
+  });
 });
