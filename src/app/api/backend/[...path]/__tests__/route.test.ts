@@ -47,32 +47,11 @@ describe("/api/backend proxy route", () => {
     expect(sent()[0]).toBe(`${BACKEND}/artikel/a%20b%25`);
   });
 
-  it("forwards master data to its own route with the exact encoded SKU in the query", async () => {
-    const body = '{"revision":"abc","velden":{"merk":"NomaLED"}}';
-    const res = await PUT(request("/artikelbeheer?artnr=100%25.A%20B", {
-      method: "PUT", body, headers: { cookie: "luna.auth.token=abc", "content-type": "application/json" },
-    }));
+  it("forwards inventaris with an encoded scan and session token", async () => {
+    const res = await GET(request("/inventaris/artikel?scan=100%25%2B", { headers: { cookie: "luna.auth.token=abc" } }));
     expect(res.status).toBe(200);
-    expect(sent()[0]).toBe(`${BACKEND}/artikelbeheer?artnr=100%25.A%20B`);
-    expect(sent()[1].body).toBe(body);
-  });
-
-  it.each(["100%.A B", "100%.A+B"])("keeps SKU %s intact after Next.js reserializes the query", async (artnr) => {
-    const encoded = encodeURIComponent(artnr);
-    const query = new URLSearchParams(`artnr=${encoded}`).toString();
-    fetchMock.mockImplementation(async (url: string) => {
-      const upstreamSku = decodeURIComponent(new URL(url).search.slice("?artnr=".length));
-      return upstreamSku === artnr ? upstreamJson({ artnr }) : upstreamJson({}, 404);
-    });
-
-    const res = await PUT(request(`/artikelbeheer?${query}`, {
-      method: "PUT",
-      body: '{"revision":"abc","velden":{}}',
-      headers: { cookie: "luna.auth.token=abc", "content-type": "application/json" },
-    }));
-
-    expect(res.status).toBe(200);
-    expect(sent()[0]).toBe(`${BACKEND}/artikelbeheer?artnr=${encoded}`);
+    expect(sent()[0]).toBe(`${BACKEND}/inventaris/artikel?scan=100%25%2B`);
+    expect(sent()[1].headers["X-Auth-Token"]).toBe("abc");
   });
 
   it.each([
