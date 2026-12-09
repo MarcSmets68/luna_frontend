@@ -12,8 +12,8 @@ import { childFields, childGroups, headGroups, timingIsValid, type Field } from 
 
 type DraftRow = { key: number; fields: DossierFields };
 
-function FieldInput({ field: [, label, type = "text"], value, onChange }: {
-  field: Field; value?: DossierValue; onChange: (value: DossierValue) => void;
+function FieldInput({ field: [, label, type = "text"], value, onChange, storedWay }: {
+  field: Field; value?: DossierValue; onChange: (value: DossierValue) => void; storedWay?: string;
 }) {
   const text = typeof value === "number" || typeof value === "string" ? value : "";
   return (
@@ -22,8 +22,9 @@ function FieldInput({ field: [, label, type = "text"], value, onChange }: {
       {type === "checkbox" ? (
         <input type="checkbox" checked={value === true} onChange={(e) => onChange(e.target.checked)} className="size-4 accent-primary" />
       ) : type === "wijze" ? (
-        <select required value={String(text)} onChange={(e) => onChange(e.target.value)} className="h-9 rounded-md border border-input bg-background px-2">
-          <option value="">Kies plaatsingswijze</option>
+        <select required={storedWay !== ""} value={String(text)} onChange={(e) => onChange(e.target.value)} className="h-9 rounded-md border border-input bg-background px-2">
+          {storedWay === "" ? <option value="">Niet ingevuld (opgeslagen)</option> : <option value="">Kies plaatsingswijze</option>}
+          {storedWay && storedWay !== "Gratis" && storedWay !== "Aan uurloon" && <option value={storedWay}>{storedWay} (opgeslagen)</option>}
           <option>Gratis</option>
           <option>Aan uurloon</option>
         </select>
@@ -49,6 +50,15 @@ export function DossierForm({ kind, nr, initial, backHref, klantContactEnabled }
   const sequence = useRef(-1);
   const clearDirty = useUnsavedChanges(Object.keys(kop).length > 0 || Object.keys(rows).length > 0);
   const values = { ...initial.kop, ...kop };
+  const storedWay = nr === undefined ? undefined : String(initial.kop.plaatsing ?? "");
+
+  function editField(key: string, value: DossierValue) {
+    setKop((current) => {
+      const next = { ...current, [key]: value };
+      if (key === "plaatsing" && value === storedWay) delete next[key];
+      return next;
+    });
+  }
 
   function children(name: DossierChild) {
     return rows[name] ?? (initial[name] ?? []).map((fields, index) => ({ key: index, fields }));
@@ -104,7 +114,7 @@ export function DossierForm({ kind, nr, initial, backHref, klantContactEnabled }
             <legend className="px-1 font-semibold">{title}</legend>
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {fields.filter(([key]) => key !== "contact-nr" || klantContactEnabled).map((field) => (
-                <FieldInput key={field[0]} field={field} value={values[field[0]]} onChange={(value) => setKop((current) => ({ ...current, [field[0]]: value }))} />
+                <FieldInput key={field[0]} field={field} value={values[field[0]]} storedWay={storedWay} onChange={(value) => editField(field[0], value)} />
               ))}
             </div>
           </fieldset>

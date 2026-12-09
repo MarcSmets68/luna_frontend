@@ -63,6 +63,26 @@ describe("deel 4 dossiers", () => {
     expect(await screen.findByRole("link", { name: "Bewerken" })).toHaveAttribute("href", "/plaatsingen/7/bewerken?returnTo=%2Fplaatsingen%3Fpage%3D2");
   });
 
+  it.each([["", "Niet ingevuld (opgeslagen)"], ["Regie", "Regie (opgeslagen)"]])(
+    "allows a note-only save with retained placement method %j",
+    async (plaatsing, label) => {
+      const user = userEvent.setup();
+      vi.mocked(saveDossier).mockResolvedValue({ kop: { planr: 7 } });
+      render(<DossierForm kind="plaatsing" nr={7} backHref="/plaatsingen/7" klantContactEnabled={false}
+        initial={{ kop: { klnr: 42, plaatsing }, version: "v1" }} />);
+      const way = screen.getByRole("combobox", { name: "Plaatsingswijze" });
+      expect(way).toHaveValue(plaatsing);
+      await user.selectOptions(way, "Gratis");
+      await user.selectOptions(way, within(way).getByRole("option", { name: label }));
+      await user.click(screen.getByRole("button", { name: "Notitie toevoegen" }));
+      await user.type(screen.getByLabelText("Notitie"), "Planning bevestigd");
+      await user.click(screen.getByRole("button", { name: "Opslaan" }));
+      expect(saveDossier).toHaveBeenCalledExactlyOnceWith("plaatsing", 7, {
+        kop: {}, version: "v1", notities: [{ opm: "Planning bevestigd" }],
+      });
+    },
+  );
+
   it("F05/F08: explicitly clears notes, uses the current token, and retains the draft on conflict", async () => {
     const user = userEvent.setup();
     vi.mocked(saveDossier).mockRejectedValue(new ApiError(409, "Dossier is gewijzigd."));
