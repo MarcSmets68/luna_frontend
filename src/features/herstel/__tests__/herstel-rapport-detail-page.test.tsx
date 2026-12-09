@@ -95,4 +95,18 @@ describe("Herstelrapport detail", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("Uitkomst onbekend");
     expect(screen.getByRole("button", { name: "Bevestigen" })).toBeDisabled();
   });
+
+  it("lets a user clear and replace a populated numeric field", async () => {
+    const user = userEvent.setup();
+    vi.mocked(api.updateHerstelRapport).mockResolvedValue({ ...rapport, aantal: 2.5 });
+    render(<HerstelRapportDetailPage rapnr={35} />);
+    await user.click(await screen.findByRole("button", { name: "Bewerken" }));
+    const aantal = screen.getByRole("spinbutton", { name: "Aantal" });
+    expect(aantal).toHaveValue(1);
+    await user.clear(aantal);
+    expect(aantal).toHaveDisplayValue("");
+    await user.type(aantal, "2.5");
+    await user.click(screen.getByRole("button", { name: "Opslaan" }));
+    expect(api.updateHerstelRapport).toHaveBeenCalledWith(35, { naam: rapport.naam, aantal: 2.5 });
+  });
 });

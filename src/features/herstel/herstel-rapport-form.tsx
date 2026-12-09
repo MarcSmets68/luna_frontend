@@ -40,19 +40,25 @@ export function HerstelRapportForm({ rapport, busy, disabled, stockAllowed, onSa
   onCancel: () => void;
 }) {
   const id = useId();
-  const [changes, setChanges] = useState<Partial<HerstelRapportVelden>>({});
+  const [changes, setChanges] = useState<Partial<Omit<HerstelRapportVelden, "klnr" | "aantal" | "nummer">>>({});
+  const [numericChanges, setNumericChanges] = useState<Partial<Record<"klnr" | "aantal" | "nummer", string>>>({});
   const naam = changes.naam ?? rapport?.naam ?? "";
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (disabled || busy || !naam.trim()) return;
-    onSave({ ...changes, naam: naam.trim() });
+    const body: Partial<HerstelRapportVelden> & { naam: string } = { ...changes, naam: naam.trim() };
+    for (const key of ["klnr", "aantal", "nummer"] as const) {
+      const raw = numericChanges[key];
+      if (raw !== undefined && raw !== "") body[key] = Number(raw);
+    }
+    onSave(body);
   }
   return (
     <form onSubmit={submit} className="space-y-4 rounded-lg border p-4">
       <fieldset disabled={disabled || busy} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         <legend className="mb-3 font-medium">{rapport ? "Herstelrapport bewerken" : "Nieuw herstelrapport"}</legend>
         {velden.map(([key, label, type]) => {
-          const value = changes[key] ?? rapport?.[key];
+          const value = (type === "number" ? numericChanges[key] : changes[key]) ?? rapport?.[key];
           const fieldId = `${id}-${key}`;
           return (
             <div key={key}>
@@ -67,12 +73,16 @@ export function HerstelRapportForm({ rapport, busy, disabled, stockAllowed, onSa
                   step={key === "aantal" ? "any" : type === "number" ? 1 : undefined}
                   onChange={event => {
                     const text = event.target.value;
-                    setChanges(prev => {
-                      const next = { ...prev };
-                      if (type !== "text" && text === "") delete next[key];
-                      else Object.assign(next, { [key]: type === "number" ? Number(text) : text });
-                      return next;
-                    });
+                    if (type === "number") {
+                      setNumericChanges(prev => ({ ...prev, [key]: text }));
+                    } else {
+                      setChanges(prev => {
+                        const next = { ...prev };
+                        if (type === "date" && text === "") delete next[key];
+                        else next[key] = text;
+                        return next;
+                      });
+                    }
                   }} />
               )}
             </div>
