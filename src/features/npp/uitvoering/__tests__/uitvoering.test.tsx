@@ -121,6 +121,22 @@ describe("NPP uitvoering", () => {
       .not.toBeInTheDocument();
   });
 
+  it.each([false, true])("discards a cancelled location draft (refresh: %s)", async (refresh) => {
+    const user = userEvent.setup();
+    const active = { ...detail, status: "actief" } as const;
+    vi.mocked(getTaak).mockResolvedValue(active);
+    vi.mocked(boekTaakActie).mockResolvedValue({ ...active, status: "afgewerkt" });
+    render(<TaakDetailView taak={key} />);
+    await user.click(await screen.findByRole("button", { name: "Afwerken" }));
+    await user.type(screen.getByLabelText("Interne magazijnlocatie (optioneel)"), "R-03");
+    await user.click(screen.getByRole("button", { name: "Annuleren" }));
+    if (refresh) await user.click(screen.getByRole("button", { name: "Vernieuwen" }));
+    await user.click(await screen.findByRole("button", { name: "Afwerken" }));
+    expect(screen.getByLabelText("Interne magazijnlocatie (optioneel)")).toHaveValue("");
+    await user.click(screen.getByRole("button", { name: "Afwerken bevestigen" }));
+    expect(boekTaakActie).toHaveBeenCalledExactlyOnceWith(key, "afwerken", "");
+  });
+
   it("does not retry an uncertain write until the detail is refreshed", async () => {
     const user = userEvent.setup();
     vi.mocked(getTaak).mockResolvedValue(detail);
