@@ -13,12 +13,14 @@ export function KlantKiezer({
   createPath,
   naam,
   items,
+  hasMore,
 }: {
   section: string;
   title: string;
   createPath: string;
   naam: string;
   items: KlantItem[];
+  hasMore: boolean;
 }) {
   return (
     <div>
@@ -74,6 +76,12 @@ export function KlantKiezer({
           ))}
         </ul>
       )}
+
+      {naam !== "" && hasMore ? (
+        <p className="mt-3 text-sm text-muted-foreground">
+          Meer dan {items.length} klanten gevonden. Verfijn je zoekopdracht om de juiste klant te vinden.
+        </p>
+      ) : null}
     </div>
   );
 }

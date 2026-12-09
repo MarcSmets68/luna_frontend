@@ -52,6 +52,13 @@ describe.each([
     render(await route({ searchParams: Promise.resolve({ naam: " cone " }) }));
     expect(getKlanten).toHaveBeenCalledWith({ naam: "cone", pageSize: 25 });
     expect(screen.getByRole("link", { name: /CONE LIGHTING BV/ })).toHaveAttribute("href", `${path}?klnr=14644`);
+    expect(screen.queryByText(/Verfijn je zoekopdracht/)).not.toBeInTheDocument();
+  });
+
+  it("asks to refine the search when more klanten match than are shown", async () => {
+    vi.mocked(getKlanten).mockResolvedValue({ items: [klant], page: 1, pageSize: 25, hasMore: true });
+    render(await route({ searchParams: Promise.resolve({ naam: "cone" }) }));
+    expect(screen.getByText(/Verfijn je zoekopdracht/)).toBeInTheDocument();
   });
 
   it("says so when no klant matches", async () => {
