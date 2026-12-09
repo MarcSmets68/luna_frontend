@@ -15,9 +15,9 @@ export default async function OfferteNieuw({
 
   if (!klnrParam) {
     const naam = naamParam?.trim() ?? "";
-    const items = naam
-      ? (await getKlanten({ naam, pageSize: KLANT_KIEZER_PAGE_SIZE })).items
-      : [];
+    const { items, hasMore } = naam
+      ? await getKlanten({ naam, pageSize: KLANT_KIEZER_PAGE_SIZE })
+      : { items: [], hasMore: false };
     return (
       <AppShell>
         <KlantKiezer
@@ -26,6 +26,7 @@ export default async function OfferteNieuw({
           createPath="/offertes/nieuw"
           naam={naam}
           items={items}
+          hasMore={hasMore}
         />
       </AppShell>
     );
