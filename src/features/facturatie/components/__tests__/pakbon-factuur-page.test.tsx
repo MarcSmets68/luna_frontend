@@ -87,6 +87,24 @@ describe("Factuur uit pakbon", () => {
     expect(m.maak).toHaveBeenCalledWith(expect.objectContaining({ referte: "TWEEDE" }), false);
   });
 
+  it("saves the first non-blank reference in selection order", async () => {
+    m.bronnen.mockResolvedValue({ items: [
+      { ...bron(501, 5), referte: " " },
+      { ...bron(502, 1), referte: "TWEEDE" },
+      { ...bron(503, 1), referte: "DERDE" },
+    ] });
+    m.maak.mockResolvedValue({ facnr: 910, stempel: "O", proforma: false });
+    render(<PakbonFactuurPage config={config} eersteKlant={70001} eerstePakbon={501} />);
+    const referte = await screen.findByLabelText("Factuurreferentie");
+    expect(referte).toHaveValue("");
+    fireEvent.click(screen.getByRole("checkbox", { name: /503.*1000/ }));
+    fireEvent.click(screen.getByRole("checkbox", { name: /502.*1000/ }));
+    expect(referte).toHaveValue("DERDE");
+    fireEvent.click(screen.getByRole("button", { name: "Opslaan" }));
+    await waitFor(() => expect(m.push).toHaveBeenCalledWith("/facturatie/910"));
+    expect(m.maak).toHaveBeenCalledWith(expect.objectContaining({ referte: "DERDE" }), false);
+  });
+
   it("keeps an explicitly cleared reference when changing slips", async () => {
     render(<PakbonFactuurPage config={config} eersteKlant={70001} eerstePakbon={501} />);
     const referte = await screen.findByLabelText("Factuurreferentie");

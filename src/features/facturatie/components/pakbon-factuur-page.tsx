@@ -85,12 +85,15 @@ export function PakbonFactuurPage({ config, eersteKlant, eerstePakbon }: {
   }, [eersteKlant, eerstePakbon]);
 
   const regels: FactuurBronSelectie[] = [];
+  const bronRefertePerRegel = new Map<string, string>();
   let geldigeAantallen = true;
   let artikelGekozen = false;
   for (const pak of bronnen) {
     for (const lijn of pak.regels) {
-      const aantal = aantallen[regelKey(pak.paknr, lijn.lijnnr)];
+      const key = regelKey(pak.paknr, lijn.lijnnr);
+      const aantal = aantallen[key];
       if (aantal === undefined) continue;
+      if (pak.referte?.trim()) bronRefertePerRegel.set(key, pak.referte);
       const getal = Number(aantal);
       if (!Number.isFinite(getal) || getal <= 0 || getal > lijn.maximum) geldigeAantallen = false;
       if (!lijn.structuur) artikelGekozen = true;
@@ -98,11 +101,10 @@ export function PakbonFactuurPage({ config, eersteKlant, eerstePakbon }: {
     }
   }
 
-  const eersteSelectie = Object.keys(aantallen)[0];
-  const bronReferte = bronnen.find((pak) =>
-    pak.regels.some((lijn) => regelKey(pak.paknr, lijn.lijnnr) === eersteSelectie)
-  )?.referte ?? "";
-  const referte = eigenReferte ?? bronReferte;
+  const bronReferte = Object.keys(aantallen)
+    .map((key) => bronRefertePerRegel.get(key))
+    .find((waarde) => waarde !== undefined);
+  const referte = eigenReferte ?? bronReferte ?? "";
 
   function wisselPakbon(pak: PakbonFactuurBron, allesGekozen: boolean) {
     const next = { ...aantallen };
