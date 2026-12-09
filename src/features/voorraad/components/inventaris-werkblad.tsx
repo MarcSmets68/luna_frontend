@@ -83,8 +83,6 @@ function Telling({ defaultArtnr = "", config }: { defaultArtnr?: string; config?
       setUploaded(undefined);
       setStatus(`Telling opgeslagen voor ${result.opgeslagen} artikel(en).`);
     } catch (cause) {
-      setRegels([]);
-      setUploaded(undefined);
       setError(writeError(cause));
     } finally { setBusy(false); }
   }

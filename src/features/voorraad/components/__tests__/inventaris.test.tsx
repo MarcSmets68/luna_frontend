@@ -67,6 +67,23 @@ describe("inventaris", () => {
     expect(api.registreerTelling).toHaveBeenCalledWith("ABC", [{ artnr: artikel.artnr, aantal: 1, version: artikel.version }]);
   });
 
+  it("keeps the count draft after a rejected write and requires a fresh preview", async () => {
+    vi.mocked(api.previewTelling).mockResolvedValue({ items: [{ ...artikel, aantal: 1, huidig: 2, nieuw: 3 }], fouten: [] });
+    vi.mocked(api.registreerTelling).mockRejectedValue(new ApiError(409, "Telling is gewijzigd."));
+    render(<InventarisWerkblad defaultArtnr={artikel.artnr} />);
+    fireEvent.change(screen.getByLabelText("Tellerlabel"), { target: { value: "ABC" } });
+    fireEvent.click(screen.getByRole("button", { name: "Regel toevoegen" }));
+    fireEvent.click(screen.getByRole("button", { name: "Telling controleren" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Telling bevestigen" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Telling is gewijzigd.");
+    expect(screen.getByText(`${artikel.artnr} · 1`)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Telling bevestigen" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Telling controleren" }));
+    expect(await screen.findByRole("button", { name: "Telling bevestigen" })).toBeEnabled();
+    expect(api.previewTelling).toHaveBeenLastCalledWith("ABC", [{ artnr: artikel.artnr, aantal: 1 }]);
+    expect(api.registreerTelling).toHaveBeenCalledTimes(1);
+  });
+
   it("hertelt alleen het geselecteerde artikel met de gelezen versie", async () => {
     vi.mocked(api.hertel).mockResolvedValue({ geteld: 3 });
     render(<InventarisWerkblad />);
