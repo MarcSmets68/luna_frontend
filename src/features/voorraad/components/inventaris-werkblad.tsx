@@ -239,7 +239,7 @@ function InventarisLijsten({ config, defaultArtnr = "", view }: { config?: Inven
     </Table>}
     {result?.view === "vergelijking" && result.items.length > 0 &&
       <Button variant="outline" className="print:hidden" onClick={() => window.print()}>Vergelijking afdrukken</Button>}
-    {pending && <form onSubmit={confirm} className={`${panel} print:hidden`} aria-label="Bevestiging">
+    {pending && <form key={pending.row.artnr} onSubmit={confirm} className={`${panel} print:hidden`} aria-label="Bevestiging">
       <p><strong>{pending.row.artnr}</strong> · vrij {stockNumber(pending.row.vrij)} · gereserveerd {stockNumber(pending.row.gereserveerd)} · telling {stockNumber(pending.row.geteld)}</p>
       {pending.action === "hertellen"
         ? <label>Nieuw geteld aantal <Input name="aantal" defaultValue={pending.row.geteld ?? ""} inputMode="decimal" required /></label>

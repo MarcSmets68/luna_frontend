@@ -83,6 +83,23 @@ describe("inventaris", () => {
     expect(api.verwerkTelling).not.toHaveBeenCalled();
   });
 
+  it("resets the recount quantity when selecting another article", async () => {
+    const other = { ...row, artnr: "OTHER", version: "andere-versie", geteld: 5 };
+    vi.mocked(api.getVergelijking).mockResolvedValue({ items: [row, other], nextAfter: "" });
+    vi.mocked(api.hertel).mockResolvedValue({ geteld: 5 });
+    render(<InventarisWerkblad />);
+    fireEvent.click(screen.getByRole("button", { name: "Vergelijken / hertellen" }));
+    fireEvent.click(screen.getByRole("button", { name: "Laden" }));
+    const [first, second] = await screen.findAllByRole("button", { name: "Hertellen" });
+    fireEvent.click(first);
+    fireEvent.change(screen.getByLabelText("Nieuw geteld aantal"), { target: { value: "3" } });
+    fireEvent.click(second);
+    expect(screen.getByLabelText("Nieuw geteld aantal")).toHaveValue("5");
+    fireEvent.click(screen.getByRole("button", { name: "Hertelling bevestigen" }));
+    expect(await screen.findByText(/Hertelling opgeslagen/)).toBeInTheDocument();
+    expect(api.hertel).toHaveBeenCalledExactlyOnceWith({ artnr: other.artnr, version: other.version, aantal: 5 });
+  });
+
   it("requires confirmation to post a counted zero and clears a stale selection without retry", async () => {
     vi.mocked(api.verwerkTelling).mockRejectedValue(new ApiError(409, "Telling is gewijzigd."));
     render(<InventarisWerkblad />);
