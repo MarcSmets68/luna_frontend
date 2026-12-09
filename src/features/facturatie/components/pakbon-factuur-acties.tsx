@@ -10,7 +10,7 @@ import { formatBedrag } from "@/lib/format";
 import type { FactuurItem } from "@/lib/api/facturatie";
 import {
   getFactuurAfdrukRegels, getPakbonFactuurStand, voerPakbonFactuurActieUit,
-  type FactuurAfdrukRegel, type PakbonFactuurActie, type PakbonFactuurStand,
+  type Aflevernota, type FactuurAfdrukRegel, type PakbonFactuurActie, type PakbonFactuurStand,
 } from "@/lib/api/pakbon-factuur";
 
 const bevestigingen = {
@@ -33,7 +33,7 @@ export function PakbonFactuurActies({ factuur }: { factuur: FactuurItem }) {
   const [nomaled, setNomaled] = useState(false);
   const [metReferte, setMetReferte] = useState(true);
   const [bezig, setBezig] = useState(false);
-  const [leveringnr, setLeveringnr] = useState<number>();
+  const [aflevernota, setAflevernota] = useState<Aflevernota>();
 
   useEffect(() => {
     let actief = true;
@@ -61,7 +61,7 @@ export function PakbonFactuurActies({ factuur }: { factuur: FactuurItem }) {
         router.push("/facturatie/alle");
         return;
       }
-      if (resultaat.leveringnr) setLeveringnr(resultaat.leveringnr);
+      if (resultaat.aflevernota) setAflevernota(resultaat.aflevernota);
       setMelding(resultaat.leveringnr ? `Aflevernota ${resultaat.leveringnr} is verwerkt.` : "De actie is uitgevoerd.");
       setBedrag("");
       router.refresh();
@@ -73,7 +73,7 @@ export function PakbonFactuurActies({ factuur }: { factuur: FactuurItem }) {
     }
   }
 
-  async function afdruk(afdrukken: boolean, nota?: number) {
+  async function afdruk(afdrukken: boolean, nota?: Aflevernota) {
     if (!regels?.length) return;
     const venster = afdrukken ? window.open("", "_blank") : null;
     setFout("");
@@ -118,7 +118,7 @@ export function PakbonFactuurActies({ factuur }: { factuur: FactuurItem }) {
       <label className="flex items-center gap-1 text-sm"><input type="checkbox" checked={metReferte} onChange={(event) => setMetReferte(event.target.checked)} /> Met referentie</label>
       <Button variant="outline" disabled={!regels?.length} onClick={() => void afdruk(true)}>Afdrukken</Button>
       <Button variant="outline" disabled={!regels?.length} onClick={() => void afdruk(false)}>Download PDF</Button>
-      {leveringnr && <Button variant="outline" onClick={() => void afdruk(false, leveringnr)}>Download aflevernota</Button>}
+      {aflevernota && <Button variant="outline" onClick={() => void afdruk(false, aflevernota)}>Download aflevernota</Button>}
     </div>}
     {verwerkt && stand?.saldo != null && <p className="text-sm">Open saldo: <strong>{formatBedrag(stand.saldo)} {factuur.munt}</strong></p>}
     {verwerkt && !factuur.swBetaald && stand?.saldo != null && stand.saldo > 0 && <form

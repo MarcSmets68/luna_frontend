@@ -33,7 +33,22 @@ export type PakbonFactuurBron = {
 };
 export type ProformaBron = { facnr: number; datum: string | null; referte: string; totaal: number; munt: string };
 export type FactuurBronSelectie = { paknr: number; lijnnr: number; restant: number; aantal: number };
-export type PakbonFactuurResultaat = { facnr: number; stempel: string; proforma: boolean; leveringnr?: number };
+export type Aflevernota = {
+  nummer: number;
+  datum: string;
+  naam: string;
+  naam1: string;
+  adres: string;
+  postnr: string;
+  stad: string;
+};
+export type PakbonFactuurResultaat = {
+  facnr: number;
+  stempel: string;
+  proforma: boolean;
+  leveringnr?: number;
+  aflevernota?: Aflevernota;
+};
 export type PakbonFactuurStand = {
   pakbonFactuur: boolean;
   writesEnabled: boolean;

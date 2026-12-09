@@ -3,19 +3,22 @@ import autoTable from "jspdf-autotable";
 import { formatBedrag, formatDatum } from "@/lib/format";
 import { drawNomaledHeader } from "@/lib/export/pdf-header";
 import type { FactuurItem } from "@/lib/api/facturatie";
-import type { FactuurAfdrukRegel } from "@/lib/api/pakbon-factuur";
+import type { Aflevernota, FactuurAfdrukRegel } from "@/lib/api/pakbon-factuur";
 
-export function maakFactuurPdf(factuur: FactuurItem, regels: FactuurAfdrukRegel[], nomaled: boolean, metReferte: boolean, leveringnr?: number) {
+export function maakFactuurPdf(factuur: FactuurItem, regels: FactuurAfdrukRegel[], nomaled: boolean, metReferte: boolean, aflevernota?: Aflevernota) {
   const doc = new jsPDF();
-  const nummer = String(leveringnr ?? factuur.facnr).padStart(7, "0");
-  const titel = leveringnr ? `Aflevernota ${nummer}` : `Factuur ${nummer}`;
+  const nummer = String(aflevernota?.nummer ?? factuur.facnr).padStart(7, "0");
+  const documentType = aflevernota ? "Aflevernota" : "Factuur";
+  const titel = `${documentType} ${nummer}`;
+  const ontvanger = aflevernota ?? factuur;
   const adres = [
-    factuur.naam, factuur.adres, `${factuur.postnr} ${factuur.stad}`,
-    `Datum: ${formatDatum(factuur.datum)}  ·  Klant: ${factuur.klnr}`,
+    ontvanger.naam, ...(aflevernota?.naam1 ? [aflevernota.naam1] : []),
+    ontvanger.adres, `${ontvanger.postnr} ${ontvanger.stad}`,
+    `Datum: ${formatDatum(ontvanger.datum)}  ·  Klant: ${factuur.klnr}`,
     ...(metReferte && factuur.uRef ? [`Uw referentie: ${factuur.uRef}`] : []),
   ];
   doc.setFontSize(10);
-  const start = nomaled ? drawNomaledHeader(doc, titel, adres, "") : 54;
+  const start = nomaled ? drawNomaledHeader(doc, titel, adres, "") : Math.max(54, 32 + adres.length * 4);
   if (!nomaled) {
     doc.setFontSize(16);
     doc.text(titel, 14, 18);
@@ -42,5 +45,5 @@ export function maakFactuurPdf(factuur: FactuurItem, regels: FactuurAfdrukRegel[
     ],
     showFoot: "lastPage",
   });
-  return { doc, bestandsnaam: `${leveringnr ? "Aflevernota" : "Factuur"}-${nummer}.pdf` };
+  return { doc, bestandsnaam: `${documentType}-${nummer}.pdf` };
 }
