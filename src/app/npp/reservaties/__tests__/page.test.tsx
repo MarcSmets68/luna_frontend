@@ -1,5 +1,5 @@
 import { render, screen } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getNppReservatieQueue } from "@/lib/api-client";
 import NppReservaties from "../page";
 
@@ -17,6 +17,7 @@ describe("Npp Reservaties page", () => {
     vi.clearAllMocks();
     mockGet.mockResolvedValue({ mode: "direct", dringendDagen: 3, items: [] });
   });
+  afterEach(() => vi.unstubAllEnvs());
 
   it("defaults to direct mode", async () => {
     search = "";
@@ -37,5 +38,15 @@ describe("Npp Reservaties page", () => {
     render(<NppReservaties />);
     await screen.findByText("Geen reservaties");
     expect(mockGet).toHaveBeenCalledWith("productie");
+  });
+
+  it("selects the shared Sikta/FUR queue on return even when reservation writes are off", async () => {
+    vi.stubEnv("NEXT_PUBLIC_NPP_RESERVATIE_WRITES_ENABLED", "false");
+    search = "mode=sikta";
+    mockGet.mockResolvedValue({ mode: "sikta", dringendDagen: 3, items: [] });
+    render(<NppReservaties />);
+    await screen.findByText("Geen reservaties");
+    expect(mockGet).toHaveBeenCalledWith("sikta");
+    expect(screen.getByRole("tab", { name: "Sikta / FUR" })).toHaveAttribute("aria-selected", "true");
   });
 });

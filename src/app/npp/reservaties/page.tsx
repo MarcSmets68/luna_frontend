@@ -5,7 +5,6 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Topbar } from "@/components/layout/topbar";
 import { ReservatiesOverview } from "@/features/npp/reservaties/components/reservaties-overview";
 import type { NppReservatieMode } from "@/features/npp/reservaties/types";
-import { reservatieWritesEnabled } from "@/features/npp/reservaties/lib/writes";
 
 // Same shell pattern as src/app/npp/boxoverzicht/page.tsx. The active
 // tab lives in the URL (?mode=direct|productie, default direct).
@@ -15,9 +14,7 @@ function ReservatiesContent() {
   const searchParams = useSearchParams();
   const requestedMode = searchParams.get("mode");
   const mode: NppReservatieMode =
-    requestedMode === "sikta" && reservatieWritesEnabled()
-      ? "sikta"
-      : requestedMode === "productie" ? "productie" : "direct";
+    requestedMode === "sikta" || requestedMode === "productie" ? requestedMode : "direct";
 
   return (
     <ReservatiesOverview

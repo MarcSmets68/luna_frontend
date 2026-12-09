@@ -73,4 +73,13 @@ describe("Npp Reservatie detail page", () => {
       "/npp/reservaties?mode=sikta",
     );
   });
+
+  it("keeps the shared Sikta/FUR queue when reservation writes are off", async () => {
+    vi.stubEnv("NEXT_PUBLIC_NPP_RESERVATIE_WRITES_ENABLED", "false");
+    search = "groepnr=2&mode=sikta";
+    render(<NppReservatieDetailPage />);
+    expect(await screen.findByRole("heading")).toHaveTextContent("Sikta / FUR");
+    expect(mockGet).toHaveBeenCalledWith(100, 2);
+    expect(screen.getByRole("link", { name: /Terug/ })).toHaveAttribute("href", "/npp/reservaties?mode=sikta");
+  });
 });

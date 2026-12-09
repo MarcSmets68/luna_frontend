@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { ArrowLeft, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -39,6 +39,8 @@ export function TaakDetailView({ taak }: { taak: TaakKey }) {
   const [blocked, setBlocked] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const [location, setLocation] = useState("");
+  const [invalidLocation, setInvalidLocation] = useState(false);
+  const locationErrorId = useId();
   const pending = useRef(false);
 
   useEffect(() => {
@@ -56,26 +58,36 @@ export function TaakDetailView({ taak }: { taak: TaakKey }) {
   const needsLocation = mode === "verpakking" || mode === "sikta" || mode === "fur";
   const canWrite = detail?.writesEnabled && (detail.beschikbaar || detail.alleenStoppen) && !blocked;
 
+  function closeFinish() {
+    setConfirm(false);
+    setLocation("");
+    setInvalidLocation(false);
+  }
+
   function reload() {
     setError("");
     setDetail(undefined);
-    setConfirm(false);
+    closeFinish();
     setBlocked(false);
     setLoad((value) => value + 1);
   }
 
   async function apply(actie: TaakActie) {
     if (!canWrite || pending.current) return;
+    const locatie = actie === "afwerken" && needsLocation ? location.trim() : undefined;
+    if (locatie !== undefined && (locatie.includes("/") || [...locatie].length > 10)) {
+      setInvalidLocation(true);
+      return;
+    }
     pending.current = true;
     setBusy(true);
     setError("");
     try {
-      setDetail(await boekTaakActie(taak, actie, actie === "afwerken" && needsLocation ? location.trim() : undefined));
-      setConfirm(false);
-      setLocation("");
+      setDetail(await boekTaakActie(taak, actie, locatie));
+      closeFinish();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Actie boeken is mislukt.");
-      setConfirm(false);
+      closeFinish();
       setBlocked(true);
     } finally {
       pending.current = false;
@@ -124,12 +136,26 @@ export function TaakDetailView({ taak }: { taak: TaakKey }) {
                 {needsLocation && (
                   <label className="flex max-w-sm flex-col gap-1 text-sm">
                     Interne magazijnlocatie (optioneel)
-                    <Input className="min-h-11" maxLength={10} value={location} onChange={(event) => setLocation(event.target.value)} />
+                    <Input
+                      className="min-h-11"
+                      value={location}
+                      aria-invalid={invalidLocation || undefined}
+                      aria-describedby={invalidLocation ? locationErrorId : undefined}
+                      onChange={(event) => {
+                        setLocation(event.target.value);
+                        setInvalidLocation(false);
+                      }}
+                    />
                   </label>
+                )}
+                {invalidLocation && (
+                  <p id={locationErrorId} role="alert" className="text-sm text-destructive">
+                    Geef één interne magazijnlocatie zonder / van maximaal 10 tekens op.
+                  </p>
                 )}
                 <div className="flex flex-wrap gap-2">
                   <Button className="min-h-11" type="submit" disabled={busy}>Afwerken bevestigen</Button>
-                  <Button className="min-h-11" type="button" variant="outline" disabled={busy} onClick={() => setConfirm(false)}>Annuleren</Button>
+                  <Button className="min-h-11" type="button" variant="outline" disabled={busy} onClick={closeFinish}>Annuleren</Button>
                 </div>
               </form>
             )}
