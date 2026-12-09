@@ -27,6 +27,8 @@ const RESOURCES = new Set([
   "npp",
   "offerte",
   "pakbon",
+  "plaatsing",
+  "project",
   "rapportage",
 ]);
 // Same rule as the /dev-users page in src/proxy.ts.
