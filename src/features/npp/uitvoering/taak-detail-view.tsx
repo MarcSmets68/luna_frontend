@@ -56,10 +56,15 @@ export function TaakDetailView({ taak }: { taak: TaakKey }) {
   const needsLocation = mode === "verpakking" || mode === "sikta" || mode === "fur";
   const canWrite = detail?.writesEnabled && (detail.beschikbaar || detail.alleenStoppen) && !blocked;
 
+  function closeFinish() {
+    setConfirm(false);
+    setLocation("");
+  }
+
   function reload() {
     setError("");
     setDetail(undefined);
-    setConfirm(false);
+    closeFinish();
     setBlocked(false);
     setLoad((value) => value + 1);
   }
@@ -71,11 +76,10 @@ export function TaakDetailView({ taak }: { taak: TaakKey }) {
     setError("");
     try {
       setDetail(await boekTaakActie(taak, actie, actie === "afwerken" && needsLocation ? location.trim() : undefined));
-      setConfirm(false);
-      setLocation("");
+      closeFinish();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Actie boeken is mislukt.");
-      setConfirm(false);
+      closeFinish();
       setBlocked(true);
     } finally {
       pending.current = false;
@@ -129,7 +133,7 @@ export function TaakDetailView({ taak }: { taak: TaakKey }) {
                 )}
                 <div className="flex flex-wrap gap-2">
                   <Button className="min-h-11" type="submit" disabled={busy}>Afwerken bevestigen</Button>
-                  <Button className="min-h-11" type="button" variant="outline" disabled={busy} onClick={() => setConfirm(false)}>Annuleren</Button>
+                  <Button className="min-h-11" type="button" variant="outline" disabled={busy} onClick={closeFinish}>Annuleren</Button>
                 </div>
               </form>
             )}
