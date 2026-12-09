@@ -100,6 +100,20 @@ describe("leveranciersprijslijst", () => {
     expect(api.previewPrijslijst).toHaveBeenCalledWith({ ...input, csv: "1;Café €;8,5;\r\n" });
   });
 
+  it("preserves the edited CSV and its preview when a replacement file is too large", async () => {
+    render(<Leveranciersprijslijst />);
+    await enterCsv();
+    checkFile();
+    expect(await screen.findByText("ABC.1")).toBeInTheDocument();
+
+    const file = new File([new Uint8Array(2_000_001)], "te-groot.csv", { type: "text/csv" });
+    fireEvent.change(screen.getByLabelText("CSV-bestand"), { target: { files: [file] } });
+
+    expect(screen.getByRole("alert")).toHaveTextContent("Het CSV-bestand is groter dan 2 MB.");
+    expect(screen.getByLabelText("CSV-inhoud")).toHaveValue(csv);
+    expect(screen.getByText("ABC.1")).toBeInTheDocument();
+  });
+
   it("only commits the exact selected request after explicit confirmation", async () => {
     const other = { ...row, regel: 2, artnr: "ABC.2" };
     vi.mocked(api.previewPrijslijst)

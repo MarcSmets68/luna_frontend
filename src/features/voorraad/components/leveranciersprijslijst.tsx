@@ -112,11 +112,14 @@ export function Leveranciersprijslijst() {
   }
 
   async function readFile(file: File) {
+    if (file.size > csvSizeLimit) {
+      setError("Het CSV-bestand is groter dan 2 MB.");
+      return;
+    }
     resetPreview();
     setCsv("");
     setBusy(true);
     try {
-      if (file.size > csvSizeLimit) throw new Error("Het CSV-bestand is groter dan 2 MB.");
       const bytes = await file.arrayBuffer();
       try { setCsv(new TextDecoder("utf-8", { fatal: true }).decode(bytes)); }
       catch { setCsv(new TextDecoder("windows-1252").decode(bytes)); }
