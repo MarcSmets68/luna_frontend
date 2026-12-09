@@ -20,6 +20,7 @@ function VoorraadNavigatie({ aanvulling = false }: { aanvulling?: boolean }) {
       </Link>
       <Link href="/voorraad/inventaris" className={buttonVariants({ variant: "outline" })}>Inventaris</Link>
       <Link href="/voorraad/correctie" className={buttonVariants({ variant: "outline" })}>Voorraadcorrectie</Link>
+      <Link href="/voorraad/leveranciersprijslijst" className={buttonVariants({ variant: "outline" })}>Leveranciersprijslijst</Link>
     </nav>
   );
 }

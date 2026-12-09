@@ -17,6 +17,7 @@ describe("voorraad route search", () => {
     render(await Voorraad({ searchParams: Promise.resolve({ page: "3", artnr: "100%", omschrijving: "LED & wit", lageVoorraad: "true", toonGeblokkeerd: "true" }) }));
     expect(getArtikelen).toHaveBeenCalledWith(3, 25, { lageVoorraad: true, geblokkeerd: undefined, artnr: "100%", omschrijving: "LED & wit" });
     expect(vi.mocked(VoorraadPage).mock.calls[0][0]).toMatchObject({ page: 3, artnr: "100%", omschrijving: "LED & wit", lageVoorraad: true, toonGeblokkeerd: true });
+    expect(screen.getByRole("link", { name: "Leveranciersprijslijst" })).toHaveAttribute("href", "/voorraad/leveranciersprijslijst");
   });
 });
 

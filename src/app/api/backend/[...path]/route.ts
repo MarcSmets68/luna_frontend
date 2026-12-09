@@ -25,6 +25,7 @@ const RESOURCES = new Set([
   "klant",
   "lakproduktie",
   "leverancier",
+  "leveranciersprijslijst",
   "npp",
   "offerte",
   "pakbon",
