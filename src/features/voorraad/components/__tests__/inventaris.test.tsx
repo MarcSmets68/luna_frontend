@@ -84,7 +84,7 @@ describe("inventaris", () => {
     expect(api.registreerTelling).toHaveBeenCalledTimes(1);
   });
 
-  it("blocks replay after an unknown write outcome until the draft is cleared", async () => {
+  it("blocks replay after an unknown write outcome until explicitly unlocked or cleared", async () => {
     vi.mocked(api.previewTelling).mockResolvedValue({ items: [{ ...artikel, aantal: 1, huidig: 2, nieuw: 3 }], fouten: [] });
     vi.mocked(api.registreerTelling).mockRejectedValue(new TypeError("Connection lost"));
     render(<InventarisWerkblad defaultArtnr={artikel.artnr} />);
@@ -92,15 +92,30 @@ describe("inventaris", () => {
     fireEvent.click(screen.getByRole("button", { name: "Regel toevoegen" }));
     fireEvent.click(screen.getByRole("button", { name: "Telling controleren" }));
     fireEvent.click(await screen.findByRole("button", { name: "Telling bevestigen" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("Uitkomst onbekend. Controleer de vergelijking");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Uitkomst onbekend. Controleer in de vergelijking");
     expect(screen.getByText(`${artikel.artnr} · 1`)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Telling controleren" })).toBeDisabled();
     expect(screen.queryByRole("button", { name: "Telling bevestigen" })).not.toBeInTheDocument();
     expect(api.previewTelling).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole("button", { name: "Vergelijken / hertellen" }));
+    fireEvent.click(screen.getByRole("button", { name: "Laden" }));
+    expect(await screen.findByRole("button", { name: "Hertellen" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Tellen", exact: true }));
+    expect(screen.getByRole("button", { name: "Telling controleren" })).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: "Gecontroleerd: niet geboekt, opnieuw voorvertonen" }));
+    expect(screen.getByText(`${artikel.artnr} · 1`)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Telling bevestigen" })).not.toBeInTheDocument();
+    expect(api.previewTelling).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole("button", { name: "Telling controleren" }));
+    expect(await screen.findByRole("button", { name: "Telling bevestigen" })).toBeEnabled();
+    expect(api.previewTelling).toHaveBeenCalledTimes(2);
+    expect(api.previewTelling).toHaveBeenLastCalledWith("ABC", [{ artnr: artikel.artnr, aantal: 1 }]);
+    fireEvent.click(screen.getByRole("button", { name: "Telling bevestigen" }));
+    expect(await screen.findByRole("button", { name: "Gecontroleerd: niet geboekt, opnieuw voorvertonen" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Invoer wissen" }));
     expect(screen.queryByText(`${artikel.artnr} · 1`)).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Regel toevoegen" })).toBeEnabled();
-    expect(api.registreerTelling).toHaveBeenCalledTimes(1);
+    expect(api.registreerTelling).toHaveBeenCalledTimes(2);
   });
 
   it("hertelt alleen het geselecteerde artikel met de gelezen versie", async () => {
