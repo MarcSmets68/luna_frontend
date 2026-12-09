@@ -251,6 +251,15 @@ describe("BonDetailPage", () => {
     expect(screen.getAllByText("5").length).toBeGreaterThan(0);
   });
 
+  it("opens the repair tab directly from the worklist", async () => {
+    stubFetch();
+    searchParamsMock.mockReturnValue(new URLSearchParams("tab=herstel"));
+    render(<BonDetailPage bon={{ ...mockBon, type: "HERSTELLING" }} lijnen={[]} backHref="/herstel" />);
+    expect(await screen.findByRole("tab", { name: "Herstel" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("link", { name: /Terug naar overzicht/ })).toHaveAttribute("href", "/herstel");
+    await flush();
+  });
+
   it("renders the Gereserveerd and Eff. gereserveerd headers between Te leveren and Vprijs", async () => {
     stubFetch();
     render(<BonDetailPage bon={mockBon} lijnen={mockLijnen} />);

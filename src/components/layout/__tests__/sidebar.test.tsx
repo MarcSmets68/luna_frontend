@@ -2,8 +2,9 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { Sidebar } from "../sidebar";
 
+const pathname = vi.hoisted(() => vi.fn(() => "/"));
 vi.mock("next/navigation", () => ({
-  usePathname: () => "/",
+  usePathname: pathname,
 }));
 
 describe("Sidebar", () => {
@@ -48,6 +49,14 @@ describe("Sidebar", () => {
     render(<Sidebar />);
     expect(screen.getByRole("link", { name: /users \(dev\)/i })).toHaveAttribute("href", "/dev-users");
     vi.unstubAllEnvs();
+  });
+
+  it("opens Orders & Productie and marks Herstel active on a report detail", () => {
+    pathname.mockReturnValueOnce("/herstel/rapporten/35");
+    render(<Sidebar />);
+    expect(screen.getByRole("button", { name: /orders & productie/i })).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByRole("link", { name: "Herstel" })).toHaveAttribute("href", "/herstel");
+    expect(screen.getByRole("link", { name: "Herstel" })).toHaveAttribute("aria-current", "page");
   });
 
   it("hides the 'Users (dev)' nav item when NODE_ENV=production", () => {

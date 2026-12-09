@@ -13,7 +13,7 @@ import { navItems, type NavItem } from "./nav-items";
 
 function isItemActive(item: NavItem, pathname: string): boolean {
   return pathname === item.href || (item.href !== "/" && pathname.startsWith(`${item.href}/`)) ||
-    (item.children?.some((child) => pathname === child.href) ?? false);
+    (item.children?.some((child) => isItemActive(child, pathname)) ?? false);
 }
 
 const icons: Record<string, LucideIcon> = {
@@ -89,7 +89,7 @@ export function Sidebar({ className, onNavigate }: { className?: string; onNavig
                 {isOpen && (
                   <div className="my-1 ml-5 border-l border-sidebar-border pl-3">
                     {item.children!.map((child) => {
-                      const isChildActive = pathname === child.href;
+                      const isChildActive = isItemActive(child, pathname);
                       return (
                         <Link
                           key={child.key}

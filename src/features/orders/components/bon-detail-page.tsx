@@ -639,7 +639,7 @@ export function BonDetailPage({
         </CardContent>
       </Card>
 
-      <Tabs defaultValue="lijnen">
+      <Tabs defaultValue={isHerstelling && searchParams.get("tab") === "herstel" ? "herstel" : "lijnen"}>
         <TabsList>
           <TabsTrigger value="lijnen">Lijnen</TabsTrigger>
           <TabsTrigger value="led">LED-configuratie</TabsTrigger>
@@ -787,7 +787,7 @@ export function BonDetailPage({
 
         {isHerstelling && (
           <TabsContent value="herstel">
-            <HerstelDetailPanel bonnr={bon.bonnr} />
+            <HerstelDetailPanel key={bon.bonnr} bonnr={bon.bonnr} />
           </TabsContent>
         )}
       </Tabs>

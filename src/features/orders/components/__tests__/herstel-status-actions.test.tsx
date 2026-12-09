@@ -27,13 +27,13 @@ function makeHerstel(stempel: BonHerstelItem["stempel"]): BonHerstelItem {
     facDatum: null,
     ordnr: 0,
     levDatum: null,
-    bestek: "",
+    bestek: false,
     bestekKosten: 0,
     stempel,
     herstelling: "",
     datum: null,
     refLev: "",
-    rapnr: "",
+    rapnr: 0,
     levnr: 0,
     locatie: "",
     herstelDatum: null,
@@ -41,7 +41,7 @@ function makeHerstel(stempel: BonHerstelItem["stempel"]): BonHerstelItem {
     technieker: "",
     maxKosten: 0,
     garantie: false,
-    prior: 0,
+    prior: false,
     opmTechn: "",
   };
 }
@@ -53,9 +53,17 @@ beforeEach(() => {
 });
 
 describe("HerstelStatusActions", () => {
+  it("prevents transitions when writes are off even for an eligible status", async () => {
+    const user = userEvent.setup();
+    render(<HerstelStatusActions bonnr={100} herstel={makeHerstel("ONTVANGST")} onUpdated={vi.fn()} canWrite={false} />);
+    const diagnose = screen.getByRole("button", { name: "Naar diagnose" });
+    expect(diagnose).toBeDisabled();
+    await user.click(diagnose);
+    expect(naarDiagnoseMock).not.toHaveBeenCalled();
+  });
   it("only enables 'Naar diagnose' when stempel is ONTVANGST", () => {
     render(
-      <HerstelStatusActions bonnr={100} herstel={makeHerstel("ONTVANGST")} onUpdated={() => {}} />
+      <HerstelStatusActions bonnr={100} herstel={makeHerstel("ONTVANGST")} onUpdated={() => {}} canWrite />
     );
 
     expect(screen.getByRole("button", { name: "Naar diagnose" })).toBeEnabled();
@@ -70,7 +78,7 @@ describe("HerstelStatusActions", () => {
     bestellenMock.mockResolvedValue(updated);
 
     render(
-      <HerstelStatusActions bonnr={100} herstel={makeHerstel("DIAGNOSE")} onUpdated={onUpdated} />
+      <HerstelStatusActions bonnr={100} herstel={makeHerstel("DIAGNOSE")} onUpdated={onUpdated} canWrite />
     );
 
     expect(screen.getByRole("button", { name: "Naar diagnose" })).toBeDisabled();
@@ -85,7 +93,7 @@ describe("HerstelStatusActions", () => {
 
   it("shows a read-only indicator (no button) for OND.BESTELD, since that transition is automatic", () => {
     render(
-      <HerstelStatusActions bonnr={100} herstel={makeHerstel("OND.BESTELD")} onUpdated={() => {}} />
+      <HerstelStatusActions bonnr={100} herstel={makeHerstel("OND.BESTELD")} onUpdated={() => {}} canWrite />
     );
 
     expect(
@@ -100,7 +108,7 @@ describe("HerstelStatusActions", () => {
     hersteldMock.mockResolvedValue(makeHerstel("HERSTELD"));
 
     render(
-      <HerstelStatusActions bonnr={100} herstel={makeHerstel("IN HERSTELLING")} onUpdated={() => {}} />
+      <HerstelStatusActions bonnr={100} herstel={makeHerstel("IN HERSTELLING")} onUpdated={() => {}} canWrite />
     );
 
     const button = screen.getByRole("button", { name: "Hersteld" });
@@ -114,7 +122,7 @@ describe("HerstelStatusActions", () => {
     naarDiagnoseMock.mockRejectedValue(new Error("Bon is geen HERSTELLING."));
 
     render(
-      <HerstelStatusActions bonnr={100} herstel={makeHerstel("ONTVANGST")} onUpdated={() => {}} />
+      <HerstelStatusActions bonnr={100} herstel={makeHerstel("ONTVANGST")} onUpdated={() => {}} canWrite />
     );
 
     await user.click(screen.getByRole("button", { name: "Naar diagnose" }));
