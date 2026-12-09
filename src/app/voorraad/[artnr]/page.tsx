@@ -3,6 +3,7 @@ import { overviewReturnHref } from "@/lib/overview-navigation";
 import { ArtikelDetailPage } from "@/features/voorraad/components/artikel-detail-page";
 import { ArtikelNotFound } from "@/features/voorraad/components/artikel-not-found";
 import { getArtikel } from "@/lib/api-client";
+import { isArtikelBeheerEnabled } from "@/lib/api/artikelbeheer";
 import { normalizeRouteParam } from "@/lib/utils";
 
 export default async function ArtikelDetail({
@@ -16,7 +17,7 @@ export default async function ArtikelDetail({
   const { artnr: artnrParam } = await params;
   const artnr = normalizeRouteParam(artnrParam);
 
-  const artikel = await getArtikel(artnr);
+  const [artikel, writesEnabled] = await Promise.all([getArtikel(artnr), isArtikelBeheerEnabled()]);
 
   if (!artikel) {
     return (
@@ -28,7 +29,7 @@ export default async function ArtikelDetail({
 
   return (
     <AppShell>
-      <ArtikelDetailPage artikel={artikel} backHref={overviewReturnHref(query?.returnTo, "/voorraad")} />
+      <ArtikelDetailPage artikel={artikel} backHref={overviewReturnHref(query?.returnTo, "/voorraad")} writesEnabled={writesEnabled} />
     </AppShell>
   );
 }

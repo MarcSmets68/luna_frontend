@@ -16,6 +16,7 @@ const PREFIX = "/api/backend";
 const RESOURCES = new Set([
   "ai-search",
   "artikel",
+  "artikelbeheer",
   "bestelorder",
   "bon",
   "dashboard",
@@ -87,7 +88,10 @@ async function forward(request: NextRequest): Promise<Response> {
   }
   headers["X-Auth-Token"] = token;
 
-  const upstream = await fetch(`${apiBaseUrl()}${path}${request.nextUrl.search}`, {
+  // Next.js can serialize spaces as "+", which PASOE does not decode as a
+  // space. Replace only raw pluses so an encoded literal plus (%2B) survives.
+  const search = request.nextUrl.search.replaceAll("+", "%20");
+  const upstream = await fetch(`${apiBaseUrl()}${path}${search}`, {
     method: request.method,
     headers,
     body: isRead ? undefined : await request.text(),

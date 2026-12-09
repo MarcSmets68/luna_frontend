@@ -17,6 +17,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { withOverviewContext } from "@/lib/overview-navigation";
 import { Checkbox } from "@/components/ui/checkbox";
+import { artikelbeheerHref } from "@/features/voorraad/lib/artikelbeheer-navigation";
 import { cn } from "@/lib/utils";
 import type { ArtikelItem } from "@/lib/api-client";
 
@@ -39,6 +40,7 @@ export function VoorraadPage({
   toonGeblokkeerd = false,
   artnr = "",
   omschrijving = "",
+  writesEnabled = false,
 }: {
   items: ArtikelItem[];
   page: number;
@@ -47,6 +49,7 @@ export function VoorraadPage({
   toonGeblokkeerd?: boolean;
   artnr?: string;
   omschrijving?: string;
+  writesEnabled?: boolean;
 }) {
   const router = useRouter();
   const hasFilters = Boolean(artnr || omschrijving || lageVoorraad || toonGeblokkeerd);
@@ -78,6 +81,10 @@ export function VoorraadPage({
     <div>
       <PageHeader section="Voorraad" title={lageVoorraad ? "Artikelen — Lage voorraad" : "Artikelen"}>
         <span>Pagina {page}</span>
+        {writesEnabled && (
+          <Link href={artikelbeheerHref("nieuw", buildHref(page > 1 ? page : undefined))}
+            className={buttonVariants({ variant: "outline", size: "sm" })}>Artikel aanmaken</Link>
+        )}
       </PageHeader>
 
       <div className="mb-5 rounded-xl border border-border bg-card p-4 shadow-(--shadow-surface)">

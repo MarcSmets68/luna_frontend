@@ -6,6 +6,7 @@ import { VoorraadPage } from "@/features/voorraad/components/voorraad-page";
 import { aanvullingLiveBron } from "@/features/voorraad/lib/aanvulling-live.server";
 import { laadAanvullingWerklijst, type AanvullingZoekparams } from "@/features/voorraad/lib/aanvulling-werklijst";
 import { getArtikelen } from "@/lib/api-client";
+import { isArtikelBeheerEnabled } from "@/lib/api/artikelbeheer";
 
 const PAGE_SIZE = 25;
 
@@ -50,12 +51,15 @@ export default async function Voorraad({
   const page = Math.max(1, Number(pageParam) || 1);
   const lageVoorraad = lageVoorraadParam === "true";
   const toonGeblokkeerd = toonGeblokkeerdParam === "true";
-  const { items, hasMore } = await getArtikelen(page, PAGE_SIZE, {
-    lageVoorraad,
-    geblokkeerd: toonGeblokkeerd ? undefined : false,
-    artnr,
-    omschrijving,
-  });
+  const [{ items, hasMore }, writesEnabled] = await Promise.all([
+    getArtikelen(page, PAGE_SIZE, {
+      lageVoorraad,
+      geblokkeerd: toonGeblokkeerd ? undefined : false,
+      artnr,
+      omschrijving,
+    }),
+    isArtikelBeheerEnabled(),
+  ]);
 
   return (
     <AppShell>
@@ -68,6 +72,7 @@ export default async function Voorraad({
         toonGeblokkeerd={toonGeblokkeerd}
         artnr={artnr.trim()}
         omschrijving={omschrijving.trim()}
+        writesEnabled={writesEnabled}
       />
     </AppShell>
   );

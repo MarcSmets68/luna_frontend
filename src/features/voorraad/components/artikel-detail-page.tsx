@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { formatBedrag, formatDatum } from "@/lib/format";
+import { artikelbeheerHref } from "@/features/voorraad/lib/artikelbeheer-navigation";
 import type { ArtikelItem } from "@/lib/api-client";
 
 function DetailField({ label, value }: { label: string; value: string }) {
@@ -18,7 +19,9 @@ function DetailField({ label, value }: { label: string; value: string }) {
   );
 }
 
-export function ArtikelDetailPage({ artikel, backHref = "/voorraad" }: { artikel: ArtikelItem; backHref?: string }) {
+export function ArtikelDetailPage({
+  artikel, backHref = "/voorraad", writesEnabled = false,
+}: { artikel: ArtikelItem; backHref?: string; writesEnabled?: boolean }) {
   return (
     <div>
       <Link
