@@ -5,7 +5,17 @@ import { useEffect, useId, useRef, useState } from "react";
 import { ArrowLeft, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { boekTaakActie, getTaak, taakModes, type TaakActie, type TaakDetail, type TaakKey, type TaakStatus } from "@/lib/api/npp-uitvoering";
+import { boekTaakActie, getTaak, taakModes, type TaakActie, type TaakDetail, type TaakKey, type TaakMode, type TaakStatus } from "@/lib/api/npp-uitvoering";
+import type { ProductieEtiketSoort } from "@/lib/api/npp-etiketten";
+import { ProductieEtikettenBalk } from "@/features/npp/etiketten/components/productie-etiketten-balk";
+
+const etiketSoortenPerMode: Record<TaakMode, ProductieEtiketSoort[]> = {
+  zagen: ["zaagbon", "box", "tekening", "montagebon"],
+  assemblage: ["montagebon", "led", "ce", "qc", "box", "tekening", "preproductie"],
+  verpakking: ["qc", "box", "led"],
+  sikta: ["sikta", "spot-ce", "spot-box"],
+  fur: ["sikta", "spot-ce", "spot-box"],
+};
 
 const statusLabel: Record<TaakStatus, string> = {
   open: "Open",
@@ -167,6 +177,13 @@ export function TaakDetailView({ taak }: { taak: TaakKey }) {
                 href={`/npp/reservaties/${bonnr}?groepnr=${groepnr}&mode=${reservationMode}`}>Reservaties voor deze bon en groep</Link>
             )}
           </section>
+          <ProductieEtikettenBalk
+            bonnr={bonnr}
+            groepnr={groepnr}
+            lijnnr={lijnnr}
+            spotType={mode === "fur" ? "FUR" : mode === "sikta" ? "SIKTA" : undefined}
+            soorten={etiketSoortenPerMode[mode]}
+          />
           <section className="rounded-xl border bg-card p-4">
             <h2 className="mb-2 font-semibold">Onderdelen en configuratie</h2>
             <p className="mb-3 text-sm text-muted-foreground">{detail.artnr} · Aantal {detail.aantal} · Effectief gereserveerd {detail.effectiefGereserveerd} / {detail.gereserveerd}</p>

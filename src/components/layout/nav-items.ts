@@ -65,6 +65,12 @@ export const navItems: NavItem[] = [
         href: "/rapportage/omzetanalyse-dealers",
         available: true,
       },
+      {
+        key: "reports-documenten",
+        label: "Documenten afdrukken",
+        href: "/rapportage/documenten",
+        available: true,
+      },
     ],
   },
   { key: "dev-users", label: "Users (dev)", href: "/dev-users", available: true },
