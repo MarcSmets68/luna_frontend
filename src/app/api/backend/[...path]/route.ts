@@ -82,7 +82,10 @@ async function forward(request: NextRequest): Promise<Response> {
   if (!token) return json(401, "Niet aangemeld");
 
   const isRead = request.method === "GET" || request.method === "HEAD";
-  if (!isRead && path.startsWith("/documenten/")) return json(405, "Alleen GET is toegestaan.");
+  if (!isRead && (path === "/documenten" || path.startsWith("/documenten/")) &&
+      !(request.method === "POST" && /^\/documenten\/orderbevestiging\/[1-9]\d{0,9}\/definitief$/.test(path))) {
+    return json(405, "Deze methode is niet toegestaan voor dit documentpad.");
+  }
   if (!isRead && !isSameOrigin(request)) return json(403, "Ongeldige oorsprong");
 
   const headers: Record<string, string> = {};

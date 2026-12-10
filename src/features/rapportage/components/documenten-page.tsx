@@ -5,9 +5,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PageHeader } from "@/components/ui/page-header";
 import {
-  documentSoorten, getDocumentPdf, getDocumentPreview, getDocumentWerklijst,
+  documentSoorten, finaliseerOrderbevestiging, getDocumentPdf, getDocumentPreview, getDocumentWerklijst,
   type DocumentLayout, type DocumentSleutel, type DocumentSoort, type DocumentVoorbeeld, type WerkItem,
 } from "@/lib/api/documenten";
+import { ApiError } from "@/lib/api/http";
 
 const defaults: DocumentLayout = { merk: "", taal: "", prijs: "", prijsBasis: "" };
 const talen = ["nl", "fr", "en", "de"];
@@ -110,10 +111,12 @@ export function DocumentenPage() {
   const [preview, setPreview] = useState<{ doc: DocumentVoorbeeld; layout: DocumentLayout }>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [melding, setMelding] = useState("");
   const [werkSoort, setWerkSoort] = useState<DocumentSoort>("offerte");
   const [na, setNa] = useState<WerkItem>();
   const [werk, setWerk] = useState<{ items: WerkItem[]; hasMore: boolean }>();
   const [werkError, setWerkError] = useState("");
+  const [werkRevisie, setWerkRevisie] = useState(0);
 
   useEffect(() => {
     let active = true;
@@ -122,11 +125,12 @@ export function DocumentenPage() {
       (err: unknown) => { if (active) setWerkError(errorMessage(err)); },
     );
     return () => { active = false; };
-  }, [werkSoort, na]);
+  }, [werkSoort, na, werkRevisie]);
 
   async function bekijk(sleutel: DocumentSleutel) {
     setBusy(true);
     setError("");
+    setMelding("");
     setPreview(undefined);
     try {
       setPreview({ doc: await getDocumentPreview(sleutel, layout), layout });
@@ -180,6 +184,42 @@ export function DocumentenPage() {
     }
   }
 
+  async function definitiefMaken() {
+    if (!preview || preview.doc.soort !== "orderbevestiging" || preview.doc.stempel !== "O" || busy) return;
+    const { doc, layout } = preview;
+    if (!window.confirm(
+      `Orderbevestiging ${doc.nummer} definitief maken? Dit is onomkeerbaar via deze actie. ` +
+      "De stempel gaat van O naar V (of B/D bij levering) en de klant- en voorraadbesteltellers worden geboekt.",
+    )) return;
+
+    setBusy(true);
+    setError("");
+    setMelding("");
+    try {
+      const result = await finaliseerOrderbevestiging(doc.nummer);
+      setMelding(`Orderbevestiging ${result.bonnr} is definitief (stempel ${result.stempel}).`);
+      setPreview(undefined);
+      setWerkError("");
+      setWerkRevisie((previous) => previous + 1);
+      try {
+        setPreview({ doc: await getDocumentPreview(doc, layout), layout });
+      } catch {
+        setError("De orderbevestiging is definitief, maar het bijgewerkte voorbeeld kon niet worden geladen.");
+      }
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 403) {
+        setError("Definitief maken is uitgeschakeld of niet toegestaan.");
+      } else {
+        setPreview(undefined);
+        setError(err instanceof ApiError && err.status === 409
+          ? `${err.backendMessage ?? "De orderbevestiging is niet meer open of is in gebruik."} Open het voorbeeld opnieuw.`
+          : "Definitief maken kon niet worden bevestigd. Open het voorbeeld opnieuw om de stempel te controleren.");
+      }
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <div className="max-w-6xl space-y-5">
       <PageHeader section="Rapportage" title="Documenten afdrukken" />
@@ -211,12 +251,16 @@ export function DocumentenPage() {
         </form>
       </section>
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+      {melding && <p role="status" className="text-sm">{melding}</p>}
       {busy && <p role="status" className="text-sm">Document laden…</p>}
       {preview && (
         <div className="space-y-3">
           <div className="flex flex-wrap gap-2">
             <Button variant="outline" disabled={busy} onClick={() => void uitvoer(false)}>PDF downloaden</Button>
             <Button variant="outline" disabled={busy} onClick={() => void uitvoer(true)}>Herdruk openen</Button>
+            {preview.doc.soort === "orderbevestiging" && preview.doc.stempel === "O" && (
+              <Button disabled={busy} onClick={() => void definitiefMaken()}>Definitief maken</Button>
+            )}
           </div>
           <Voorbeeld doc={preview.doc} />
         </div>

@@ -67,3 +67,9 @@ export function getDocumentPreview(sleutel: DocumentSleutel, layout: DocumentLay
 export function getDocumentPdf(sleutel: DocumentSleutel, layout: DocumentLayout, herdruk: boolean) {
   return request<DocumentPdf>("GET", path(sleutel, herdruk ? "herdruk" : "pdf", layout));
 }
+
+export function finaliseerOrderbevestiging(bonnr: number) {
+  return request<{ bonnr: number; stempel: "V" | "B" | "D" }>(
+    "POST", `/documenten/orderbevestiging/${pathSegment(bonnr)}/definitief`,
+  );
+}
