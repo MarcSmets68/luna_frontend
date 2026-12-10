@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { formatBedrag, formatDatum } from "@/lib/format";
+import { EtiketPdfKnop } from "@/features/bestellingen/components/etiket-pdf-knop";
 import { artikelbeheerHref } from "@/features/voorraad/lib/artikelbeheer-navigation";
 import type { ArtikelItem } from "@/lib/api-client";
 
@@ -50,6 +51,8 @@ export function ArtikelDetailPage({
             className={buttonVariants({ variant: "outline", size: "sm" })}>Stamdata kopiëren</Link>
         )}
         <Link className={buttonVariants({ variant: "outline", size: "sm" })} href={`/voorraad/inventaris?${new URLSearchParams({ artnr: artikel.artnr })}`}>Inventaris</Link>
+        <EtiketPdfKnop soort="artikel" artnr={artikel.artnr} />
+        <EtiketPdfKnop soort="prijs" artnr={artikel.artnr} />
         <Link className={buttonVariants({ variant: "outline", size: "sm" })} href={`/voorraad/correctie?${new URLSearchParams({ artnr: artikel.artnr })}`}>Voorraadcorrectie</Link>
       </div>
 

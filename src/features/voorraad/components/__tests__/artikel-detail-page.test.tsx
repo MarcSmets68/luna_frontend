@@ -31,6 +31,8 @@ describe("ArtikelDetailPage", () => {
     render(<ArtikelDetailPage artikel={mockArtikel} />);
     expect(screen.getByRole("link", { name: "Stamdata bekijken" })).toBeVisible();
     expect(screen.queryByRole("link", { name: "Stamdata kopiëren" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Artikeletiket-PDF" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Prijsetiket-PDF" })).toBeEnabled();
   });
 
   it("carries the exact SKU and filtered overview to the enabled copy form", () => {
