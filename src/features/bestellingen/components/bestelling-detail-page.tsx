@@ -911,10 +911,12 @@ export function BestellingDetailPage({
                         >
                           {lijn.artnr}
                         </Link>
-                        {lijn.aantal > 0 && (
-                          <EtiketPdfKnop soort="ontvangst" artnr={lijn.artnr} label={lijn.bonnr > 0 ? "Etiket besteld aantal" : "Artikeletiket-PDF"}
+                        {lijn.aantal > 0 && (lijn.bonnr > 0 ? (
+                          <EtiketPdfKnop soort="ontvangst" artnr={lijn.artnr} label="Etiket besteld aantal"
                             regel={{ ordnr: bestelling.ordnr, lijnnr: lijn.lijnnr, aantal: lijn.aantal }} />
-                        )}
+                        ) : (
+                          <EtiketPdfKnop soort="artikel" artnr={lijn.artnr} />
+                        ))}
                       </div>
                     ) : (
                       "\u2014"

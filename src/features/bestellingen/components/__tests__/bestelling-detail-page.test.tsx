@@ -92,6 +92,21 @@ describe("BestellingDetailPage", () => {
     );
   });
 
+  it("uses the configured article paper size for a stock label before booking", async () => {
+    const artikel = { artnr: "ART-1", nummer: 123, barcodeType: "99012" } as etikettenApi.ArtikelEtiket;
+    vi.spyOn(etikettenApi, "getArtikelEtiket").mockResolvedValue(artikel);
+    const orderContext = vi.spyOn(etikettenApi, "getBestelregelEtiket");
+    const doc = etiketPdf.artikelEtiketPdf(artikel);
+    vi.spyOn(doc, "save").mockReturnValue(doc);
+    const pdf = vi.spyOn(etiketPdf, "artikelEtiketPdf").mockReturnValue(doc);
+    render(<BestellingDetailPage bestelling={mockBestelling} lijnen={[{ ...mockLijnen[0], bonnr: 0 }]} />);
+    fireEvent.click(screen.getByRole("button", { name: "Artikeletiket-PDF" }));
+    await waitFor(() => expect(pdf).toHaveBeenCalledWith(artikel, undefined, false));
+    expect(orderContext).not.toHaveBeenCalled();
+    expect(doc.internal.pageSize.getWidth()).toBeCloseTo(89);
+    expect(doc.internal.pageSize.getHeight()).toBeCloseTo(36);
+  });
+
   it.each([
     { teLeveren: 10, ontvangbaar: 10, wachtOpVerzending: 0 },
     { teLeveren: 10, ontvangbaar: 3, wachtOpVerzending: 7 },
