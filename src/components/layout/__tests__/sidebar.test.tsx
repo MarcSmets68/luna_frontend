@@ -59,6 +59,15 @@ describe("Sidebar", () => {
     expect(screen.getByRole("link", { name: "Herstel" })).toHaveAttribute("aria-current", "page");
   });
 
+  it("opens Rapportage and marks Documenten afdrukken active on the document page", () => {
+    pathname.mockReturnValueOnce("/rapportage/documenten");
+    render(<Sidebar />);
+    expect(screen.getByRole("button", { name: "Rapportage" })).toHaveAttribute("aria-expanded", "true");
+    const link = screen.getByRole("link", { name: "Documenten afdrukken" });
+    expect(link).toHaveAttribute("href", "/rapportage/documenten");
+    expect(link).toHaveAttribute("aria-current", "page");
+  });
+
   it("hides the 'Users (dev)' nav item when NODE_ENV=production", () => {
     vi.stubEnv("NODE_ENV", "production");
     render(<Sidebar />);
