@@ -34,6 +34,7 @@ import {
 import { useUnsavedChanges } from "@/lib/unsaved-changes";
 import { getOntvangstSaldo, type OntvangstResultaat, type OntvangstSaldo } from "@/lib/api/ontvangst-pick";
 import { BestellingStatusBadge } from "./bestelling-status-badge";
+import { EtiketPdfKnop } from "./etiket-pdf-knop";
 import { OntvangstDialog } from "./ontvangst-dialog";
 
 function OntvangstActie({ ordnr, lijnnr, disabled, onOpen }: {
@@ -118,6 +119,9 @@ export function BestellingDetailPage({
   const [notice, setNotice] = useState<string | null>(null);
   const [lateWarning, setLateWarning] = useState<string | null>(null);
   const [ontvangstLijn, setOntvangstLijn] = useState<BestelorderLijnItem | null>(null);
+  const [geboektEtiket, setGeboektEtiket] = useState<{
+    artnr: string; lijnnr: number; aantal: number; leverdatum: string;
+  } | null>(null);
 
   // Header edit state (stempel === "O" only)
   const [editingHeader, setEditingHeader] = useState(false);
@@ -416,12 +420,13 @@ export function BestellingDetailPage({
     }
   }
 
-  function ontvangstGeboekt(lijnnr: number, result: OntvangstResultaat) {
+  function ontvangstGeboekt({ lijnnr, artnr }: BestelorderLijnItem, result: OntvangstResultaat) {
     setBestelling((current) => ({ ...current, stempel: result.orderStempel }));
     setLijnen((current) => current.map((lijn) => lijn.lijnnr !== lijnnr ? lijn : {
       ...lijn, teLeveren: result.teLeveren, levDatum: result.levDatum, stempel: result.lijnStempel,
     }));
     setOntvangstLijn(null);
+    setGeboektEtiket(result.printEtiket ? { artnr, lijnnr, aantal: result.aantal, leverdatum: result.levDatum } : null);
     setError(null);
     setNotice(`Ontvangst geboekt: ${result.aantal}. Rest: ${result.teLeveren}. Gereserveerd: ${result.gereserveerd}. Naar voorraad: ${result.voorraad}.`);
   }
@@ -504,6 +509,12 @@ export function BestellingDetailPage({
           className="mb-4 rounded-md border border-emerald-500/40 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-900 dark:text-emerald-200"
         >
           {notice}
+        </div>
+      )}
+      {geboektEtiket && (
+        <div className="mb-4">
+          <EtiketPdfKnop soort="ontvangst" artnr={geboektEtiket.artnr} label="Ontvangstetiket-PDF"
+            regel={{ ...geboektEtiket, ordnr: bestelling.ordnr }} />
         </div>
       )}
 
@@ -893,12 +904,18 @@ export function BestellingDetailPage({
                   <TableCell className="font-semibold">{lijn.lijnnr}</TableCell>
                   <TableCell>
                     {lijn.artnr ? (
-                      <Link
-                        href={`/voorraad/${encodeURIComponent(lijn.artnr)}`}
-                        className="underline underline-offset-4 hover:text-primary"
-                      >
-                        {lijn.artnr}
-                      </Link>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Link
+                          href={`/voorraad/${encodeURIComponent(lijn.artnr)}`}
+                          className="underline underline-offset-4 hover:text-primary"
+                        >
+                          {lijn.artnr}
+                        </Link>
+                        {lijn.aantal > 0 && (
+                          <EtiketPdfKnop soort="ontvangst" artnr={lijn.artnr} label={lijn.bonnr > 0 ? "Etiket besteld aantal" : "Artikeletiket-PDF"}
+                            regel={{ ordnr: bestelling.ordnr, lijnnr: lijn.lijnnr, aantal: lijn.aantal }} />
+                        )}
+                      </div>
                     ) : (
                       "\u2014"
                     )}
@@ -1103,7 +1120,7 @@ export function BestellingDetailPage({
         <OntvangstDialog
           ordnr={bestelling.ordnr} lijnnr={ontvangstLijn.lijnnr} artnr={ontvangstLijn.artnr}
           onClose={() => setOntvangstLijn(null)}
-          onBooked={(result) => ontvangstGeboekt(ontvangstLijn.lijnnr, result)}
+          onBooked={(result) => ontvangstGeboekt(ontvangstLijn, result)}
         />
       )}
       {lijnen.length > 0 && (

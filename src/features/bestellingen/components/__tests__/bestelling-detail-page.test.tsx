@@ -57,6 +57,7 @@ describe("BestellingDetailPage", () => {
   it("keeps receipt off by default but retains the separate read-only shipment link", () => {
     render(<BestellingDetailPage bestelling={mockBestelling} lijnen={mockLijnen} />);
     expect(screen.queryByRole("button", { name: "Ontvangen" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Etiket besteld aantal" })).toBeEnabled();
     expect(screen.getByText("Ontvangst is tijdelijk uitgeschakeld.")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Artikelverzending" })).toHaveAttribute(
       "href", "/bestellingen/verzending?levnr=655&returnTo=%2Fbestellingen%2F2169001",
@@ -105,6 +106,7 @@ describe("BestellingDetailPage", () => {
     fireEvent.change(field, { target: { value: "2" } });
     fireEvent.click(screen.getByRole("button", { name: "Ontvangst boeken" }));
     expect(await screen.findByText("Ontvangst geboekt: 2. Rest: 3. Gereserveerd: 1. Naar voorraad: 1.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Ontvangstetiket-PDF" })).toBeEnabled();
     expect(book).toHaveBeenCalledWith(2169001, 10, expect.objectContaining({ verwachtTeLeveren: 5, aantal: 2 }));
     expect(screen.getByText("Backorder")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Leverdatum wijzigen lijn 10" }));
