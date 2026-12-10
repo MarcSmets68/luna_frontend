@@ -4,6 +4,7 @@ import { useReservatieDetail } from "../hooks/use-reservatie-detail";
 import { ReservatieDetailRow } from "./reservatie-detail-row";
 import { ReservatieScan } from "./reservatie-scan";
 import { reservatieWritesEnabled } from "../lib/writes";
+import { ProductieEtikettenBalk } from "@/features/npp/etiketten/components/productie-etiketten-balk";
 
 const EUR = new Intl.NumberFormat("nl-BE", {
   style: "currency",
@@ -50,6 +51,12 @@ export function ReservatieDetail({
               {EUR.format(data.nBedrag)}
             </span>
           </div>
+
+          <ProductieEtikettenBalk
+            bonnr={data.bonnr}
+            groepnr={groepnr ?? data.groepnr}
+            soorten={sikta ? ["spot-box", "sikta", "spot-ce"] : ["box", "tekening", "preproductie", "zaagbon", "montagebon"]}
+          />
 
           {!items?.length ? (
             <p className="text-sm text-muted-foreground">

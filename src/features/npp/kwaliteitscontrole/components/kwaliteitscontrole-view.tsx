@@ -7,6 +7,7 @@ import { AfkeurDialog } from "./afkeur-dialog";
 import { SessionCompleteState } from "./session-complete-state";
 import { SessionRejectedState } from "./session-rejected-state";
 import { KwaliteitscontroleErrorState } from "./kwaliteitscontrole-error-state";
+import { ProductieEtikettenBalk } from "@/features/npp/etiketten/components/productie-etiketten-balk";
 
 /**
  * Top-level container for the NPP "Kwaliteitscontrole" tile. Owns no
@@ -42,6 +43,12 @@ export function KwaliteitscontroleView() {
 
       {qc.step === "checklist" && qc.session && (
         <>
+          <ProductieEtikettenBalk
+            bonnr={qc.session.bonnr}
+            groepnr={qc.session.groepnr}
+            soorten={["qc", "montagebon"]}
+            titel="QC-etiket en montagebon (alleen lezen PDF)"
+          />
           <ChecklistView
             session={qc.session}
             savingLijnnr={qc.savingLijnnr}
