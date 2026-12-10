@@ -426,7 +426,7 @@ export function BestellingDetailPage({
       ...lijn, teLeveren: result.teLeveren, levDatum: result.levDatum, stempel: result.lijnStempel,
     }));
     setOntvangstLijn(null);
-    setGeboektEtiket(result.printEtiket ? { artnr, lijnnr, aantal: result.aantal, leverdatum: result.levDatum } : null);
+    setGeboektEtiket(result.printEtiket ? { artnr, lijnnr, aantal: result.aantal, leverdatum: new Date().toISOString() } : null);
     setError(null);
     setNotice(`Ontvangst geboekt: ${result.aantal}. Rest: ${result.teLeveren}. Gereserveerd: ${result.gereserveerd}. Naar voorraad: ${result.voorraad}.`);
   }
