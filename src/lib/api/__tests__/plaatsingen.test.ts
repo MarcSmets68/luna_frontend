@@ -17,7 +17,7 @@ describe("plaatsingen read-only contract", () => {
     const result = { items: MOCK_PLAATSINGEN, page: 3, pageSize: 25, hasMore: true };
     fetchMock.mockResolvedValue(Response.json(result));
     expect(await getPlaatsingen({ page: 3, klnr: 10423, planr: "24", naam: "A & B" })).toEqual(result);
-    expect(fetchMock).toHaveBeenCalledExactlyOnceWith("http://localhost:8080/web/plaatsing?page=3&pageSize=25&planr=24&naam=A+%26+B&klnr=10423", {
+    expect(fetchMock).toHaveBeenCalledExactlyOnceWith("http://localhost:8080/web/plaatsing?page=3&pageSize=25&planr=24&naam=A%20%26%20B&klnr=10423", {
       method: "GET", headers: { Accept: "application/json", "X-Auth-Token": "fixture-token" }, cache: "no-store",
     });
   });

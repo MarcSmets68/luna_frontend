@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { AUTH_TOKEN_COOKIE, AUTH_USER_COOKIE } from "@/features/auth/cookie-names";
 import { apiBaseUrl } from "@/lib/api/api-runtime.server";
+import { normalizePasoeQuery } from "@/lib/api/pasoe-query";
 
 // Same-origin proxy for calls made from the browser. The browser cannot read
 // the httpOnly token cookie, so it sends its requests here and this handler
@@ -95,9 +96,8 @@ async function forward(request: NextRequest): Promise<Response> {
   }
   headers["X-Auth-Token"] = token;
 
-  // Next.js can serialize spaces as "+", which PASOE does not decode as a
-  // space. Replace only raw pluses so an encoded literal plus (%2B) survives.
-  const search = request.nextUrl.search.replaceAll("+", "%20");
+  // Next.js can reserialize spaces as "+" before this handler.
+  const search = normalizePasoeQuery(request.nextUrl.search);
   const upstream = await fetch(`${apiBaseUrl()}${path}${search}`, {
     method: request.method,
     headers,

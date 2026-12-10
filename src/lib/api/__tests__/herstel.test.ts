@@ -25,7 +25,7 @@ describe("repair API contracts", () => {
     await api.getHerstelRapportPreview(35);
     expect(fetchMock.mock.calls.map(([url, init]) => [url, init.method])).toEqual([
       [base + "/herstel/config", "GET"], [base + "/herstel/statussen", "GET"],
-      [base + "/herstel/bonnen?stempel=ALLES+BEHALVE+HERSTELD&locatie=TER+PLAATSE&q=A%2BB&offset=0", "GET"],
+      [base + "/herstel/bonnen?stempel=ALLES%20BEHALVE%20HERSTELD&locatie=TER%20PLAATSE&q=A%2BB&offset=0", "GET"],
       [base + "/herstel/rapporten?vanDatum=2027-01-01&klnr=22&limit=2", "GET"],
       [base + "/herstel/rapporten/35", "GET"], [base + "/herstel/rapporten/35/preview", "GET"],
     ]);

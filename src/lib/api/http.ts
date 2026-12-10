@@ -1,4 +1,5 @@
 import { apiBaseUrl, handleUnauthorized, readTokenFromCookie } from "#api-runtime";
+import { normalizePasoeQuery } from "./pasoe-query";
 
 // Shared HTTP layer for the PASOE WebHandler client. Components must not call
 // fetch() directly (see root AGENTS.md, frontend constraints); every domain
@@ -96,7 +97,7 @@ export async function request<T>(
     else init.cache = "no-store";
   }
 
-  const response = await fetch(`${apiBaseUrl()}${path}`, init);
+  const response = await fetch(`${apiBaseUrl()}${normalizePasoeQuery(path)}`, init);
 
   if (options.nullOn404 && response.status === 404) return null;
 
