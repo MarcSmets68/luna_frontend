@@ -12,7 +12,7 @@ const artikel: ArtikelEtiket = {
 };
 const regel: BestelregelEtiket = {
   ordnr: 12345, lijnnr: 1, bonnr: 3456789, groep: 2, klantnaam: "Voorbeeld",
-  leverancier: "Lichtleverancier", referentie: "Toonzaal", subreferentie: "Ingang", locatie: "A01",
+  leverancier: "Lichtleverancier", referentie: "Toonzaal", subreferentie: "I: Ingang", locatie: "A01",
 };
 
 function fixture(name: string, doc: ReturnType<typeof artikelEtiketPdf>) {
@@ -63,15 +63,25 @@ describe("DYMO PDF-etiketten", () => {
     expect(prijsEtiketPdf({ ...artikel, prijsType: 1, totaalIncl: 999_999.99 }).output()).toContain("999.999,99");
   });
 
+  it("fits the full description on the 54 × 25 mm label", () => {
+    const omschrijving = "cubo medium soffitto stainless steel aisi 316l satin ip65";
+    const doc = prijsEtiketPdf({ ...artikel, prijsType: 4, omschrijving });
+    expect(doc.getFontSize()).toBeLessThan(7);
+    expect(doc.getTextWidth(omschrijving)).toBeLessThanOrEqual(48 + 1e-9);
+    expect(doc.output()).toContain(`(${omschrijving})`);
+  });
+
   it("prints one label per box with the order, group and quantity barcode", () => {
     const doc = doosEtiketPdf(artikel, regel, 2.5, 2);
     expect(doc.internal.pageSize.getWidth()).toBeCloseTo(101);
     expect(doc.internal.pageSize.getHeight()).toBeCloseTo(54);
     expect(doc.getNumberOfPages()).toBe(2);
     const pdf = fixture("order-doos", doc);
-    for (const field of ["Voorbeeld", "Toonzaal", "Ingang", "345,6789-002", "A01", "*00012345-2500*", "1/2", "2/2"]) {
+    for (const field of ["Voorbeeld", "Ref: Toonzaal", "I: Ingang", "345.6789-002", "A01", "*00012345-2500*", "1/2", "2/2"]) {
       expect(pdf).toContain(field);
     }
+    expect(pdf.indexOf("(Ref: Toonzaal)")).toBeLessThan(pdf.indexOf("(I: Ingang)"));
+    expect(pdf).not.toContain("I: I:");
   });
 
   it("shows the purchase line and uses the quantity-free barcode for one item", () => {

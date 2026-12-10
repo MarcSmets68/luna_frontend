@@ -37,6 +37,18 @@ function prijsTekst(doc: jsPDF, prijs: string, x: number, y: number, breedte: nu
   doc.setFontSize(grootte * schaal).text(prijs, x, y);
 }
 
+function compacteOmschrijving(doc: jsPDF, inhoud: string | null) {
+  if (!inhoud?.trim()) return;
+  const regel = inhoud.replace(/\s+/g, " ").trim();
+  doc.setFont("helvetica", "normal").setFontSize(7);
+  const grootte = Math.min(7, (7 * 48) / doc.getTextWidth(regel));
+  if (grootte >= 5) {
+    doc.setFontSize(grootte).text(regel, 3, 22);
+  } else {
+    tekst(doc, regel, 3, 22, 48, 5);
+  }
+}
+
 function internNummer(artikel: ArtikelEtiket) {
   if (!artikel.nummer || !Number.isInteger(artikel.nummer) || artikel.nummer < 0 || artikel.nummer > 99_999_999) {
     throw new Error("Dit artikel heeft geen geldig intern etiketnummer.");
@@ -102,7 +114,7 @@ export function prijsEtiketPdf(artikel: ArtikelEtiket) {
     prijsTekst(doc, prijs, 3, 9, 48, 18);
     tekst(doc, recupel, 3, 13, 48, 7);
     tekst(doc, nummer, 3, 18, 48, 12);
-    tekst(doc, artikel.omschrijving, 3, 22, 48, 7);
+    compacteOmschrijving(doc, artikel.omschrijving);
   } else {
     if (variant === 3) tekst(doc, artikel.omschrijving, 3, 6, 51, 7);
     tekst(doc, nummer, 3, variant === 3 ? 11 : 7, 32, 10);
@@ -123,14 +135,14 @@ export function doosEtiketPdf(artikel: ArtikelEtiket, regel: BestelregelEtiket, 
   const nummer = internNummer(artikel);
   const code = duizendsten === 1000 ? nummer : `${nummer}-${duizendsten}`;
   const order = regel.bonnr
-    ? `${String(regel.bonnr).padStart(7, "0").replace(/(\d{3})(\d{4})$/, "$1,$2")}${regel.groep ? `-${String(regel.groep).padStart(3, "0")}` : ""}`
+    ? `${String(regel.bonnr).padStart(7, "0").replace(/(\d)(\d{4})$/, "$1.$2")}${regel.groep ? `-${String(regel.groep).padStart(3, "0")}` : ""}`
     : `${regel.ordnr}/${regel.lijnnr}`;
   const locatie = regel.locatie || artikel.magazijn;
   for (let i = 1; i <= dozen; i++) {
     if (i > 1) doc.addPage(groot, "landscape");
     tekst(doc, regel.klantnaam || regel.leverancier, 6, 9, 88, 18, true);
-    tekst(doc, regel.subreferentie, 21, 13, 73, 8);
-    if (regel.referentie) tekst(doc, `Ref:    ${regel.referentie}`, 6, 17, 88, 10);
+    if (regel.referentie) tekst(doc, `Ref:    ${regel.referentie}`, 6, 13, 88, 10);
+    tekst(doc, regel.subreferentie, 21, regel.referentie ? 17 : 13, 73, 8);
     tekst(doc, regel.bonnr ? "Order:" : "Bestelling:", 6, 26, 15, 8);
     tekst(doc, order, 23, 26, 39, 17, true);
     if (locatie) tekst(doc, `Locatie: ${locatie}`, 64, 23, 31, 10);
