@@ -21,6 +21,7 @@ const RESOURCES = new Set([
   "bon",
   "dashboard",
   "dev-users",
+  "documenten",
   "factuur",
   "herstel",
   "inventaris",
@@ -81,6 +82,7 @@ async function forward(request: NextRequest): Promise<Response> {
   if (!token) return json(401, "Niet aangemeld");
 
   const isRead = request.method === "GET" || request.method === "HEAD";
+  if (!isRead && path.startsWith("/documenten/")) return json(405, "Alleen GET is toegestaan.");
   if (!isRead && !isSameOrigin(request)) return json(403, "Ongeldige oorsprong");
 
   const headers: Record<string, string> = {};
@@ -102,7 +104,10 @@ async function forward(request: NextRequest): Promise<Response> {
 
   const response = new NextResponse(upstream.body, {
     status: upstream.status,
-    headers: { "content-type": upstream.headers.get("content-type") ?? "application/json" },
+    headers: {
+      "content-type": upstream.headers.get("content-type") ?? "application/json",
+      ...(path.startsWith("/documenten/") ? { "cache-control": "private, no-store" } : {}),
+    },
   });
   if (upstream.status === 401) {
     response.cookies.delete(AUTH_TOKEN_COOKIE);
