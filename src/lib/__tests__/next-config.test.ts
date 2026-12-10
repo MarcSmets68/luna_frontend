@@ -16,3 +16,11 @@ it.each([
 
   expect(config.allowedDevOrigins).toEqual(["127.0.0.1", "localhost", ...extraOrigins]);
 });
+
+it("never logs Server Function arguments, so loginAction's password stays out of the dev log", async () => {
+  vi.resetModules();
+
+  const { default: config } = await import("../../../next.config");
+
+  expect(config.logging).toMatchObject({ serverFunctions: false });
+});
