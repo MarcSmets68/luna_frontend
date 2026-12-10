@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import * as pdfModule from "../lib/productie-etiket-pdf";
 import {
   genereerProductieEtiketPdf,
   ledEtiketPdf,
@@ -346,6 +347,11 @@ describe("productie-etiket-pdf (action 7-11)", () => {
 
   it("ProductieEtikettenBalk haalt montagebon op en toont V12-afwijkingsmelding na PDF-export", async () => {
     const spy = vi.spyOn(api, "getProductieEtiket").mockResolvedValue(voorbeeldMontagebon);
+    const saveMock = vi.fn();
+    const genSpy = vi.spyOn(pdfModule, "genereerProductieEtiketPdf").mockReturnValue({
+      doc: { save: saveMock } as unknown as ReturnType<typeof montagebonPdf>,
+      bestandsnaam: "montagebon-123456-1.pdf",
+    });
     const user = userEvent.setup();
     render(
       <ProductieEtikettenBalk
@@ -362,8 +368,10 @@ describe("productie-etiket-pdf (action 7-11)", () => {
         lijnnr: undefined,
         spotType: undefined,
       });
+      expect(saveMock).toHaveBeenCalledWith("montagebon-123456-1.pdf");
       expect(screen.getByRole("status")).toHaveTextContent(/bon_led\.opm/i);
     });
+    genSpy.mockRestore();
     spy.mockRestore();
   });
 });
