@@ -57,6 +57,39 @@ describe("Documenten afdrukken", () => {
     expect(doc.queryByRole("columnheader", { name: "Montant" })).not.toBeInTheDocument();
   });
 
+  it.each([
+    { prijsBasis: "netto", recupel: 10, terms: ["Hors TVA", "Cotisation Recupel", "TVA", "Total TTC"] },
+    { prijsBasis: "netto", recupel: undefined, terms: ["Hors TVA", "TVA", "Total TTC"] },
+    { prijsBasis: "inclusief-btw", recupel: 10, terms: ["Total TTC"] },
+  ])("shows the expected totals for $prijsBasis with Recupel $recupel", async ({ prijsBasis, recupel, terms }) => {
+    const user = userEvent.setup();
+    vi.mocked(api.getDocumentWerklijst).mockResolvedValue({ items: [], hasMore: false });
+    vi.mocked(api.getDocumentPreview).mockResolvedValue({
+      ...fixture,
+      soort: "factuur",
+      titel: "Facture",
+      versie: 0,
+      metPrijs: true,
+      prijsBasis,
+      labels: { ...fixture.labels, netto: "Hors TVA", recupel: "Cotisation Recupel", btw: "TVA", inclusiefBtw: "Total TTC" },
+      bedragen: recupel === undefined
+        ? { munt: "EUR", netto: 90, btw: 18.9, inclusiefBtw: 108.9 }
+        : { munt: "EUR", netto: 90, recupel, btw: 21, inclusiefBtw: 121 },
+    });
+    render(<DocumentenPage />);
+
+    await user.selectOptions(screen.getByLabelText("Documenttype"), "factuur");
+    await user.type(screen.getByLabelText("Documentnummer"), "123");
+    await user.selectOptions(screen.getByLabelText("Totalen"), prijsBasis);
+    await user.click(screen.getByRole("button", { name: "Voorbeeld bekijken" }));
+
+    const doc = within(await screen.findByRole("article", { name: "Facture" }));
+    expect(doc.getAllByRole("term").map((term) => term.textContent)).toEqual(terms);
+    if (prijsBasis === "netto" && recupel !== undefined) {
+      expect(doc.getByText("Cotisation Recupel").nextElementSibling).toHaveTextContent("10 EUR");
+    }
+  });
+
   it("downloads and opens the generated PDF from the same preview options without any finalisation", async () => {
     const user = userEvent.setup();
     vi.mocked(api.getDocumentWerklijst).mockResolvedValue({ items: [], hasMore: false });

@@ -39,7 +39,7 @@ export type DocumentVoorbeeld = DocumentSleutel & {
     munt?: string | null;
   }[];
   ontbrekendeV12Layouts: string[];
-  bedragen?: { munt: string; netto: number | null; btw: number | null; inclusiefBtw: number | null; voorschot?: number; teBetalen?: number | null };
+  bedragen?: { munt: string; netto: number | null; recupel?: number; btw: number | null; inclusiefBtw: number | null; voorschot?: number; teBetalen?: number | null };
 };
 
 export type DocumentPdf = { bestandsnaam: string; mediaType: "application/pdf"; base64: string };

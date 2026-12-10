@@ -82,7 +82,7 @@ function Voorbeeld({ doc }: { doc: DocumentVoorbeeld }) {
         <dl className="ml-auto mt-4 grid w-fit grid-cols-[auto_auto] gap-x-5 text-sm">
           {(doc.prijsBasis === "inclusief-btw"
             ? ["inclusiefBtw", "voorschot", "teBetalen"] as const
-            : ["netto", "btw", "inclusiefBtw", "voorschot", "teBetalen"] as const)
+            : ["netto", "recupel", "btw", "inclusiefBtw", "voorschot", "teBetalen"] as const)
             .map((key) => bedragen[key] != null && (
               <div key={key} className="contents"><dt>{labels[key]}</dt><dd className="text-right">{amount(bedragen[key], doc.taal, bedragen.munt)}</dd></div>
             ))}
