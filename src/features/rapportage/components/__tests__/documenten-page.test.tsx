@@ -3,12 +3,14 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { DocumentenPage } from "../documenten-page";
 import * as api from "@/lib/api/documenten";
+import { ApiError } from "@/lib/api/http";
 
 vi.mock("@/lib/api/documenten", async (importOriginal) => ({
   ...(await importOriginal<typeof api>()),
   getDocumentWerklijst: vi.fn(),
   getDocumentPreview: vi.fn(),
   getDocumentPdf: vi.fn(),
+  finaliseerOrderbevestiging: vi.fn(),
 }));
 
 const sleutel = { soort: "offerte", nummer: 123, versie: 2 } as const;
@@ -27,6 +29,13 @@ const fixture: api.DocumentVoorbeeld = {
   regels: [{ type: "artikel", lijn: 1, artikel: "LED-1", omschrijving: "Lampe", aantal: 3 }],
   ontbrekendeV12Layouts: ["offerte-variant"],
 };
+const order = { ...fixture, soort: "orderbevestiging", titel: "Orderbevestiging", versie: 0 } as const;
+
+async function openOrder(user: ReturnType<typeof userEvent.setup>) {
+  await user.selectOptions(screen.getByLabelText("Documenttype"), "orderbevestiging");
+  await user.type(screen.getByLabelText("Documentnummer"), "123");
+  await user.click(screen.getByRole("button", { name: "Voorbeeld bekijken" }));
+}
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -112,5 +121,44 @@ describe("Documenten afdrukken", () => {
     expect(click.mock.instances[0]).toHaveProperty("download", "offerte-123-2.pdf");
     expect(replace).toHaveBeenCalledWith("blob:document");
     expect(screen.queryByRole("button", { name: /definitief|verwerken/i })).not.toBeInTheDocument();
+  });
+
+  it("requires confirmation and refreshes preview and worklist after finalisation", async () => {
+    const user = userEvent.setup();
+    const confirm = vi.spyOn(window, "confirm").mockReturnValueOnce(false).mockReturnValueOnce(true);
+    vi.mocked(api.getDocumentWerklijst).mockResolvedValue({ items: [], hasMore: false });
+    vi.mocked(api.getDocumentPreview).mockResolvedValueOnce(order).mockResolvedValueOnce({ ...order, stempel: "V" });
+    vi.mocked(api.finaliseerOrderbevestiging).mockResolvedValueOnce({ bonnr: 123, stempel: "V" });
+    render(<DocumentenPage />);
+    await openOrder(user);
+
+    await user.click(await screen.findByRole("button", { name: "Definitief maken" }));
+    expect(api.finaliseerOrderbevestiging).not.toHaveBeenCalled();
+    expect(confirm).toHaveBeenCalledWith(expect.stringMatching(/onomkeerbaar.*O naar V.*besteltellers/));
+    await user.click(screen.getByRole("button", { name: "Definitief maken" }));
+
+    expect(await screen.findByText("Orderbevestiging 123 is definitief (stempel V).")).toBeVisible();
+    expect(await screen.findByRole("article", { name: "Orderbevestiging" })).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Definitief maken" })).not.toBeInTheDocument();
+    expect(api.finaliseerOrderbevestiging).toHaveBeenCalledExactlyOnceWith(123);
+    expect(api.getDocumentPreview).toHaveBeenCalledTimes(2);
+    expect(api.getDocumentWerklijst).toHaveBeenCalledTimes(2);
+  });
+
+  it.each([
+    [409, "De bon is in gebruik. Open het voorbeeld opnieuw."],
+    [403, "Definitief maken is uitgeschakeld of niet toegestaan."],
+  ])("shows an actionable message on HTTP %i and never retries", async (status, message) => {
+    const user = userEvent.setup();
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+    vi.mocked(api.getDocumentWerklijst).mockResolvedValue({ items: [], hasMore: false });
+    vi.mocked(api.getDocumentPreview).mockResolvedValue(order);
+    vi.mocked(api.finaliseerOrderbevestiging).mockRejectedValueOnce(new ApiError(status, "Conflict", "De bon is in gebruik."));
+    render(<DocumentenPage />);
+    await openOrder(user);
+    await user.click(await screen.findByRole("button", { name: "Definitief maken" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(message);
+    expect(api.finaliseerOrderbevestiging).toHaveBeenCalledTimes(1);
   });
 });

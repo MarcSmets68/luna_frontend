@@ -57,6 +57,22 @@ describe("/api/backend proxy route", () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
+  it("forwards only the exact same-origin finalisation POST for an order confirmation", async () => {
+    const path = "/documenten/orderbevestiging/123/definitief";
+    const headers = { cookie: "luna.auth.token=abc", origin: "http://localhost:3000" };
+    fetchMock.mockResolvedValueOnce(upstreamJson({ error: { message: "Niet meer open" } }, 409));
+    const response = await POST(request(path, { method: "POST", headers }));
+    expect(response.status).toBe(409);
+    expect(sent()[0]).toBe(`${BACKEND}${path}`);
+    expect(sent()[1].headers["X-Auth-Token"]).toBe("abc");
+    await expect(POST(request(path, { method: "POST", headers: { ...headers, origin: "https://external.example" } })))
+      .resolves.toHaveProperty("status", 403);
+    await expect(PUT(request(path, { method: "PUT", headers }))).resolves.toHaveProperty("status", 405);
+    await expect(POST(request("/documenten/offerte/123/definitief", { method: "POST", headers })))
+      .resolves.toHaveProperty("status", 405);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
   it("allows authenticated repair reads and forwards an empty repair DELETE response", async () => {
     const headers = { cookie: "luna.auth.token=abc" };
     const preview = await GET(request("/herstel/rapporten/35/preview", { headers }));

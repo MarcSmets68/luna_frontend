@@ -1,9 +1,18 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { getDocumentPdf, getDocumentPreview, getDocumentWerklijst } from "../documenten";
+import { finaliseerOrderbevestiging, getDocumentPdf, getDocumentPreview, getDocumentWerklijst } from "../documenten";
 
 afterEach(() => {
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
+});
+
+it("finalises an order confirmation via a separate bodyless POST", async () => {
+  vi.stubEnv("API_BASE_URL", "");
+  const fetchMock = vi.fn(async () => new Response('{"bonnr":91,"stempel":"V"}'));
+  vi.stubGlobal("fetch", fetchMock);
+  await expect(finaliseerOrderbevestiging(91)).resolves.toEqual({ bonnr: 91, stempel: "V" });
+  expect(fetchMock).toHaveBeenCalledWith(expect.stringMatching(/\/documenten\/orderbevestiging\/91\/definitief$/),
+    expect.objectContaining({ method: "POST", body: undefined }));
 });
 
 it("uses bodyless GET for worklist paging, preview, PDF and reprint", async () => {
