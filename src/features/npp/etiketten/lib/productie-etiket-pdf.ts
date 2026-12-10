@@ -460,11 +460,12 @@ export function montagebonPdf(data: MontagebonData): jsPDF {
   doc.setFillColor(254, 243, 199);
   doc.setDrawColor(217, 119, 6);
   doc.rect(14, 25, 269, 8.5, "FD");
-  doc.setTextColor(120, 53, 15).setFont("helvetica", "bold").setFontSize(8.5);
+  doc.setTextColor(120, 53, 15).setFont("helvetica", "bold").setFontSize(7.8);
   doc.text(
     "ALLEEN LEZEN (afwijking t.o.v. V12 LstMontage.p): bestaande serienummers (bon_led.opm) worden ongewijzigd getoond en nooit herberekend; voorraad/reservatie live zonder terugschrijven.",
     16,
     30.3,
+    { maxWidth: 265 },
   );
   doc.setTextColor(0, 0, 0);
 
