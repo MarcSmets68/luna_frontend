@@ -73,3 +73,9 @@ export function finaliseerOrderbevestiging(bonnr: number) {
     "POST", `/documenten/orderbevestiging/${pathSegment(bonnr)}/definitief`,
   );
 }
+
+export function finaliseerHandelsdocument(soort: "verzendnota" | "factuur", nummer: number) {
+  return request<{ stempel: "V" | "B" | "D" }>(
+    "POST", `/documenten/${soort}/${pathSegment(nummer)}/definitief`,
+  );
+}

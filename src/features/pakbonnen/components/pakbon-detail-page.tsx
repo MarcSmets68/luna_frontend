@@ -13,7 +13,6 @@ import {
   deletePakbon,
   getPakbon,
   getPaklijnen,
-  updatePakbon,
   type PakbonItem,
   type PaklijnItem,
 } from "@/lib/api-client";
@@ -58,7 +57,6 @@ export function PakbonDetailPage({
   const [editOpen, setEditOpen] = useState(false);
   const [missing, setMissing] = useState(false);
   const [reloading, setReloading] = useState(false);
-  const [printing, setPrinting] = useState(false);
   const [pickOpen, setPickOpen] = useState(startPick);
   const [picking, setPicking] = useState(false);
   const [pickError, setPickError] = useState<string | null>(null);
@@ -102,25 +100,12 @@ export function PakbonDetailPage({
     }
   }
 
-  async function handlePrint() {
-    setPrinting(true);
+  function handlePrint() {
     setActionError(null);
     try {
       downloadPakbonPdf(current, lijnen);
-      if (!current.afgedrukt) {
-        try {
-          await updatePakbon(current.paknr, { afgedrukt: true });
-          setCurrent((prev) => ({ ...prev, afgedrukt: true }));
-        } catch (e) {
-          setActionError(
-            `PDF aangemaakt, maar afdrukstatus opslaan mislukt: ${e instanceof Error ? e.message : "Onbekende fout"}`
-          );
-        }
-      }
     } catch (e) {
       setActionError(e instanceof Error ? e.message : "Afdrukken van de pakbon mislukt.");
-    } finally {
-      setPrinting(false);
     }
   }
 
@@ -179,8 +164,7 @@ export function PakbonDetailPage({
           <Button
             variant="outline"
             size="sm"
-            onClick={() => void handlePrint()}
-            disabled={printing}
+            onClick={handlePrint}
           >
             Afdrukken
           </Button>
