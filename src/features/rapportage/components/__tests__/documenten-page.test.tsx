@@ -10,6 +10,10 @@ vi.mock("@/lib/api/documenten", async (importOriginal) => ({
   getDocumentWerklijst: vi.fn(),
   getDocumentPreview: vi.fn(),
   getDocumentPdf: vi.fn(),
+  getDocumentenConfig: vi.fn(),
+  getOpvolglijst: vi.fn(),
+  getAanmaningSelectie: vi.fn(),
+  registreerAanmaning: vi.fn(),
   finaliseerHandelsdocument: vi.fn(),
   finaliseerOrderbevestiging: vi.fn(),
 }));
@@ -31,6 +35,23 @@ const fixture: api.DocumentVoorbeeld = {
   ontbrekendeV12Layouts: ["offerte-variant"],
 };
 const order = { ...fixture, soort: "orderbevestiging", titel: "Orderbevestiging", versie: 0 } as const;
+const reminder = { ...fixture, soort: "aanmaning", titel: "Aanmaning", nummer: 11790, versie: 0, taal: "nl" } as const;
+const belrij = { nummer: 91001, klnr: 11790, naam: "ZTEST", bedrag: 98, saldo: 98, datum: "2026-12-01", swProforma: false };
+
+async function openHerinnering(enabled: boolean) {
+  const user = userEvent.setup();
+  vi.mocked(api.getDocumentWerklijst).mockResolvedValue({ items: [], hasMore: false });
+  vi.mocked(api.getOpvolglijst).mockResolvedValueOnce({ items: [belrij], hasMore: false })
+    .mockResolvedValue({ items: [], hasMore: false });
+  vi.mocked(api.getDocumentPreview).mockResolvedValue(reminder);
+  vi.mocked(api.getDocumentenConfig).mockResolvedValue({ aanmaningWritesEnabled: enabled });
+  vi.mocked(api.getAanmaningSelectie).mockResolvedValue({ selectie: "snapshot" });
+  render(<DocumentenPage />);
+  await user.click(screen.getByRole("button", { name: "Bellijst" }));
+  const lijst = within(screen.getByRole("region", { name: "Bellijst" }));
+  await user.click(await lijst.findByRole("button", { name: "Voorbeeld bekijken" }));
+  return { user, lijst };
+}
 
 async function openOrder(user: ReturnType<typeof userEvent.setup>) {
   await user.selectOptions(screen.getByLabelText("Documenttype"), "orderbevestiging");
@@ -45,6 +66,44 @@ afterEach(() => {
 });
 
 describe("Documenten afdrukken", () => {
+  it("registers only after the dispatch checkbox and refreshes preview and bellijst", async () => {
+    vi.mocked(api.registreerAanmaning).mockResolvedValue({ klnr: 11790, niveau: 1, bijgewerkt: 1 });
+    const { user, lijst } = await openHerinnering(true);
+    const confirmatie = await screen.findByRole("checkbox", { name: "Ik bevestig dat de aanmaning al verzonden is." });
+    const registreer = screen.getByRole("button", { name: "Aanmaning registreren" });
+    expect(registreer).toBeDisabled();
+    expect(api.registreerAanmaning).not.toHaveBeenCalled();
+    await user.click(confirmatie);
+    await user.click(registreer);
+    expect(await screen.findByText("Aanmaning 1 geregistreerd voor klant 11790.")).toBeVisible();
+    expect(api.registreerAanmaning).toHaveBeenCalledExactlyOnceWith(11790, { facnr: 91001, niveau: 1 }, "snapshot");
+    expect(await lijst.findByText("Geen resultaten voor deze fase.")).toBeVisible();
+    expect(api.getDocumentPreview).toHaveBeenCalledTimes(2);
+  });
+
+  it("leaves registration disabled when the feature flag is off", async () => {
+    await openHerinnering(false);
+    expect(await screen.findByText("Aanmaningen registreren is uitgeschakeld.")).toBeVisible();
+    expect(screen.getByRole("button", { name: "Aanmaning registreren" })).toBeDisabled();
+    expect(api.getAanmaningSelectie).not.toHaveBeenCalled();
+    expect(api.registreerAanmaning).not.toHaveBeenCalled();
+  });
+
+  it("opens and pages the read-only afhaallijst", async () => {
+    const user = userEvent.setup();
+    const rij = { nummer: 92001, klnr: 11790, naam: "ZTEST", bedrag: 90, datum: null, plaatsing: false };
+    vi.mocked(api.getDocumentWerklijst).mockResolvedValue({ items: [], hasMore: false });
+    vi.mocked(api.getOpvolglijst).mockResolvedValueOnce({ items: [rij], hasMore: true })
+      .mockResolvedValueOnce({ items: [], hasMore: false });
+    render(<DocumentenPage />);
+    await user.click(screen.getByRole("button", { name: "Afhaallijst" }));
+    expect(await screen.findByText("Pakbon 92001")).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Volgende pagina" }));
+    expect(await screen.findByText("Geen resultaten voor deze fase.")).toBeVisible();
+    expect(api.getOpvolglijst).toHaveBeenLastCalledWith("afhaallijst", 1, false, rij);
+    expect(api.registreerAanmaning).not.toHaveBeenCalled();
+  });
+
   it("opens the exact quote version from the worklist with the chosen layout and no price column", async () => {
     const user = userEvent.setup();
     vi.mocked(api.getDocumentWerklijst).mockResolvedValue({ items: [{ ...sleutel, code: "OFF", stempel: "O" }], hasMore: false });
