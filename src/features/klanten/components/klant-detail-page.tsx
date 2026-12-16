@@ -32,6 +32,26 @@ import {
   type UpdateKlantPayload,
 } from "@/lib/api-client";
 
+export type KlantDossierSectie = "offertes" | "orders" | "adressen" | "contacten" | "kortingen" | "facturen";
+
+const SECTIE_LABELS: Record<KlantDossierSectie, string> = {
+  offertes: "Offertes",
+  orders: "Orders",
+  adressen: "Adressen",
+  contacten: "Contactpersonen",
+  kortingen: "Kortingen",
+  facturen: "Facturen",
+};
+
+function SectieLoadError({ sectie, message }: { sectie: KlantDossierSectie; message?: string }) {
+  if (message === undefined) return null;
+  return (
+    <p role="alert" className="mb-4 rounded-md bg-warning-bg px-3 py-2 text-sm text-warning-fg">
+      {SECTIE_LABELS[sectie]} konden niet geladen worden: {message}
+    </p>
+  );
+}
+
 function formatSaldo(value: number): string {
   return value.toLocaleString("nl-BE", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
@@ -133,6 +153,7 @@ export function KlantDetailPage({
   facturenPage,
   facturenHasMore,
   backHref = "/klanten",
+  loadErrors = {},
 }: {
   klant: KlantItem;
   offertes: OfferteItem[];
@@ -148,6 +169,8 @@ export function KlantDetailPage({
   facturenPage: number;
   facturenHasMore: boolean;
   backHref?: string;
+  /** Dossier sections whose backend call failed; shown with an empty list. */
+  loadErrors?: Partial<Record<KlantDossierSectie, string>>;
 }) {
   const router = useRouter();
   const dossierQuery = new URLSearchParams();
@@ -411,14 +434,17 @@ export function KlantDetailPage({
         </TabsContent>
 
         <TabsContent value="adressen">
+          <SectieLoadError sectie="adressen" message={loadErrors.adressen} />
           <KlantAdressenList items={adressen} />
         </TabsContent>
 
         <TabsContent value="contactpersonen">
+          <SectieLoadError sectie="contacten" message={loadErrors.contacten} />
           <KlantContactenList items={contacten} />
         </TabsContent>
 
         <TabsContent value="offertes">
+          <SectieLoadError sectie="offertes" message={loadErrors.offertes} />
           <KlantOffertesList
             backHref={backHref}
             klnr={klant.klnr}
@@ -430,6 +456,7 @@ export function KlantDetailPage({
         </TabsContent>
 
         <TabsContent value="orders">
+          <SectieLoadError sectie="orders" message={loadErrors.orders} />
           <KlantOrdersList
             backHref={backHref}
             klnr={klant.klnr}
@@ -441,6 +468,7 @@ export function KlantDetailPage({
         </TabsContent>
 
         <TabsContent value="financieel">
+          <SectieLoadError sectie="facturen" message={loadErrors.facturen} />
           <KlantFacturenList
             klnr={klant.klnr}
             items={facturen}
@@ -450,6 +478,7 @@ export function KlantDetailPage({
         </TabsContent>
 
         <TabsContent value="kortingen">
+          <SectieLoadError sectie="kortingen" message={loadErrors.kortingen} />
           <KlantKortingenList items={kortingen} />
         </TabsContent>
       </Tabs>
