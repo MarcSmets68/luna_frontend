@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PageHeader } from "@/components/ui/page-header";
 import {
-  documentSoorten, finaliseerOrderbevestiging, getDocumentPdf, getDocumentPreview, getDocumentWerklijst,
+  documentSoorten, finaliseerHandelsdocument, finaliseerOrderbevestiging, getDocumentPdf, getDocumentPreview, getDocumentWerklijst,
   type DocumentLayout, type DocumentSleutel, type DocumentSoort, type DocumentVoorbeeld, type WerkItem,
 } from "@/lib/api/documenten";
 import { ApiError } from "@/lib/api/http";
@@ -184,27 +184,39 @@ export function DocumentenPage() {
     }
   }
 
+  const finaliseerbaar = preview?.doc.stempel === "O" &&
+    (preview.doc.soort === "orderbevestiging" || preview.doc.soort === "verzendnota" || preview.doc.soort === "factuur");
+
   async function definitiefMaken() {
-    if (!preview || preview.doc.soort !== "orderbevestiging" || preview.doc.stempel !== "O" || busy) return;
+    if (!preview || !finaliseerbaar || busy) return;
     const { doc, layout } = preview;
+    const { soort, nummer } = doc;
+    if (soort !== "orderbevestiging" && soort !== "verzendnota" && soort !== "factuur") return;
+    const naam = soort === "orderbevestiging" ? "Orderbevestiging" : soort === "verzendnota" ? "Pakbon" : doc.titel;
+    const gevolgen = soort === "orderbevestiging"
+      ? "De stempel gaat van O naar V (of B/D bij levering) en de klant- en voorraadbesteltellers worden geboekt."
+      : soort === "verzendnota"
+        ? "De verzendnota wordt verwerkt. Nog niet gevalideerde leveringen worden geboekt."
+        : "De factuurgegevens en het saldo worden geboekt; artikelregels zonder pakbon kunnen de voorraad wijzigen.";
     if (!window.confirm(
-      `Orderbevestiging ${doc.nummer} definitief maken? Dit is onomkeerbaar via deze actie. ` +
-      "De stempel gaat van O naar V (of B/D bij levering) en de klant- en voorraadbesteltellers worden geboekt.",
+      `${naam} ${nummer} definitief maken? Dit is onomkeerbaar via deze actie. ${gevolgen}`,
     )) return;
 
     setBusy(true);
     setError("");
     setMelding("");
     try {
-      const result = await finaliseerOrderbevestiging(doc.nummer);
-      setMelding(`Orderbevestiging ${result.bonnr} is definitief (stempel ${result.stempel}).`);
+      const result = soort === "orderbevestiging"
+        ? await finaliseerOrderbevestiging(nummer)
+        : await finaliseerHandelsdocument(soort, nummer);
+      setMelding(`${naam} ${nummer} is definitief (stempel ${result.stempel}).`);
       setPreview(undefined);
       setWerkError("");
       setWerkRevisie((previous) => previous + 1);
       try {
         setPreview({ doc: await getDocumentPreview(doc, layout), layout });
       } catch {
-        setError("De orderbevestiging is definitief, maar het bijgewerkte voorbeeld kon niet worden geladen.");
+        setError(`${naam} is definitief, maar het bijgewerkte voorbeeld kon niet worden geladen.`);
       }
     } catch (err) {
       if (err instanceof ApiError && err.status === 403) {
@@ -212,7 +224,7 @@ export function DocumentenPage() {
       } else {
         setPreview(undefined);
         setError(err instanceof ApiError && err.status === 409
-          ? `${err.backendMessage ?? "De orderbevestiging is niet meer open of is in gebruik."} Open het voorbeeld opnieuw.`
+          ? `${err.backendMessage ?? `${naam} is niet meer open of is in gebruik.`} Open het voorbeeld opnieuw.`
           : "Definitief maken kon niet worden bevestigd. Open het voorbeeld opnieuw om de stempel te controleren.");
       }
     } finally {
@@ -258,7 +270,7 @@ export function DocumentenPage() {
           <div className="flex flex-wrap gap-2">
             <Button variant="outline" disabled={busy} onClick={() => void uitvoer(false)}>PDF downloaden</Button>
             <Button variant="outline" disabled={busy} onClick={() => void uitvoer(true)}>Herdruk openen</Button>
-            {preview.doc.soort === "orderbevestiging" && preview.doc.stempel === "O" && (
+            {finaliseerbaar && (
               <Button disabled={busy} onClick={() => void definitiefMaken()}>Definitief maken</Button>
             )}
           </div>

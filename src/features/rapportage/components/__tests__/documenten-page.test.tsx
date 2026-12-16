@@ -10,6 +10,7 @@ vi.mock("@/lib/api/documenten", async (importOriginal) => ({
   getDocumentWerklijst: vi.fn(),
   getDocumentPreview: vi.fn(),
   getDocumentPdf: vi.fn(),
+  finaliseerHandelsdocument: vi.fn(),
   finaliseerOrderbevestiging: vi.fn(),
 }));
 
@@ -143,6 +144,31 @@ describe("Documenten afdrukken", () => {
     expect(api.finaliseerOrderbevestiging).toHaveBeenCalledExactlyOnceWith(123);
     expect(api.getDocumentPreview).toHaveBeenCalledTimes(2);
     expect(api.getDocumentWerklijst).toHaveBeenCalledTimes(2);
+  });
+
+  it.each([
+    ["verzendnota", "Pakbon", "V"],
+    ["factuur", "Factuur", "B"],
+  ] as const)("makes an open %s definitive only after confirmation", async (soort, titel, stempel) => {
+    const user = userEvent.setup();
+    const doc = { ...fixture, soort, titel, versie: 0 };
+    vi.spyOn(window, "confirm").mockReturnValueOnce(false).mockReturnValueOnce(true);
+    vi.mocked(api.getDocumentWerklijst).mockResolvedValue({ items: [], hasMore: false });
+    vi.mocked(api.getDocumentPreview).mockResolvedValueOnce(doc).mockResolvedValueOnce({ ...doc, stempel });
+    vi.mocked(api.finaliseerHandelsdocument).mockResolvedValueOnce({ stempel });
+    render(<DocumentenPage />);
+    await user.selectOptions(screen.getByLabelText("Documenttype"), soort);
+    await user.type(screen.getByLabelText("Documentnummer"), "123");
+    await user.click(screen.getByRole("button", { name: "Voorbeeld bekijken" }));
+    const action = await screen.findByRole("button", { name: "Definitief maken" });
+    expect(api.finaliseerHandelsdocument).not.toHaveBeenCalled();
+    await user.click(action);
+    expect(api.finaliseerHandelsdocument).not.toHaveBeenCalled();
+    await user.click(action);
+    expect(await screen.findByText(`${titel} 123 is definitief (stempel ${stempel}).`)).toBeVisible();
+    expect(api.finaliseerHandelsdocument).toHaveBeenCalledExactlyOnceWith(soort, 123);
+    expect(await screen.findByRole("article", { name: titel })).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Definitief maken" })).not.toBeInTheDocument();
   });
 
   it.each([

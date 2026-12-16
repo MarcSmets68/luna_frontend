@@ -113,12 +113,12 @@ describe("PakbonDetailPage", () => {
     expect(await screen.findByText("Offline")).toBeInTheDocument();
     expect(screen.getByText("Sectie groen")).toBeInTheDocument();
   });
-  it("downloads a price-free PDF and marks it printed", async () => {
+  it("downloads a price-free PDF without marking it printed", async () => {
     show(); await userEvent.click(screen.getByRole("button", { name: "Afdrukken" }));
     await waitFor(() => expect(mocks.save).toHaveBeenCalledWith("pakbon-500.pdf"));
-    expect(mocks.update).toHaveBeenCalledWith(500, { afgedrukt: true });
+    expect(mocks.update).not.toHaveBeenCalled();
     expect(mocks.table.mock.calls[1][1].head).toEqual([["Artikelnr", "Omschrijving", "Aantal"]]);
-    expect(screen.getByText("Afgedrukt").parentElement).toHaveTextContent("Ja");
+    expect(screen.getByText("Afgedrukt").parentElement).toHaveTextContent("Nee");
     expect(mocks.text.mock.calls.filter(([text]) => text === "Verzendnota 500")).toHaveLength(1);
     expect(mocks.text).toHaveBeenCalledWith("*500*", 170, 29, { align: "center" });
     expect(mocks.text).toHaveBeenCalledWith("Totaal aantal items : 0", 15, 104);
@@ -145,12 +145,6 @@ describe("PakbonDetailPage", () => {
     expect(body[2][0].styles).toEqual({ fontStyle: "italic" });
     expect(body[3][0].styles).toEqual({ fontStyle: "italic" });
     expect(body[4]).toEqual(["LED", "Sectie groen", "1,5"]);
-  });
-  it("keeps the download on print-status failure and does not remark printed documents", async () => {
-    show(); mocks.update.mockRejectedValue(new Error("Status geweigerd"));
-    await userEvent.click(screen.getByRole("button", { name: "Afdrukken" }));
-    expect(await screen.findByText(/PDF aangemaakt, maar/)).toHaveTextContent("Status geweigerd");
-    expect(mocks.save).toHaveBeenCalled();
   });
   it("does not update an already printed document", async () => {
     show({ afgedrukt: true }); await userEvent.click(screen.getByRole("button", { name: "Afdrukken" }));

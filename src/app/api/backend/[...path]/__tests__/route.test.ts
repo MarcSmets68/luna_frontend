@@ -73,6 +73,18 @@ describe("/api/backend proxy route", () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
+  it.each(["verzendnota", "factuur"])("forwards only the exact finalisation POST for %s", async (soort) => {
+    const path = `/documenten/${soort}/123/definitief`;
+    const headers = { cookie: "luna.auth.token=abc", origin: "http://localhost:3000" };
+    fetchMock.mockResolvedValueOnce(upstreamJson({ stempel: "V" }));
+    await expect(POST(request(path, { method: "POST", headers }))).resolves.toHaveProperty("status", 200);
+    expect(sent()[0]).toBe(`${BACKEND}${path}`);
+    await expect(POST(request(path, { method: "POST", headers: { ...headers, origin: "https://external.example" } })))
+      .resolves.toHaveProperty("status", 403);
+    await expect(PUT(request(path, { method: "PUT", headers }))).resolves.toHaveProperty("status", 405);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
   it("allows authenticated repair reads and forwards an empty repair DELETE response", async () => {
     const headers = { cookie: "luna.auth.token=abc" };
     const preview = await GET(request("/herstel/rapporten/35/preview", { headers }));
