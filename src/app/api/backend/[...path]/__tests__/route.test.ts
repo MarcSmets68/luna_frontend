@@ -96,6 +96,20 @@ describe("/api/backend proxy route", () => {
     await expect(deleted.text()).resolves.toBe("");
   });
 
+  it("forwards the explicit afkeur POST but never allows writes to the rappel", async () => {
+    const path = "/documenten/afkeurrapport/123/boeken";
+    const headers = { cookie: "luna.auth.token=abc", origin: "http://localhost:3000" };
+    fetchMock.mockResolvedValueOnce(upstreamJson({ error: { message: "Niet meer open" } }, 409));
+    await expect(POST(request(path, { method: "POST", headers }))).resolves.toHaveProperty("status", 409);
+    expect(sent()[0]).toBe(`${BACKEND}${path}`);
+    await expect(POST(request(path, { method: "POST", headers: { ...headers, origin: "https://external.example" } })))
+      .resolves.toHaveProperty("status", 403);
+    await expect(POST(request("/documenten/afkeurrapport/rappel", { method: "POST", headers })))
+      .resolves.toHaveProperty("status", 405);
+    await expect(PUT(request(path, { method: "PUT", headers }))).resolves.toHaveProperty("status", 405);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
   it("forwards master data to its own route with the exact encoded SKU in the query", async () => {
     const body = '{"revision":"abc","velden":{"merk":"NomaLED"}}';
     const res = await PUT(request("/artikelbeheer?artnr=100%25.A%20B", {
