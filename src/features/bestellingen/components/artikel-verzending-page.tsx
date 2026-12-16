@@ -10,6 +10,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { formatDatum } from "@/lib/format";
 import { verwerkArtikelVerzending, type ArtikelVerzendregel } from "@/lib/api/ontvangst-pick";
 import { leveranciersnummerFout, parseLeveranciersnummer } from "../lib/leveranciersnummer";
+import { EtiketPdfKnop } from "./etiket-pdf-knop";
 
 function rowKey(row: ArtikelVerzendregel) {
   return JSON.stringify([row.artnr, row.datum, row.lijnnr]);
@@ -28,6 +29,7 @@ export function ArtikelVerzendingPage({ levnr, supplierInput, items, error, writ
   const [selected, setSelected] = useState<ArtikelVerzendregel | null>(null);
   const [pending, setPending] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const [verzendEtiket, setVerzendEtiket] = useState<ArtikelVerzendregel | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [invalidSupplier, setInvalidSupplier] = useState(supplierInput !== undefined && levnr === null);
   const [hideSupplierResults, setHideSupplierResults] = useState(false);
@@ -42,7 +44,8 @@ export function ArtikelVerzendingPage({ levnr, supplierInput, items, error, writ
     try {
       const result = await verwerkArtikelVerzending(levnr, selected);
       setProcessed((previous) => [...previous, rowKey(selected)]);
-      setNotice(`Verzending verwerkt: ${result.aantal} × ${selected.artnr}.${result.printVerzending ? " Verzendnota gereed om af te drukken." : ""}`);
+      setNotice(`Verzending verwerkt: ${result.aantal} × ${selected.artnr}.`);
+      setVerzendEtiket(result.printVerzending ? { ...selected, aantal: result.aantal } : null);
       setSelected(null);
     } catch (err) {
       setActionError(err instanceof Error ? err.message : "De verzending kon niet worden verwerkt.");
@@ -87,6 +90,12 @@ export function ArtikelVerzendingPage({ levnr, supplierInput, items, error, writ
         {invalidSupplier && <p id={supplierErrorId} role="alert" className="mt-1 text-sm text-destructive">{leveranciersnummerFout}</p>}
       </form>
       {notice && !hideSupplierResults && <p role="status" className="mb-4 text-sm">{notice}</p>}
+      {verzendEtiket && !hideSupplierResults && (
+        <div className="mb-4">
+          <EtiketPdfKnop soort="verzending" artnr={verzendEtiket.artnr} label="Verzendetiket-PDF"
+            regel={{ ordnr: verzendEtiket.ordnr, lijnnr: verzendEtiket.olijnnr, aantal: verzendEtiket.aantal, dozen: 1 }} />
+        </div>
+      )}
       {error && !hideSupplierResults && <p role="alert" className="mb-4 text-sm text-destructive">{error}</p>}
       {levnr && !error && !hideSupplierResults && (
         <>
@@ -97,6 +106,7 @@ export function ArtikelVerzendingPage({ levnr, supplierInput, items, error, writ
                 <TableRow>
                   <TableHead>Artikel</TableHead><TableHead>Datum</TableHead><TableHead>Aantal</TableHead>
                   <TableHead>Bestelregel</TableHead><TableHead>Klantorder</TableHead>
+                  <TableHead>Etiket</TableHead>
                   {writesEnabled && <TableHead>Actie</TableHead>}
                 </TableRow>
               </TableHeader>
@@ -108,6 +118,10 @@ export function ArtikelVerzendingPage({ levnr, supplierInput, items, error, writ
                     <TableCell>{row.aantal}</TableCell>
                     <TableCell><Link href={`/bestellingen/${row.ordnr}`} className="underline">{row.ordnr}/{row.olijnnr}</Link></TableCell>
                     <TableCell>{row.bonnr > 0 && <Link href={`/orders/${row.bonnr}`} className="underline">{row.bonnr}/{row.blijnnr}</Link>}</TableCell>
+                    <TableCell>
+                      <EtiketPdfKnop soort="verzending" artnr={row.artnr} label="Doosetiket-PDF"
+                        regel={{ ordnr: row.ordnr, lijnnr: row.olijnnr, aantal: row.aantal, dozen: 1 }} />
+                    </TableCell>
                     {writesEnabled && <TableCell>
                       <Button type="button" size="sm" variant="outline" onClick={() => { setActionError(null); setSelected(row); }}>Verwerken</Button>
                     </TableCell>}

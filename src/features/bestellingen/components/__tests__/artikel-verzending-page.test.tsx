@@ -25,6 +25,7 @@ describe("ArtikelVerzendingPage", () => {
     render(<ArtikelVerzendingPage levnr={272} items={[row]} error={null} writesEnabled={false} returnTo="/bestellingen/12" />);
     expect(screen.getByRole("link", { name: "12/3" })).toHaveAttribute("href", "/bestellingen/12");
     expect(screen.queryByRole("button", { name: "Verwerken" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Doosetiket-PDF" })).toBeEnabled();
   });
 
   it("clears the previous supplier and its actions when an invalid search is submitted", async () => {
@@ -51,6 +52,7 @@ describe("ArtikelVerzendingPage", () => {
     fireEvent.click(screen.getByRole("button", { name: "Verwerken" }));
     fireEvent.click(screen.getByRole("button", { name: "Verzending bevestigen" }));
     expect(await screen.findByRole("status")).toHaveTextContent("Verzending verwerkt: 2 × RAW%01");
+    expect(screen.getByRole("button", { name: "Verzendetiket-PDF" })).toBeEnabled();
     expect(screen.getByText("Geen open artikelverzendingen.")).toBeInTheDocument();
     expect(write).toHaveBeenCalledWith(272, expect.objectContaining({ artnr: "RAW%01", datum: "2026-12-08", lijnnr: 8 }));
   });

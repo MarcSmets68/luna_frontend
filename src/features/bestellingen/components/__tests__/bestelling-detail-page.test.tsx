@@ -3,6 +3,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { BestellingDetailPage } from "../bestelling-detail-page";
 import * as apiClient from "@/lib/api-client";
 import * as ontvangstApi from "@/lib/api/ontvangst-pick";
+import * as etikettenApi from "@/lib/api/etiketten";
+import * as etiketPdf from "../../lib/etiket-pdf";
 import type { BestelorderItem, BestelorderLijnItem } from "@/lib/api-client";
 
 const mockBestelling: BestelorderItem = {
@@ -54,13 +56,55 @@ describe("BestellingDetailPage", () => {
     vi.restoreAllMocks();
   });
 
+  it("dates a partial stock receipt label at booking, not at the expected delivery date", async () => {
+    const bookedAt = new Date("2026-07-18T10:00:00.000Z");
+    vi.setSystemTime(bookedAt);
+    const artikel = { artnr: "ART-1", nummer: 123, barcodeType: "99012" } as etikettenApi.ArtikelEtiket;
+    vi.spyOn(etikettenApi, "getArtikelEtiket").mockResolvedValue(artikel);
+    vi.spyOn(etikettenApi, "getBestelregelEtiket").mockResolvedValue({ bonnr: 0 } as etikettenApi.BestelregelEtiket);
+    const pdf = vi.spyOn(etiketPdf, "artikelEtiketPdf").mockReturnValue({ save: vi.fn() } as unknown as ReturnType<typeof etiketPdf.artikelEtiketPdf>);
+    vi.spyOn(ontvangstApi, "getOntvangstSaldo").mockResolvedValue({ teLeveren: 5, ontvangbaar: 5, wachtOpVerzending: 0 });
+    vi.spyOn(ontvangstApi, "boekOntvangst").mockResolvedValue({
+      aantal: 2, teLeveren: 3, levDatum: "2026-08-01", lijnStempel: "B", orderStempel: "B",
+      voorraad: 2, gereserveerd: 0, mailControle: false, printEtiket: true,
+    });
+    try {
+      render(<BestellingDetailPage bestelling={mockBestelling} lijnen={[{ ...mockLijnen[0], bonnr: 0 }]} ontvangstEnabled writesEnabled />);
+      fireEvent.click(await screen.findByRole("button", { name: "Ontvangen" }));
+      const field = await screen.findByRole("spinbutton", { name: "Aantal ontvangen" });
+      await waitFor(() => expect(field).toHaveValue(5));
+      fireEvent.change(field, { target: { value: "2" } });
+      fireEvent.click(screen.getByRole("button", { name: "Ontvangst boeken" }));
+      fireEvent.click(await screen.findByRole("button", { name: "Ontvangstetiket-PDF" }));
+      await waitFor(() => expect(pdf).toHaveBeenCalledWith(artikel, bookedAt.toISOString(), true));
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("keeps receipt off by default but retains the separate read-only shipment link", () => {
     render(<BestellingDetailPage bestelling={mockBestelling} lijnen={mockLijnen} />);
     expect(screen.queryByRole("button", { name: "Ontvangen" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Etiket besteld aantal" })).toBeEnabled();
     expect(screen.getByText("Ontvangst is tijdelijk uitgeschakeld.")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Artikelverzending" })).toHaveAttribute(
       "href", "/bestellingen/verzending?levnr=655&returnTo=%2Fbestellingen%2F2169001",
     );
+  });
+
+  it("uses the configured article paper size for a stock label before booking", async () => {
+    const artikel = { artnr: "ART-1", nummer: 123, barcodeType: "99012" } as etikettenApi.ArtikelEtiket;
+    vi.spyOn(etikettenApi, "getArtikelEtiket").mockResolvedValue(artikel);
+    const orderContext = vi.spyOn(etikettenApi, "getBestelregelEtiket");
+    const doc = etiketPdf.artikelEtiketPdf(artikel);
+    vi.spyOn(doc, "save").mockReturnValue(doc);
+    const pdf = vi.spyOn(etiketPdf, "artikelEtiketPdf").mockReturnValue(doc);
+    render(<BestellingDetailPage bestelling={mockBestelling} lijnen={[{ ...mockLijnen[0], bonnr: 0 }]} />);
+    fireEvent.click(screen.getByRole("button", { name: "Artikeletiket-PDF" }));
+    await waitFor(() => expect(pdf).toHaveBeenCalledWith(artikel, undefined, false));
+    expect(orderContext).not.toHaveBeenCalled();
+    expect(doc.internal.pageSize.getWidth()).toBeCloseTo(89);
+    expect(doc.internal.pageSize.getHeight()).toBeCloseTo(36);
   });
 
   it.each([
@@ -105,6 +149,7 @@ describe("BestellingDetailPage", () => {
     fireEvent.change(field, { target: { value: "2" } });
     fireEvent.click(screen.getByRole("button", { name: "Ontvangst boeken" }));
     expect(await screen.findByText("Ontvangst geboekt: 2. Rest: 3. Gereserveerd: 1. Naar voorraad: 1.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Ontvangstetiket-PDF" })).toBeEnabled();
     expect(book).toHaveBeenCalledWith(2169001, 10, expect.objectContaining({ verwachtTeLeveren: 5, aantal: 2 }));
     expect(screen.getByText("Backorder")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Leverdatum wijzigen lijn 10" }));
