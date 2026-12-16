@@ -12,6 +12,7 @@ import {
   deleteOfflijn,
   getArtikelScan,
   getArtikelen,
+  getBonnen,
   getBoxOverzicht,
   getKwaliteitscontroleQueue,
   getKwaliteitscontroleSession,
@@ -302,6 +303,54 @@ describe("getPakbonnen", () => {
     expect(url).toContain("paknr=5");
     expect(url).toContain("naam=CONE");
     expect(url).toContain("projectnr=1");
+  });
+
+  it.each([
+    ["Lichttechniek Waasland Bvba", "Lichttechniek%20Waasland%20Bvba"],
+    ["Licht + Techniek", "Licht%20%2B%20Techniek"],
+  ])("percent-encodes spaces and literal pluses in the customer filter (%s)", async (naam, encodedNaam) => {
+    const backend = "http://pasoe.test/web";
+    vi.stubEnv("API_BASE_URL", backend);
+    try {
+      const fetchMock = vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({ items: [], page: 1, pageSize: 25, hasMore: false }),
+      });
+      vi.stubGlobal("fetch", fetchMock);
+
+      await getPakbonnen({ naam });
+
+      expect(fetchMock).toHaveBeenCalledWith(
+        `${backend}/pakbon?naam=${encodedNaam}&page=1&pageSize=25`,
+        expect.objectContaining({ method: "GET" }),
+      );
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+});
+
+describe("getBonnen", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+  });
+
+  it("percent-encodes spaces in the direct Orders customer filter", async () => {
+    const backend = "http://pasoe.test/web";
+    vi.stubEnv("API_BASE_URL", backend);
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ items: [], page: 1, pageSize: 25, hasMore: false }),
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    await getBonnen({ naam: "Lichttechniek Waasland Bvba" });
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      `${backend}/bon?naam=Lichttechniek%20Waasland%20Bvba&page=1&pageSize=25`,
+      expect.objectContaining({ method: "GET" }),
+    );
   });
 });
 
