@@ -85,6 +85,7 @@ async function forward(request: NextRequest): Promise<Response> {
   const isRead = request.method === "GET" || request.method === "HEAD";
   const isDocumentAction = request.method === "POST" &&
     (/^\/documenten\/(orderbevestiging|verzendnota|factuur)\/[1-9]\d{0,9}\/definitief$/.test(path) ||
+      /^\/documenten\/afkeurrapport\/[1-9]\d{0,9}\/boeken$/.test(path) ||
       /^\/documenten\/aanmaning\/[1-9]\d{0,9}\/registreren$/.test(path));
   if (!isRead && (path === "/documenten" || path.startsWith("/documenten/")) &&
       !isDocumentAction) {
