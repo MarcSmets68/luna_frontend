@@ -1,13 +1,12 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { AUTH_TOKEN_COOKIE, LOGIN_PATH } from "@/features/auth/cookie-names";
+import { AUTH_TOKEN_COOKIE, AUTH_USER_COOKIE, LOGIN_PATH } from "@/features/auth/cookie-names";
+import { parseBackendSession } from "@/features/auth/server/backend-session";
 
 // 1. /dev-users is unreachable in production with a real HTTP 404 (a
 //    notFound() thrown while rendering the page streams with status 200).
 //    The page itself also refuses to render in production (defense in depth).
-// 2. Every route except /login redirects to /login while the httpOnly token
-//    cookie is missing. This only checks presence: the cookie expires together
-//    with the backend session, and a revoked token is caught by the central
-//    401 handling in lib/api/http.ts.
+// 2. Every route except /login redirects to /login without a usable session
+//    cookie. A revoked token is caught by central 401 handling in lib/api/http.ts.
 // API routes are excluded: they answer with their own status codes.
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
@@ -19,14 +18,18 @@ export function proxy(request: NextRequest) {
     return NextResponse.rewrite(new URL("/_dev-users-disabled", request.url));
   }
 
-  if (pathname === LOGIN_PATH || request.cookies.has(AUTH_TOKEN_COOKIE)) {
-    return NextResponse.next();
-  }
+  const session = parseBackendSession(request.cookies.get(AUTH_TOKEN_COOKIE)?.value);
+  if (session) return NextResponse.next();
 
   const loginUrl = request.nextUrl.clone();
   loginUrl.pathname = LOGIN_PATH;
   loginUrl.search = "";
-  return NextResponse.redirect(loginUrl);
+  const response = pathname === LOGIN_PATH ? NextResponse.next() : NextResponse.redirect(loginUrl);
+  if (session === null) {
+    response.cookies.delete(AUTH_TOKEN_COOKIE);
+    response.cookies.delete(AUTH_USER_COOKIE);
+  }
+  return response;
 }
 
 export const config = {

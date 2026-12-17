@@ -1,6 +1,8 @@
 import { cookies } from "next/headers";
 import type { LoginResult } from "@/lib/api-client";
 import { AUTH_TOKEN_COOKIE, AUTH_USER_COOKIE } from "../cookie-names";
+import type { BackendEnvironment } from "../backend-environment";
+import { encodeBackendSession, parseBackendSession } from "./backend-session";
 
 /** Non-sensitive part of the login response - the token is never exposed. */
 export type AuthUser = Omit<LoginResult, "token">;
@@ -23,8 +25,8 @@ function expiryOf(expiresAt: string): { expires?: Date } {
   return Number.isNaN(expires.getTime()) ? {} : { expires };
 }
 
-export async function getAuthToken(): Promise<string | undefined> {
-  return (await cookies()).get(AUTH_TOKEN_COOKIE)?.value || undefined;
+export async function getBackendSession() {
+  return parseBackendSession((await cookies()).get(AUTH_TOKEN_COOKIE)?.value);
 }
 
 /**
@@ -32,7 +34,7 @@ export async function getAuthToken(): Promise<string | undefined> {
  * readable cookie, both expiring at `expiresAt`. Only allowed in server
  * actions and route handlers. Returns the user info (without token).
  */
-export async function setSessionCookies(result: LoginResult): Promise<AuthUser> {
+export async function setSessionCookies(result: LoginResult, backend: BackendEnvironment): Promise<AuthUser> {
   const { token, ...user } = result;
   const store = await cookies();
   const base = {
@@ -41,7 +43,7 @@ export async function setSessionCookies(result: LoginResult): Promise<AuthUser> 
     path: "/",
     ...expiryOf(user.expiresAt),
   };
-  store.set(AUTH_TOKEN_COOKIE, token, { ...base, httpOnly: true });
+  store.set(AUTH_TOKEN_COOKIE, encodeBackendSession(backend, token), { ...base, httpOnly: true });
   store.set(AUTH_USER_COOKIE, JSON.stringify(user), { ...base, httpOnly: false });
   return user;
 }

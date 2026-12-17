@@ -47,6 +47,45 @@ describe("/api/backend proxy route", () => {
     expect(sent()[0]).toBe(`${BACKEND}/artikel/a%20b%25`);
   });
 
+  it("routes a production session to production with its original token", async () => {
+    vi.stubEnv("API_BASE_URL_PRODUCTION", "http://production-fixture/web");
+    await expect(GET(request("/klant", { headers: { cookie: "luna.auth.token=v1:production:abc", "X-Luna-Environment": "production" } })))
+      .resolves.toHaveProperty("status", 200);
+    expect(sent()[0]).toBe("http://production-fixture/web/klant");
+    expect(sent()[1].headers["X-Auth-Token"]).toBe("abc");
+  });
+
+  it("does not forward legacy requests without an environment header to production", async () => {
+    vi.stubEnv("API_BASE_URL_PRODUCTION", "http://production-fixture/web");
+    const response = await POST(request("/klant", {
+      method: "POST",
+      body: "{}",
+      headers: { cookie: "luna.auth.token=v1:production:abc" },
+    }));
+    expect(response.status).toBe(409);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("rejects a write from a stale TEST tab after switching to production", async () => {
+    vi.stubEnv("API_BASE_URL_PRODUCTION", "http://production-fixture/web");
+    const response = await POST(request("/klant", {
+      method: "POST",
+      body: "{}",
+      headers: { cookie: "luna.auth.token=v1:production:abc", "X-Luna-Environment": "test" },
+    }));
+    expect(response.status).toBe(409);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it.each(["v1:production:abc", "v1:unknown:abc"])("expires an unavailable or unknown session without forwarding it (%s)", async (token) => {
+    vi.stubEnv("API_BASE_URL_PRODUCTION", "");
+    const response = await GET(request("/klant", { headers: { cookie: `luna.auth.token=${token}` } }));
+    expect(response.status).toBe(401);
+    expect(response.cookies.get("luna.auth.token")?.value).toBe("");
+    expect(response.cookies.get("luna.auth.user")?.value).toBe("");
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it("keeps document printing read-only and prevents caching the output", async () => {
     const path = "/documenten/offerte/123/pdf?versie=2";
     const headers = { cookie: "luna.auth.token=abc" };

@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { Geist } from "next/font/google";
 import "./globals.css";
 import { UnsavedChangesProvider } from "@/lib/unsaved-changes";
+import { BackendEnvironmentProvider } from "@/features/auth/components/backend-environment-provider";
+import { getBackendSession } from "@/features/auth/server/session-cookies";
 
 // A variable UI face keeps dense ERP data legible at every weight.
 const geist = Geist({
@@ -17,10 +19,15 @@ export const metadata: Metadata = {
 // Force all pages to be dynamic to prevent build-time API calls to localhost
 export const dynamic = 'force-dynamic';
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default async function RootLayout({ children }: LayoutProps<"/">) {
+  const backend = (await getBackendSession())?.backend ?? "test";
   return (
     <html lang="nl" className={`${geist.variable} h-full antialiased`}>
-      <body className="min-h-full flex flex-col"><UnsavedChangesProvider>{children}</UnsavedChangesProvider></body>
+      <body className="min-h-full flex flex-col" data-backend-environment={backend}>
+        <BackendEnvironmentProvider backend={backend}>
+          <UnsavedChangesProvider>{children}</UnsavedChangesProvider>
+        </BackendEnvironmentProvider>
+      </body>
     </html>
   );
 }

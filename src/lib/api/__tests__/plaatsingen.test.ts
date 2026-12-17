@@ -4,7 +4,8 @@ import { MOCK_PLAATSINGEN } from "@/features/plaatsingen/data/mock-plaatsingen";
 
 vi.mock("#api-runtime", () => ({
   apiBaseUrl: () => "http://localhost:8080/web",
-  readTokenFromCookie: async () => "fixture-token",
+  readBackendSession: async () => ({ backend: "test", token: "fixture-token" }),
+  backendExpectationHeaders: () => ({}),
   handleUnauthorized: () => { throw new Error("session-expired"); },
 }));
 

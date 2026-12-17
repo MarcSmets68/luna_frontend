@@ -5,13 +5,20 @@
 // only the server can read it.
 
 import { AUTH_USER_COOKIE, LOGIN_PATH } from "@/features/auth/cookie-names";
+import { BACKEND_ENVIRONMENT_HEADER, type BackendEnvironment, type BackendSession } from "@/features/auth/backend-environment";
 
-export function apiBaseUrl(): string {
+export function apiBaseUrl(backend?: BackendEnvironment): string {
+  void backend;
   return "/api/backend";
 }
 
-export async function readTokenFromCookie(): Promise<string | undefined> {
+export async function readBackendSession(): Promise<BackendSession | undefined> {
   return undefined;
+}
+
+export function backendExpectationHeaders(): Record<string, string> {
+  const backend = typeof document === "undefined" ? undefined : document.body.dataset.backendEnvironment;
+  return backend ? { [BACKEND_ENVIRONMENT_HEADER]: backend } : {};
 }
 
 /**
