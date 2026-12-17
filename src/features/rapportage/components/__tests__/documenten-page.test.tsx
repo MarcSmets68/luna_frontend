@@ -98,6 +98,52 @@ describe("Documenten afdrukken", () => {
     expect(screen.queryByRole("button", { name: "Afkeur boeken" })).not.toBeInTheDocument();
   });
 
+  it("keeps rappel preview, PDF and herdruk after changing layout, but clears rappel when the selection changes", async () => {
+    const user = userEvent.setup();
+    const rappel = { ...afkeur, nummer: 124, titel: "Rappel afkeurrapport", stempel: "V", rappel: true };
+    vi.mocked(api.getDocumentWerklijst).mockResolvedValue({ items: [], hasMore: false });
+    vi.mocked(api.getAfkeurRappel).mockResolvedValue({ items: [{ rapnr: 124, datum: "2026-11-25", leverancier: "Leverancier", artnr: "123.206227" }], hasMore: false });
+    vi.mocked(api.getDocumentPreview).mockResolvedValueOnce(rappel).mockResolvedValueOnce(rappel)
+      .mockResolvedValueOnce(afkeur).mockResolvedValueOnce(rappel).mockResolvedValueOnce({ ...afkeur, nummer: 124 });
+    vi.mocked(api.getDocumentPdf).mockResolvedValue({ bestandsnaam: "rappel-afkeurrapport-124.pdf", mediaType: "application/pdf", base64: btoa("%PDF-1.4") });
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+    vi.spyOn(window, "open").mockReturnValue({ location: { replace: vi.fn() } } as unknown as Window);
+    vi.stubGlobal("URL", Object.assign(class extends URL {}, { createObjectURL: vi.fn().mockReturnValue("blob:document"), revokeObjectURL: vi.fn() }));
+    render(<DocumentenPage />);
+
+    const type = screen.getByLabelText("Documenttype");
+    await user.selectOptions(type, "afkeurrapport");
+    const openRappel = async () => {
+      await user.click(screen.getByRole("button", { name: "Rappel tonen" }));
+      await user.click(await screen.findByRole("button", { name: "Rappel 124" }));
+      expect(await screen.findByRole("article", { name: "Rappel afkeurrapport" })).toBeVisible();
+    };
+    const submit = screen.getByRole("button", { name: "Voorbeeld bekijken" });
+    const layout = expect.objectContaining({ taal: "fr" });
+    await openRappel();
+    await user.selectOptions(screen.getByLabelText("Taal"), "fr");
+    await user.click(submit);
+    expect(api.getDocumentPreview).toHaveBeenLastCalledWith(
+      { soort: "afkeurrapport", nummer: 124, versie: 0, rappelDagen: 14 }, layout,
+    );
+    await user.click(await screen.findByRole("button", { name: "PDF downloaden" }));
+    await user.click(screen.getByRole("button", { name: "Herdruk openen" }));
+    expect(api.getDocumentPdf).toHaveBeenNthCalledWith(1, { ...rappel, rappelDagen: 14 }, layout, false);
+    expect(api.getDocumentPdf).toHaveBeenNthCalledWith(2, { ...rappel, rappelDagen: 14 }, layout, true);
+
+    const number = screen.getByLabelText("Rapportnummer");
+    await user.clear(number);
+    await user.type(number, "123");
+    await user.click(submit);
+    expect(api.getDocumentPreview).toHaveBeenLastCalledWith({ soort: "afkeurrapport", nummer: 123, versie: 0 }, layout);
+
+    await openRappel();
+    await user.selectOptions(type, "offerte");
+    await user.selectOptions(type, "afkeurrapport");
+    await user.click(submit);
+    expect(api.getDocumentPreview).toHaveBeenLastCalledWith({ soort: "afkeurrapport", nummer: 124, versie: 0 }, layout);
+  });
+
   it("opens the exact quote version from the worklist with the chosen layout and no price column", async () => {
     const user = userEvent.setup();
     vi.mocked(api.getDocumentWerklijst).mockResolvedValue({ items: [{ ...sleutel, code: "OFF", stempel: "O" }], hasMore: false });

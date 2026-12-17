@@ -157,6 +157,7 @@ export function DocumentenPage() {
   const [nummer, setNummer] = useState("");
   const [versie, setVersie] = useState("");
   const [layout, setLayout] = useState(defaults);
+  const [rappelDagen, setRappelDagen] = useState<number>();
   const [preview, setPreview] = useState<{ doc: DocumentVoorbeeld; layout: DocumentLayout; rappelDagen?: number; afkeurWritesEnabled?: boolean }>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -177,6 +178,7 @@ export function DocumentenPage() {
   }, [werkSoort, na, werkRevisie]);
 
   async function bekijk(sleutel: DocumentSleutel & { rappelDagen?: number }) {
+    setRappelDagen(sleutel.rappelDagen);
     setBusy(true);
     setError("");
     setMelding("");
@@ -196,7 +198,7 @@ export function DocumentenPage() {
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    void bekijk({ soort, nummer: Number(nummer), versie: soort === "offerte" ? Number(versie) : 0 });
+    void bekijk({ soort, nummer: Number(nummer), versie: soort === "offerte" ? Number(versie) : 0, ...(rappelDagen === undefined ? {} : { rappelDagen }) });
   }
 
   function openWerk(item: WerkItem) {
@@ -323,12 +325,12 @@ export function DocumentenPage() {
         <h2 id="document-zoeken" className="font-semibold">Document openen</h2>
         <form className="grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-4" onSubmit={submit}>
           <label className="grid gap-1 text-sm">Documenttype
-            <select className="h-9 rounded-md border bg-background px-2" value={soort} disabled={busy} onChange={(e) => { setSoort(e.target.value as DocumentSoort); setPreview(undefined); }}>
+            <select className="h-9 rounded-md border bg-background px-2" value={soort} disabled={busy} onChange={(e) => { setSoort(e.target.value as DocumentSoort); setRappelDagen(undefined); setPreview(undefined); }}>
               {documentSoorten.map(([key, label]) => <option key={key} value={key}>{label}</option>)}
             </select>
           </label>
           <label className="grid gap-1 text-sm">{soort === "aanmaning" ? "Klantnummer" : soort === "afkeurrapport" ? "Rapportnummer" : "Documentnummer"}
-            <Input type="number" min={1} max={2147483647} required value={nummer} disabled={busy} onChange={(e) => { setNummer(e.target.value); setPreview(undefined); }} />
+            <Input type="number" min={1} max={2147483647} required value={nummer} disabled={busy} onChange={(e) => { setNummer(e.target.value); setRappelDagen(undefined); setPreview(undefined); }} />
           </label>
           {soort === "offerte" && <label className="grid gap-1 text-sm">Versie<Input type="number" min={0} max={2147483647} required value={versie} disabled={busy} onChange={(e) => { setVersie(e.target.value); setPreview(undefined); }} /></label>}
           {layoutOpties.map(([key, label, opties]) => (
