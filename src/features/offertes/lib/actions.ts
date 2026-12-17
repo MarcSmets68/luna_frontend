@@ -1,6 +1,8 @@
 "use server";
 
 import { getArtikelen } from "@/lib/api-client";
+import type { BackendEnvironment } from "@/features/auth/backend-environment";
+import { getBackendSession } from "@/features/auth/server/session-cookies";
 
 export type ArtikelLookupItem = {
   artnr: string;
@@ -23,10 +25,16 @@ const MAX_ITEMS = 15;
  * the caller (the dropdown renders "Zoeken mislukt").
  */
 export async function zoekArtikelenAction(
-  term: string
-): Promise<{ items: ArtikelLookupItem[]; truncated: boolean }> {
+  term: string,
+  expectedBackend: BackendEnvironment = "test",
+): Promise<{ items: ArtikelLookupItem[]; truncated: boolean; error?: string }> {
   const trimmed = term.trim();
   if (trimmed.length < MIN_ARTNR_CHARS) return { items: [], truncated: false };
+
+  const session = await getBackendSession();
+  if (!session || session.backend !== expectedBackend) {
+    return { items: [], truncated: false, error: "De omgeving is gewijzigd. Vernieuw deze pagina voordat je verdergaat." };
+  }
 
   const [byArtnr, byOmschrijving] = await Promise.all([
     getArtikelen(1, LEG_PAGE_SIZE, { geblokkeerd: false, artnr: trimmed }),

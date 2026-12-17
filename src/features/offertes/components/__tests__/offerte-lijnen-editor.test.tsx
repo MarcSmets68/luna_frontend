@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { OfferteLijnenEditor, type LocalLijn } from "../offerte-lijnen-editor";
 import { ArtikelLookupDropdown } from "../artikel-lookup-dropdown";
 import type { OfflijnItem } from "@/lib/api-client";
+import { BackendEnvironmentProvider } from "@/features/auth/components/backend-environment-provider";
 
 const createOfflijnMock = vi.fn();
 const updateOfflijnMock = vi.fn();
@@ -756,7 +757,7 @@ describe("OfferteLijnenEditor - artikel lookup", () => {
     expect(zoekMock).not.toHaveBeenCalled();
     await advance();
     expect(zoekMock).toHaveBeenCalledTimes(1);
-    expect(zoekMock).toHaveBeenCalledWith("LE");
+    expect(zoekMock).toHaveBeenCalledWith("LE", "test");
   });
 
   it("debounces rapid typing into a single call with the final term", async () => {
@@ -764,7 +765,17 @@ describe("OfferteLijnenEditor - artikel lookup", () => {
     await user.type(newArtnr(), "LED10");
     await advance();
     expect(zoekMock).toHaveBeenCalledTimes(1);
-    expect(zoekMock).toHaveBeenCalledWith("LED10");
+    expect(zoekMock).toHaveBeenCalledWith("LED10", "test");
+  });
+
+  it("sends the rendered PRODUCTIE environment and displays the reload instruction when it no longer matches", async () => {
+    zoekMock.mockResolvedValue({ items: [], truncated: false, error: "De omgeving is gewijzigd. Vernieuw deze pagina voordat je verdergaat." });
+    render(<BackendEnvironmentProvider backend="production"><LocalHarness /></BackendEnvironmentProvider>);
+    await user.type(newArtnr(), "LED");
+    await advance();
+    expect(zoekMock).toHaveBeenCalledWith("LED", "production");
+    expect(screen.getByRole("alert")).toHaveTextContent("Vernieuw deze pagina");
+    expect(within(screen.getByRole("listbox", { name: "Artikelen" })).queryByRole("option")).not.toBeInTheDocument();
   });
 
   it("new line: picking prefills exactly the five fields and leaves others untouched", async () => {

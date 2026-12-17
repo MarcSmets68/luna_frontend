@@ -30,4 +30,16 @@ describe("zoekArtikelenAction - token forwarding", () => {
       expect(init.headers["X-Auth-Token"]).toBe("cookie-token");
     }
   });
+
+  it("does not look up TEST prices for a stale PRODUCTIE quote tab", async () => {
+    const fetchMock = vi.fn().mockImplementation(
+      async () => new Response(JSON.stringify({ items: [], hasMore: false })),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(zoekArtikelenAction("LED", "production")).resolves.toMatchObject({
+      error: "De omgeving is gewijzigd. Vernieuw deze pagina voordat je verdergaat.",
+    });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
 });
