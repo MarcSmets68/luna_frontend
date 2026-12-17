@@ -1,10 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { getInventarisLijst, type LijstArtikel } from "@/lib/api/inventaris";
+import { ApiError } from "@/lib/api/http";
+import { getInventarisLijst, getStocklijst, type LijstArtikel } from "@/lib/api/inventaris";
 import { laadStocklijstCsv } from "../stocklijst-csv";
 
-vi.mock("@/lib/api/inventaris", () => ({ getInventarisLijst: vi.fn() }));
+vi.mock("@/lib/api/inventaris", () => ({ getInventarisLijst: vi.fn(), getStocklijst: vi.fn() }));
 
 const getPage = vi.mocked(getInventarisLijst);
+const getExport = vi.mocked(getStocklijst);
 const artikel = {
   artnr: "A1", omschrijving: 'Éclairage; "wit"', groep: "NOMA", magazijn: "M1",
   vrij: 0, gereserveerd: 1.5, winkel: 1, extern: 0, totaalStock: 2.5,
@@ -12,9 +14,42 @@ const artikel = {
 } satisfies LijstArtikel;
 const criteria = { mode: "stock", groep: "", prefix: "" };
 
-beforeEach(() => getPage.mockReset());
+beforeEach(() => {
+  getPage.mockReset();
+  getExport.mockReset().mockRejectedValue(new ApiError(404, "Nog niet beschikbaar"));
+});
 
 describe("laadStocklijstCsv", () => {
+  it("uses the one-request stocklijst and preserves the degree sign in the UTF-8 CSV", async () => {
+    getExport.mockResolvedValueOnce({
+      items: [{ artnr: "A1", omschrijving: 'Éclairage 36°; "wit"', groep: "NOMA", magazijn: "M1", lijstAantal: 2.5 }],
+    });
+    const progress = vi.fn();
+
+    const csv = await laadStocklijstCsv(progress);
+    expect(csv).toBe('\uFEFFArtikelnr;Omschrijving;Groep;Magazijn;Totale voorraad\r\nA1;"Éclairage 36°; ""wit""";NOMA;M1;2,5');
+    expect(Buffer.from(csv, "utf8").includes(Buffer.from([0xc2, 0xb0]))).toBe(true);
+    expect(getExport).toHaveBeenCalledTimes(1);
+    expect(getPage).not.toHaveBeenCalled();
+    expect(progress.mock.calls).toEqual([[1]]);
+  });
+
+  it("does not fall back when the new endpoint fails with a status other than 404", async () => {
+    getExport.mockRejectedValueOnce(new ApiError(500, "Backend niet beschikbaar"));
+    await expect(laadStocklijstCsv(vi.fn())).rejects.toThrow("Backend niet beschikbaar");
+    expect(getPage).not.toHaveBeenCalled();
+  });
+
+  it("rejects an incomplete response from the new endpoint without falling back", async () => {
+    getExport.mockResolvedValueOnce({
+      items: [artikel, { ...artikel, lijstAantal: undefined! }],
+    });
+    const progress = vi.fn();
+    await expect(laadStocklijstCsv(progress)).rejects.toThrow("De stocklijst kon niet volledig worden geladen.");
+    expect(getPage).not.toHaveBeenCalled();
+    expect(progress).not.toHaveBeenCalled();
+  });
+
   it("loads every cursor, counts loaded rows and serializes only positive stock", async () => {
     getPage
       .mockResolvedValueOnce({ items: [artikel, { ...artikel, artnr: "B+ 5%", lijstAantal: 0 }], nextAfter: "B+ 5%" })
@@ -36,6 +71,7 @@ describe("laadStocklijstCsv", () => {
       [{ ...criteria, after: "B+ 5%" }],
       [{ ...criteria, after: "C2" }],
     ]);
+    expect(getExport).toHaveBeenCalledTimes(1);
     expect(progress.mock.calls).toEqual([[2], [4], [5]]);
   });
 
