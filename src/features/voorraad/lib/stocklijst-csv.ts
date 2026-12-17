@@ -2,19 +2,20 @@ import { ApiError } from "@/lib/api/http";
 import { getInventarisLijst, getStocklijst, type StocklijstArtikel } from "@/lib/api/inventaris";
 import { CSV_BOM, CSV_DELIMITER, escapeCsvField } from "@/lib/export/csv";
 
-const HEADERS = ["Artikelnr", "Omschrijving", "Groep", "Magazijn", "Totale voorraad", "Picking", "Kleur", "Externe stock", "Winkel"];
+const HEADERS = ["Artikelnr", "Omschrijving", "Groep", "Magazijn", "Totale voorraad", "Telstock", "Picking", "Kleur", "Externe stock", "Winkel"];
 
 function csvNumber(value: number | null | undefined): string {
   return value == null ? "" : escapeCsvField(String(value).replace(".", ","), { numeric: true });
 }
 
 function csvRow({
-  artnr, omschrijving, groep, magazijn, lijstAantal, pickingkode, pickingkleur, extern, winkel,
+  artnr, omschrijving, groep, magazijn, lijstAantal, telstock, pickingkode, pickingkleur, extern, winkel,
 }: StocklijstArtikel): string | undefined {
   if (lijstAantal === null || !Number.isFinite(lijstAantal) || lijstAantal <= 0) return;
   return [
     ...[artnr, omschrijving, groep, magazijn].map((value) => escapeCsvField(value ?? "")),
     csvNumber(lijstAantal),
+    csvNumber(telstock),
     escapeCsvField(pickingkode ?? ""),
     escapeCsvField(pickingkleur ?? ""),
     csvNumber(extern),
@@ -39,7 +40,7 @@ export async function laadStocklijstCsv(onProgress: (loaded: number) => void): P
     [item.omschrijving, item.groep, item.magazijn].some((value) => value !== null && typeof value !== "string") ||
     (item.lijstAantal !== null && !Number.isFinite(item.lijstAantal)) ||
     [item.pickingkode, item.pickingkleur].some((value) => value != null && typeof value !== "string") ||
-    [item.extern, item.winkel].some((value) => value != null && !Number.isFinite(value))
+    [item.telstock, item.extern, item.winkel].some((value) => value != null && !Number.isFinite(value))
   )) {
     throw new Error("De stocklijst kon niet volledig worden geladen.");
   }
