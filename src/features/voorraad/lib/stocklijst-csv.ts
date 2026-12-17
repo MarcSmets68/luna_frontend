@@ -2,13 +2,23 @@ import { ApiError } from "@/lib/api/http";
 import { getInventarisLijst, getStocklijst, type StocklijstArtikel } from "@/lib/api/inventaris";
 import { CSV_BOM, CSV_DELIMITER, escapeCsvField } from "@/lib/export/csv";
 
-const HEADERS = ["Artikelnr", "Omschrijving", "Groep", "Magazijn", "Totale voorraad"];
+const HEADERS = ["Artikelnr", "Omschrijving", "Groep", "Magazijn", "Totale voorraad", "Picking", "Kleur", "Externe stock", "Winkel"];
 
-function csvRow({ artnr, omschrijving, groep, magazijn, lijstAantal }: StocklijstArtikel): string | undefined {
+function csvNumber(value: number | null | undefined): string {
+  return value == null ? "" : escapeCsvField(String(value).replace(".", ","), { numeric: true });
+}
+
+function csvRow({
+  artnr, omschrijving, groep, magazijn, lijstAantal, pickingkode, pickingkleur, extern, winkel,
+}: StocklijstArtikel): string | undefined {
   if (lijstAantal === null || !Number.isFinite(lijstAantal) || lijstAantal <= 0) return;
   return [
     ...[artnr, omschrijving, groep, magazijn].map((value) => escapeCsvField(value ?? "")),
-    escapeCsvField(String(lijstAantal).replace(".", ","), { numeric: true }),
+    csvNumber(lijstAantal),
+    escapeCsvField(pickingkode ?? ""),
+    escapeCsvField(pickingkleur ?? ""),
+    csvNumber(extern),
+    csvNumber(winkel),
   ].join(CSV_DELIMITER);
 }
 
@@ -27,7 +37,9 @@ export async function laadStocklijstCsv(onProgress: (loaded: number) => void): P
   if (!Array.isArray(items) || items.some((item) =>
     !item || typeof item.artnr !== "string" ||
     [item.omschrijving, item.groep, item.magazijn].some((value) => value !== null && typeof value !== "string") ||
-    (item.lijstAantal !== null && !Number.isFinite(item.lijstAantal))
+    (item.lijstAantal !== null && !Number.isFinite(item.lijstAantal)) ||
+    [item.pickingkode, item.pickingkleur].some((value) => value != null && typeof value !== "string") ||
+    [item.extern, item.winkel].some((value) => value != null && !Number.isFinite(value))
   )) {
     throw new Error("De stocklijst kon niet volledig worden geladen.");
   }
