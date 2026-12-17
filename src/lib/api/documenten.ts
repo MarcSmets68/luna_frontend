@@ -100,3 +100,44 @@ export function finaliseerHandelsdocument(soort: "verzendnota" | "factuur", numm
     "POST", `/documenten/${soort}/${pathSegment(nummer)}/definitief`,
   );
 }
+
+export type AanmaningBron = { facnr: number; niveau: 1 | 2 };
+export type Opvolglijst = "bellijst" | "afhaallijst";
+export type OpvolgRij = {
+  nummer: number;
+  klnr: number;
+  naam: string;
+  bedrag: number | null;
+  datum: string | null;
+  swProforma?: boolean;
+  kanRegistrerenAanmaning?: boolean;
+  saldo?: number | null;
+  plaatsing?: boolean;
+};
+
+export function getDocumentenConfig() {
+  return request<{ aanmaningWritesEnabled: boolean }>("GET", "/documenten/config");
+}
+
+export function getOpvolglijst(soort: Opvolglijst, fase: number, filter?: boolean, na?: OpvolgRij) {
+  const query = new URLSearchParams({ fase: String(fase) });
+  if (filter !== undefined) query.set(soort === "bellijst" ? "alles" : "plaatsing", String(filter));
+  if (na) {
+    query.set("naNummer", String(na.nummer));
+    if (soort === "bellijst") query.set("naProforma", String(na.swProforma === true));
+  }
+  return request<{ items: OpvolgRij[]; hasMore: boolean }>("GET", `/documenten/${soort}?${query}`);
+}
+
+export function getAanmaningSelectie(klnr: number, { facnr, niveau }: AanmaningBron) {
+  const query = new URLSearchParams({ facnr: String(facnr), niveau: String(niveau) });
+  return request<{ selectie: string }>("GET", `/documenten/aanmaning/${pathSegment(klnr)}/registratie?${query}`);
+}
+
+export function registreerAanmaning(klnr: number, bron: AanmaningBron, selectie: string) {
+  return request<{ klnr: number; niveau: 1 | 2; bijgewerkt: number }>(
+    "POST", `/documenten/aanmaning/${pathSegment(klnr)}/registreren`, {
+      body: { ...bron, selectie, dispatchBevestigd: true },
+    },
+  );
+}

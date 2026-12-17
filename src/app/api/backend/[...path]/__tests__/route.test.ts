@@ -96,6 +96,20 @@ describe("/api/backend proxy route", () => {
     await expect(deleted.text()).resolves.toBe("");
   });
 
+  it("forwards only the exact same-origin reminder registration POST with its confirmation", async () => {
+    const path = "/documenten/aanmaning/11790/registreren";
+    const headers = { cookie: "luna.auth.token=abc", origin: "http://localhost:3000", "content-type": "application/json" };
+    const body = '{"facnr":91001,"niveau":1,"selectie":"snapshot","dispatchBevestigd":true}';
+    await expect(POST(request(path, { method: "POST", headers, body }))).resolves.toHaveProperty("status", 200);
+    expect(sent()[0]).toBe(`${BACKEND}${path}`);
+    expect(sent()[1].body).toBe(body);
+    await expect(POST(request(path, { method: "POST", headers: { ...headers, origin: "https://external.example" }, body })))
+      .resolves.toHaveProperty("status", 403);
+    await expect(POST(request("/documenten/aanmaning/11790/pdf", { method: "POST", headers })))
+      .resolves.toHaveProperty("status", 405);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
   it("forwards the explicit afkeur POST but never allows writes to the rappel", async () => {
     const path = "/documenten/afkeurrapport/123/boeken";
     const headers = { cookie: "luna.auth.token=abc", origin: "http://localhost:3000" };

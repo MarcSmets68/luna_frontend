@@ -10,6 +10,10 @@ vi.mock("@/lib/api/documenten", async (importOriginal) => ({
   getDocumentWerklijst: vi.fn(),
   getDocumentPreview: vi.fn(),
   getDocumentPdf: vi.fn(),
+  getDocumentenConfig: vi.fn(),
+  getOpvolglijst: vi.fn(),
+  getAanmaningSelectie: vi.fn(),
+  registreerAanmaning: vi.fn(),
   finaliseerHandelsdocument: vi.fn(),
   finaliseerOrderbevestiging: vi.fn(),
   boekAfkeur: vi.fn(),
@@ -35,6 +39,23 @@ const fixture: api.DocumentVoorbeeld = {
 };
 const order = { ...fixture, soort: "orderbevestiging", titel: "Orderbevestiging", versie: 0 } as const;
 const afkeur = { ...fixture, soort: "afkeurrapport", titel: "Afkeurrapport", versie: 0 } as const;
+const reminder = { ...fixture, soort: "aanmaning", titel: "Aanmaning", nummer: 11790, versie: 0, taal: "nl" } as const;
+const belrij = { nummer: 91001, klnr: 11790, naam: "ZTEST", bedrag: 98, saldo: 98, datum: "2026-12-01", swProforma: false, kanRegistrerenAanmaning: true };
+
+async function openHerinnering(enabled: boolean) {
+  const user = userEvent.setup();
+  vi.mocked(api.getDocumentWerklijst).mockResolvedValue({ items: [], hasMore: false });
+  vi.mocked(api.getOpvolglijst).mockResolvedValueOnce({ items: [belrij], hasMore: false })
+    .mockResolvedValue({ items: [], hasMore: false });
+  vi.mocked(api.getDocumentPreview).mockResolvedValue(reminder);
+  vi.mocked(api.getDocumentenConfig).mockResolvedValue({ aanmaningWritesEnabled: enabled });
+  vi.mocked(api.getAanmaningSelectie).mockResolvedValue({ selectie: "snapshot" });
+  render(<DocumentenPage />);
+  await user.click(screen.getByRole("button", { name: "Bellijst" }));
+  const lijst = within(screen.getByRole("region", { name: "Bellijst" }));
+  await user.click(await lijst.findByRole("button", { name: "Voorbeeld bekijken" }));
+  return { user, lijst };
+}
 
 async function openOrder(user: ReturnType<typeof userEvent.setup>) {
   await user.selectOptions(screen.getByLabelText("Documenttype"), "orderbevestiging");
@@ -49,6 +70,85 @@ afterEach(() => {
 });
 
 describe("Documenten afdrukken", () => {
+  it("registers only after the dispatch checkbox and refreshes preview and bellijst", async () => {
+    vi.mocked(api.registreerAanmaning).mockResolvedValue({ klnr: 11790, niveau: 1, bijgewerkt: 1 });
+    const { user, lijst } = await openHerinnering(true);
+    const confirmatie = await screen.findByRole("checkbox", { name: "Ik bevestig dat de aanmaning al verzonden is." });
+    const registreer = screen.getByRole("button", { name: "Aanmaning registreren" });
+    expect(registreer).toBeDisabled();
+    expect(api.registreerAanmaning).not.toHaveBeenCalled();
+    await user.click(confirmatie);
+    await user.click(registreer);
+    expect(await screen.findByText("Aanmaning 1 geregistreerd voor klant 11790.")).toBeVisible();
+    expect(api.registreerAanmaning).toHaveBeenCalledExactlyOnceWith(11790, { facnr: 91001, niveau: 1 }, "snapshot");
+    expect(await lijst.findByText("Geen resultaten voor deze fase.")).toBeVisible();
+    expect(api.getDocumentPreview).toHaveBeenCalledTimes(2);
+  });
+
+  it("leaves registration disabled when the feature flag is off", async () => {
+    await openHerinnering(false);
+    expect(await screen.findByText("Aanmaningen registreren is uitgeschakeld.")).toBeVisible();
+    expect(screen.getByRole("button", { name: "Aanmaning registreren" })).toBeDisabled();
+    expect(api.getAanmaningSelectie).not.toHaveBeenCalled();
+    expect(api.registreerAanmaning).not.toHaveBeenCalled();
+  });
+
+  it("keeps ineligible bellijst rows visible without a registration entry point", async () => {
+    const user = userEvent.setup();
+    vi.mocked(api.getDocumentWerklijst).mockResolvedValue({ items: [], hasMore: false });
+    vi.mocked(api.getOpvolglijst).mockResolvedValue({ items: [{ ...belrij, kanRegistrerenAanmaning: false }], hasMore: false });
+    render(<DocumentenPage />);
+    await user.click(screen.getByRole("button", { name: "Bellijst" }));
+    const lijst = within(screen.getByRole("region", { name: "Bellijst" }));
+    expect(await lijst.findByText("Factuur 91001")).toBeVisible();
+    expect(lijst.queryByRole("button", { name: "Voorbeeld bekijken" })).not.toBeInTheDocument();
+  });
+
+  it("opens and pages the read-only afhaallijst", async () => {
+    const user = userEvent.setup();
+    const rij = { nummer: 92001, klnr: 11790, naam: "ZTEST", bedrag: 90, datum: null, plaatsing: false };
+    vi.mocked(api.getDocumentWerklijst).mockResolvedValue({ items: [], hasMore: false });
+    vi.mocked(api.getOpvolglijst).mockResolvedValueOnce({ items: [rij], hasMore: true })
+      .mockResolvedValueOnce({ items: [], hasMore: false });
+    render(<DocumentenPage />);
+    await user.click(screen.getByRole("button", { name: "Afhaallijst" }));
+    expect(await screen.findByText("Pakbon 92001")).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Volgende pagina" }));
+    expect(await screen.findByText("Geen resultaten voor deze fase.")).toBeVisible();
+    expect(api.getOpvolglijst).toHaveBeenLastCalledWith("afhaallijst", 1, false, rij);
+    expect(api.registreerAanmaning).not.toHaveBeenCalled();
+  });
+
+  it("does not carry planned follow-up into the bellijst's already-called filter", async () => {
+    const user = userEvent.setup();
+    vi.mocked(api.getDocumentWerklijst).mockResolvedValue({ items: [], hasMore: false });
+    vi.mocked(api.getOpvolglijst).mockResolvedValue({ items: [], hasMore: false });
+    render(<DocumentenPage />);
+    await user.click(screen.getByRole("button", { name: "Bellijst" }));
+    await user.click(screen.getByRole("checkbox", { name: "Ook geplande opvolging" }));
+    expect(api.getOpvolglijst).toHaveBeenLastCalledWith("bellijst", 4, true, undefined);
+    await user.selectOptions(screen.getByLabelText("Fase"), "1");
+    expect(screen.getByRole("checkbox", { name: "Al gebeld" })).not.toBeChecked();
+    expect(api.getOpvolglijst).toHaveBeenLastCalledWith("bellijst", 1, false, undefined);
+  });
+
+  it("omits the pickup filter when the new phase does not support it", async () => {
+    const user = userEvent.setup();
+    vi.mocked(api.getDocumentWerklijst).mockResolvedValue({ items: [], hasMore: false });
+    vi.mocked(api.getOpvolglijst).mockResolvedValue({ items: [], hasMore: false });
+    render(<DocumentenPage />);
+    await user.click(screen.getByRole("button", { name: "Afhaallijst" }));
+    await user.click(screen.getByRole("checkbox", { name: "Plaatsingen" }));
+    await user.selectOptions(screen.getByLabelText("Fase"), "2");
+    expect(api.getOpvolglijst).toHaveBeenLastCalledWith("afhaallijst", 2, true, undefined);
+    await user.selectOptions(screen.getByLabelText("Fase"), "3");
+    expect(screen.queryByRole("checkbox", { name: "Plaatsingen" })).not.toBeInTheDocument();
+    expect(api.getOpvolglijst).toHaveBeenLastCalledWith("afhaallijst", 3, undefined, undefined);
+    await user.selectOptions(screen.getByLabelText("Fase"), "2");
+    expect(screen.getByRole("checkbox", { name: "Plaatsingen" })).not.toBeChecked();
+    expect(api.getOpvolglijst).toHaveBeenLastCalledWith("afhaallijst", 2, false, undefined);
+  });
+
   it("books afkeur only after explicit confirmation and reloads the processed preview", async () => {
     const user = userEvent.setup();
     const confirm = vi.spyOn(window, "confirm").mockReturnValueOnce(false).mockReturnValueOnce(true);

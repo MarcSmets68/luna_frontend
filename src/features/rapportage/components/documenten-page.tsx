@@ -5,11 +5,12 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PageHeader } from "@/components/ui/page-header";
 import {
-  boekAfkeur, documentSoorten, finaliseerHandelsdocument, finaliseerOrderbevestiging, getAfkeurConfig, getAfkeurRappel,
-  getDocumentPdf, getDocumentPreview, getDocumentWerklijst,
-  type DocumentLayout, type DocumentSleutel, type DocumentSoort, type DocumentVoorbeeld, type WerkItem,
+  boekAfkeur, documentSoorten, finaliseerHandelsdocument, finaliseerOrderbevestiging, getAanmaningSelectie, getAfkeurConfig, getAfkeurRappel, getDocumentenConfig,
+  getDocumentPdf, getDocumentPreview, getDocumentWerklijst, registreerAanmaning,
+  type AanmaningBron, type DocumentLayout, type DocumentSleutel, type DocumentSoort, type DocumentVoorbeeld, type Opvolglijst, type WerkItem,
 } from "@/lib/api/documenten";
 import { ApiError } from "@/lib/api/http";
+import { OpvolglijstView } from "./opvolglijst-view";
 
 const defaults: DocumentLayout = { merk: "", taal: "", prijs: "", prijsBasis: "" };
 const talen = ["nl", "fr", "en", "de"];
@@ -167,6 +168,11 @@ export function DocumentenPage() {
   const [werk, setWerk] = useState<{ items: WerkItem[]; hasMore: boolean }>();
   const [werkError, setWerkError] = useState("");
   const [werkRevisie, setWerkRevisie] = useState(0);
+  const [opvolglijst, setOpvolglijst] = useState<Opvolglijst>();
+  const [opvolgRevisie, setOpvolgRevisie] = useState(0);
+  const [bron, setBron] = useState<AanmaningBron>();
+  const [registratie, setRegistratie] = useState<{ doc: DocumentVoorbeeld; enabled: boolean; selectie?: string; error?: string }>();
+  const [dispatchBevestigd, setDispatchBevestigd] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -177,18 +183,31 @@ export function DocumentenPage() {
     return () => { active = false; };
   }, [werkSoort, na, werkRevisie]);
 
-  async function bekijk(sleutel: DocumentSleutel & { rappelDagen?: number }) {
+  async function bekijk(sleutel: DocumentSleutel & { rappelDagen?: number }, selectieBron?: AanmaningBron) {
     setRappelDagen(sleutel.rappelDagen);
     setBusy(true);
     setError("");
     setMelding("");
     setPreview(undefined);
+    setRegistratie(undefined);
+    setDispatchBevestigd(false);
     try {
+      let config: { enabled: boolean; selectie?: string; error?: string } | undefined;
+      if (selectieBron) {
+        try {
+          const enabled = (await getDocumentenConfig()).aanmaningWritesEnabled === true;
+          const selectie = enabled ? (await getAanmaningSelectie(sleutel.nummer, selectieBron)).selectie : undefined;
+          config = { enabled, selectie };
+        } catch (err) {
+          config = { enabled: false, error: errorMessage(err) };
+        }
+      }
       const doc = await getDocumentPreview(sleutel, layout);
-      const config = doc.soort === "afkeurrapport" && doc.stempel === "O" && sleutel.rappelDagen === undefined
+      const afkeurConfig = doc.soort === "afkeurrapport" && doc.stempel === "O" && sleutel.rappelDagen === undefined
         ? await getAfkeurConfig(doc.nummer).catch(() => undefined)
         : undefined;
-      setPreview({ doc, layout, rappelDagen: sleutel.rappelDagen, afkeurWritesEnabled: config?.afkeurWritesEnabled === true });
+      setPreview({ doc, layout, rappelDagen: sleutel.rappelDagen, afkeurWritesEnabled: afkeurConfig?.afkeurWritesEnabled === true });
+      if (config) setRegistratie({ doc, ...config });
     } catch (err) {
       setError(errorMessage(err));
     } finally {
@@ -198,14 +217,49 @@ export function DocumentenPage() {
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    void bekijk({ soort, nummer: Number(nummer), versie: soort === "offerte" ? Number(versie) : 0, ...(rappelDagen === undefined ? {} : { rappelDagen }) });
+    void bekijk({ soort, nummer: Number(nummer), versie: soort === "offerte" ? Number(versie) : 0, ...(rappelDagen === undefined ? {} : { rappelDagen }) }, bron);
   }
 
   function openWerk(item: WerkItem) {
+    setBron(undefined);
     setSoort(item.soort);
     setNummer(String(item.nummer));
     setVersie(item.soort === "offerte" ? String(item.versie) : "");
     void bekijk(item);
+  }
+
+  function openAanmaning(klnr: number, selectieBron: AanmaningBron) {
+    if (busy) return;
+    setSoort("aanmaning");
+    setNummer(String(klnr));
+    setBron(selectieBron);
+    void bekijk({ soort: "aanmaning", nummer: klnr, versie: 0 }, selectieBron);
+  }
+
+  async function aanmaningRegistreren() {
+    if (!preview || !bron || registratie?.doc !== preview.doc || !registratie.selectie || !dispatchBevestigd || busy) return;
+    const { doc, layout: previewLayout } = preview;
+    setBusy(true);
+    setError("");
+    setMelding("");
+    setDispatchBevestigd(false);
+    setRegistratie(undefined);
+    try {
+      await registreerAanmaning(doc.nummer, bron, registratie.selectie);
+      setMelding(`Aanmaning ${bron.niveau} geregistreerd voor klant ${doc.nummer}.`);
+    } catch (err) {
+      setError(err instanceof ApiError && (err.status === 403 || err.status === 409)
+        ? err.message : "Registratie kon niet worden bevestigd. Controleer de bellijst voordat je opnieuw registreert.");
+    } finally {
+      setBron(undefined);
+      setOpvolgRevisie((previous) => previous + 1);
+      try {
+        setPreview({ doc: await getDocumentPreview(doc, previewLayout), layout: previewLayout });
+      } catch {
+        setPreview(undefined);
+      }
+      setBusy(false);
+    }
   }
 
   async function uitvoer(herdruk: boolean) {
@@ -321,16 +375,21 @@ export function DocumentenPage() {
     <div className="max-w-6xl space-y-5">
       <PageHeader section="Rapportage" title="Documenten afdrukken" />
       <p className="text-sm text-muted-foreground">Voorbeeld, PDF en herdruk wijzigen het document niet. Een herdruk opent de PDF om zelf af te drukken.</p>
+      <nav aria-label="Opvolglijsten" className="flex flex-wrap gap-2">
+        <Button variant="outline" disabled={busy} aria-pressed={opvolglijst === "bellijst"} onClick={() => setOpvolglijst("bellijst")}>Bellijst</Button>
+        <Button variant="outline" disabled={busy} aria-pressed={opvolglijst === "afhaallijst"} onClick={() => setOpvolglijst("afhaallijst")}>Afhaallijst</Button>
+      </nav>
+      {opvolglijst && <OpvolglijstView key={opvolglijst} soort={opvolglijst} revisie={opvolgRevisie} openen={openAanmaning} />}
       <section className="space-y-3 rounded-xl border bg-card p-5" aria-labelledby="document-zoeken">
         <h2 id="document-zoeken" className="font-semibold">Document openen</h2>
         <form className="grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-4" onSubmit={submit}>
           <label className="grid gap-1 text-sm">Documenttype
-            <select className="h-9 rounded-md border bg-background px-2" value={soort} disabled={busy} onChange={(e) => { setSoort(e.target.value as DocumentSoort); setRappelDagen(undefined); setPreview(undefined); }}>
+            <select className="h-9 rounded-md border bg-background px-2" value={soort} disabled={busy} onChange={(e) => { setSoort(e.target.value as DocumentSoort); setRappelDagen(undefined); setPreview(undefined); setBron(undefined); }}>
               {documentSoorten.map(([key, label]) => <option key={key} value={key}>{label}</option>)}
             </select>
           </label>
           <label className="grid gap-1 text-sm">{soort === "aanmaning" ? "Klantnummer" : soort === "afkeurrapport" ? "Rapportnummer" : "Documentnummer"}
-            <Input type="number" min={1} max={2147483647} required value={nummer} disabled={busy} onChange={(e) => { setNummer(e.target.value); setRappelDagen(undefined); setPreview(undefined); }} />
+            <Input type="number" min={1} max={2147483647} required value={nummer} disabled={busy} onChange={(e) => { setNummer(e.target.value); setRappelDagen(undefined); setPreview(undefined); setBron(undefined); }} />
           </label>
           {soort === "offerte" && <label className="grid gap-1 text-sm">Versie<Input type="number" min={0} max={2147483647} required value={versie} disabled={busy} onChange={(e) => { setVersie(e.target.value); setPreview(undefined); }} /></label>}
           {layoutOpties.map(([key, label, opties]) => (
@@ -360,6 +419,22 @@ export function DocumentenPage() {
             )}
             {openAfkeur && preview.afkeurWritesEnabled && <Button disabled={busy} onClick={() => void afkeurBoeken()}>Afkeur boeken</Button>}
           </div>
+          {preview.doc.soort === "aanmaning" && bron && (
+            <section aria-label="Aanmaning registreren" className="space-y-2 rounded-xl border bg-card p-4 text-sm">
+              <p className="font-semibold">Aanmaning {bron.niveau} · Bronfactuur {bron.facnr}</p>
+              <p className="text-muted-foreground">Deze actie werkt de onbetaalde posten van deze klant bij. Registreer pas na verzending; deze actie verstuurt zelf niets.</p>
+              {registratie?.error ? <p role="alert">{registratie.error}</p>
+                : registratie?.enabled === false ? <p>Aanmaningen registreren is uitgeschakeld.</p>
+                  : registratie?.selectie && (
+                    <label className="flex items-center gap-2">
+                      <input type="checkbox" checked={dispatchBevestigd} disabled={busy} onChange={(e) => setDispatchBevestigd(e.target.checked)} />
+                      Ik bevestig dat de aanmaning al verzonden is.
+                    </label>
+                  )}
+              <Button disabled={busy || registratie?.doc !== preview.doc || !registratie.selectie || !dispatchBevestigd}
+                onClick={() => void aanmaningRegistreren()}>Aanmaning registreren</Button>
+            </section>
+          )}
           {openAfkeur && !preview.afkeurWritesEnabled && <p className="text-sm text-muted-foreground">Afkeur boeken is uitgeschakeld.</p>}
           <Voorbeeld doc={preview.doc} />
         </div>
