@@ -45,6 +45,23 @@ describe("OpenInkoopPage", () => {
     expect(push).toHaveBeenCalledWith("/bestellingen/open-inkoop?mode=leverancier&levnr=272&datumVan=2026-12-01&artnr=A%26B");
   });
 
+  it("clears draft inputs even when there are no applied filters to change", () => {
+    render(<OpenInkoopPage filters={{ mode: "leverancier" }} leveranciers={[]} />);
+    const draft = [
+      { label: "Leveranciersnr.", value: "272" },
+      { label: "Besteldatum van", value: "2026-12-01" },
+      { label: "Besteldatum tot", value: "2026-12-31" },
+      { label: "Artikelnr.", value: "A+1" },
+    ];
+    for (const { label, value } of draft) {
+      fireEvent.change(screen.getByLabelText(label), { target: { value } });
+    }
+    fireEvent.click(screen.getByRole("link", { name: "Wissen" }));
+    for (const { label } of draft) {
+      expect(screen.getByLabelText(label)).toHaveValue("");
+    }
+  });
+
   it("exports full filtered rows, blank unknown dates, safe text and the server subtotal", () => {
     const csv = openInkoopCsv("open", leveranciers);
     expect(csv).toContain(`Regel;272;"Lumière; België";1234567;1;A+1;'=Armatuur;2026-12-01;;3;10;27;EUR`);

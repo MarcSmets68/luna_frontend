@@ -94,7 +94,8 @@ export function OpenInkoopPage({ filters, leveranciers, error }: {
           </label>
         )}
         <Button type="submit">Filter toepassen</Button>
-        <Link className={buttonVariants({ variant: "ghost" })} href={`${path}?mode=${mode}`}>Wissen</Link>
+        <Link className={buttonVariants({ variant: "ghost" })} href={`${path}?mode=${mode}`}
+          onClick={(event) => event.currentTarget.closest("form")?.reset()}>Wissen</Link>
       </form>
 
       <div className="space-y-1 text-sm text-muted-foreground">
