@@ -11,6 +11,11 @@ const fases = {
 const namen = { bellijst: "Bellijst", afhaallijst: "Afhaallijst" };
 const bedragen = new Intl.NumberFormat("nl-BE", { maximumFractionDigits: 2 });
 
+function filterLabel(soort: Opvolglijst, fase: number) {
+  if (soort === "afhaallijst") return fase < 3 ? "Plaatsingen" : undefined;
+  return fase === 1 ? "Al gebeld" : "Ook geplande opvolging";
+}
+
 export function OpvolglijstView({ soort, revisie, openen }: {
   soort: Opvolglijst;
   revisie: number;
@@ -21,15 +26,17 @@ export function OpvolglijstView({ soort, revisie, openen }: {
   const [na, setNa] = useState<OpvolgRij>();
   const [resultaat, setResultaat] = useState<{ items: OpvolgRij[]; hasMore: boolean }>();
   const [error, setError] = useState("");
+  const label = filterLabel(soort, fase);
+  const actiefFilter = label ? filter : undefined;
 
   useEffect(() => {
     let active = true;
-    getOpvolglijst(soort, fase, filter, na).then(
+    getOpvolglijst(soort, fase, actiefFilter, na).then(
       (result) => { if (active) setResultaat(result); },
       (err: unknown) => { if (active) setError(err instanceof Error ? err.message : "Lijst kon niet worden geladen."); },
     );
     return () => { active = false; };
-  }, [soort, fase, filter, na, revisie]);
+  }, [soort, fase, actiefFilter, na, revisie]);
 
   function vernieuw(cursor?: OpvolgRij) {
     setResultaat(undefined);
@@ -43,15 +50,18 @@ export function OpvolglijstView({ soort, revisie, openen }: {
       <div className="flex flex-wrap items-end gap-4">
         <label className="grid gap-1 text-sm">Fase
           <select className="h-9 rounded-md border bg-background px-2" value={fase} onChange={(e) => {
-            vernieuw(); setFase(Number(e.target.value));
+            const volgendeFase = Number(e.target.value);
+            if (filterLabel(soort, volgendeFase) !== label) setFilter(false);
+            vernieuw();
+            setFase(volgendeFase);
           }}>
             {fases[soort].map((label, index) => <option key={label} value={index + 1}>{label}</option>)}
           </select>
         </label>
-        {(soort === "bellijst" || fase < 3) && (
+        {label && (
           <label className="flex items-center gap-2 py-2 text-sm">
             <input type="checkbox" checked={filter} onChange={(e) => { vernieuw(); setFilter(e.target.checked); }} />
-            {soort === "afhaallijst" ? "Plaatsingen" : fase === 1 ? "Al gebeld" : "Ook geplande opvolging"}
+            {label}
           </label>
         )}
       </div>

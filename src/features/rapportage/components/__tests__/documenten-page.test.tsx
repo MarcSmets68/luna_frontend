@@ -104,6 +104,36 @@ describe("Documenten afdrukken", () => {
     expect(api.registreerAanmaning).not.toHaveBeenCalled();
   });
 
+  it("does not carry planned follow-up into the bellijst's already-called filter", async () => {
+    const user = userEvent.setup();
+    vi.mocked(api.getDocumentWerklijst).mockResolvedValue({ items: [], hasMore: false });
+    vi.mocked(api.getOpvolglijst).mockResolvedValue({ items: [], hasMore: false });
+    render(<DocumentenPage />);
+    await user.click(screen.getByRole("button", { name: "Bellijst" }));
+    await user.click(screen.getByRole("checkbox", { name: "Ook geplande opvolging" }));
+    expect(api.getOpvolglijst).toHaveBeenLastCalledWith("bellijst", 4, true, undefined);
+    await user.selectOptions(screen.getByLabelText("Fase"), "1");
+    expect(screen.getByRole("checkbox", { name: "Al gebeld" })).not.toBeChecked();
+    expect(api.getOpvolglijst).toHaveBeenLastCalledWith("bellijst", 1, false, undefined);
+  });
+
+  it("omits the pickup filter when the new phase does not support it", async () => {
+    const user = userEvent.setup();
+    vi.mocked(api.getDocumentWerklijst).mockResolvedValue({ items: [], hasMore: false });
+    vi.mocked(api.getOpvolglijst).mockResolvedValue({ items: [], hasMore: false });
+    render(<DocumentenPage />);
+    await user.click(screen.getByRole("button", { name: "Afhaallijst" }));
+    await user.click(screen.getByRole("checkbox", { name: "Plaatsingen" }));
+    await user.selectOptions(screen.getByLabelText("Fase"), "2");
+    expect(api.getOpvolglijst).toHaveBeenLastCalledWith("afhaallijst", 2, true, undefined);
+    await user.selectOptions(screen.getByLabelText("Fase"), "3");
+    expect(screen.queryByRole("checkbox", { name: "Plaatsingen" })).not.toBeInTheDocument();
+    expect(api.getOpvolglijst).toHaveBeenLastCalledWith("afhaallijst", 3, undefined, undefined);
+    await user.selectOptions(screen.getByLabelText("Fase"), "2");
+    expect(screen.getByRole("checkbox", { name: "Plaatsingen" })).not.toBeChecked();
+    expect(api.getOpvolglijst).toHaveBeenLastCalledWith("afhaallijst", 2, false, undefined);
+  });
+
   it("opens the exact quote version from the worklist with the chosen layout and no price column", async () => {
     const user = userEvent.setup();
     vi.mocked(api.getDocumentWerklijst).mockResolvedValue({ items: [{ ...sleutel, code: "OFF", stempel: "O" }], hasMore: false });

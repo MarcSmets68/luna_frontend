@@ -97,8 +97,9 @@ export function getDocumentenConfig() {
   return request<{ aanmaningWritesEnabled: boolean }>("GET", "/documenten/config");
 }
 
-export function getOpvolglijst(soort: Opvolglijst, fase: number, filter: boolean, na?: OpvolgRij) {
-  const query = new URLSearchParams({ fase: String(fase), [soort === "bellijst" ? "alles" : "plaatsing"]: String(filter) });
+export function getOpvolglijst(soort: Opvolglijst, fase: number, filter?: boolean, na?: OpvolgRij) {
+  const query = new URLSearchParams({ fase: String(fase) });
+  if (filter !== undefined) query.set(soort === "bellijst" ? "alles" : "plaatsing", String(filter));
   if (na) {
     query.set("naNummer", String(na.nummer));
     if (soort === "bellijst") query.set("naProforma", String(na.swProforma === true));
