@@ -1,4 +1,5 @@
-import { apiBaseUrl, handleUnauthorized, readTokenFromCookie } from "#api-runtime";
+import { apiBaseUrl, backendExpectationHeaders, handleUnauthorized, readBackendSession } from "#api-runtime";
+import type { BackendEnvironment } from "@/features/auth/backend-environment";
 import { normalizePasoeQuery } from "./pasoe-query";
 
 // Shared HTTP layer for the PASOE WebHandler client. Components must not call
@@ -42,6 +43,7 @@ export type RequestOptions = {
    * (e.g. logout()'s "X-Auth-Token: <token>").
    */
   headers?: Record<string, string>;
+  backend?: BackendEnvironment;
   /**
    * Next.js fetch cache config. When set on a GET it replaces the default
    * `cache: "no-store"`.
@@ -77,10 +79,11 @@ export async function request<T>(
   // On the server the token comes from the httpOnly cookie and is sent on
   // every call except /login. A token passed explicitly via `headers` wins.
   // In the browser there is no token: the call goes through the proxy route.
-  const cookieToken =
+  const session =
     path !== LOGIN_PATH && !options.headers?.[AUTH_HEADER]
-      ? await readTokenFromCookie()
+      ? await readBackendSession()
       : undefined;
+  const cookieToken = session?.token;
 
   const init: RequestInit & { next?: RequestOptions["next"] } = {
     method,
@@ -89,6 +92,7 @@ export async function request<T>(
       ...(hasBody ? { "Content-Type": "application/json" } : {}),
       ...(cookieToken ? { [AUTH_HEADER]: cookieToken } : {}),
       ...options.headers,
+      ...backendExpectationHeaders(),
     },
   };
   if (hasBody) init.body = JSON.stringify(options.body);
@@ -97,7 +101,7 @@ export async function request<T>(
     else init.cache = "no-store";
   }
 
-  const response = await fetch(`${apiBaseUrl()}${normalizePasoeQuery(path)}`, init);
+  const response = await fetch(`${apiBaseUrl(session?.backend ?? options.backend)}${normalizePasoeQuery(path)}`, init);
 
   if (options.nullOn404 && response.status === 404) return null;
 

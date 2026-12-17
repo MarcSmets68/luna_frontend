@@ -75,6 +75,7 @@ export function OrderCreatePage({ klant }: { klant: KlantItem }) {
   const [form, setForm] = useState<OrderCreateFormState>(() => initialFormState(klant));
   const [lijnen, setLijnen] = useState<LocalLijn[]>([]);
   const [saving, setSaving] = useState(false);
+  const [addingLine, setAddingLine] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [initialForm] = useState(form);
   const markSaved = useUnsavedChanges(JSON.stringify(form) !== JSON.stringify(initialForm) || lijnen.length > 0);
@@ -93,6 +94,7 @@ export function OrderCreatePage({ klant }: { klant: KlantItem }) {
   );
 
   async function handleSave() {
+    if (addingLine) return;
     if (!form.datum.trim()) {
       setError("Datum is verplicht.");
       return;
@@ -124,9 +126,15 @@ export function OrderCreatePage({ klant }: { klant: KlantItem }) {
       const failed: { omschrijving: string; error: string }[] = [];
       for (const lijn of lijnen) {
         // eslint-disable-next-line @typescript-eslint/no-unused-vars -- destructured only to strip clientId from the payload
-        const { clientId, ...rest } = lijn;
+        const { clientId, levDatum, ...rest } = lijn;
         try {
-          await createBonLijn(created.bonnr, rest);
+          const date = /^(?!0000)\d{4}-\d{2}-\d{2}$/.test(levDatum) ? new Date(levDatum) : null;
+          await createBonLijn(
+            created.bonnr,
+            date && Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === levDatum
+              ? { ...rest, levDatum }
+              : rest
+          );
         } catch (e) {
           failed.push({
             omschrijving: lijn.omschrijving || lijn.artnr,
@@ -234,7 +242,7 @@ export function OrderCreatePage({ klant }: { klant: KlantItem }) {
       <h2 className="mb-3 text-[16px] font-semibold text-foreground">Lijnen</h2>
       <Card className="mb-6">
         <CardContent>
-          <OrderLijnenEditor lijnen={lijnen} onChange={setLijnen} />
+          <OrderLijnenEditor lijnen={lijnen} onChange={setLijnen} onAddPendingChange={setAddingLine} />
         </CardContent>
       </Card>
 
@@ -249,7 +257,7 @@ export function OrderCreatePage({ klant }: { klant: KlantItem }) {
         >
           Annuleren
         </Button>
-        <Button type="button" onClick={handleSave} disabled={saving}>
+        <Button type="button" onClick={handleSave} disabled={saving || addingLine}>
           {saving ? "Bezig..." : "Opslaan"}
         </Button>
       </div>

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { BarChart3, ChevronRight, ClipboardList, Printer, Users } from "lucide-react";
+import { BarChart3, CalendarClock, ChevronRight, ClipboardList, Printer, Users } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
 
@@ -14,6 +14,13 @@ const REPORTS = [
     description: "Open klantorders, levertijden en verzendnota’s opvolgen en exporteren.",
     href: "/rapportage/klantorders",
     icon: ClipboardList,
+  },
+  {
+    key: "vervaldagbalans",
+    label: "Vervaldagbalans",
+    description: "Openstaande en vervallen facturen en creditnota's per vervaltermijn, filterbaar en exporteerbaar naar CSV.",
+    href: "/rapportage/vervaldagbalans",
+    icon: CalendarClock,
   },
   {
     key: "documenten",

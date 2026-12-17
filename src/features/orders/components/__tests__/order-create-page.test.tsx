@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { OrderCreatePage } from "../order-create-page";
@@ -11,12 +11,14 @@ vi.mock("next/navigation", () => ({
 
 const createBonMock = vi.fn();
 const createBonLijnMock = vi.fn();
+const getArtikelMock = vi.fn();
 vi.mock("@/lib/api-client", async () => {
   const actual = await vi.importActual<typeof import("@/lib/api-client")>("@/lib/api-client");
   return {
     ...actual,
     createBon: (...args: unknown[]) => createBonMock(...args),
     createBonLijn: (...args: unknown[]) => createBonLijnMock(...args),
+    getArtikel: (...args: unknown[]) => getArtikelMock(...args),
   };
 });
 
@@ -45,10 +47,30 @@ beforeEach(() => {
   pushMock.mockReset();
   createBonMock.mockReset();
   createBonLijnMock.mockReset();
+  getArtikelMock.mockReset().mockResolvedValue(null);
   sessionStorage.clear();
 });
 
 describe("OrderCreatePage", () => {
+  it("waits for a submitted line before allowing the document to save", async () => {
+    const user = userEvent.setup();
+    let resolveLookup!: (value: null) => void;
+    getArtikelMock.mockReturnValue(new Promise((resolve) => { resolveLookup = resolve; }));
+    createBonMock.mockResolvedValue({ bonnr: 999 });
+    createBonLijnMock.mockResolvedValue({ lijnnr: 10 });
+    render(<OrderCreatePage klant={mockKlant} />);
+
+    await user.type(screen.getByLabelText("Artnr nieuwe lijn"), "ABC");
+    await user.click(screen.getByRole("button", { name: "Lijn toevoegen" }));
+    const save = screen.getByRole("button", { name: "Opslaan" });
+    await user.click(save);
+    expect(createBonMock).not.toHaveBeenCalled();
+    resolveLookup(null);
+    await waitFor(() => expect(save).toBeEnabled());
+    await user.click(save);
+    await waitFor(() => expect(createBonLijnMock).toHaveBeenCalledWith(999, expect.objectContaining({ artnr: "ABC" })));
+  });
+
   it("keeps entered data when leaving is rejected and leaves after confirmation", async () => {
     const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
     const user = userEvent.setup();
@@ -148,6 +170,7 @@ describe("OrderCreatePage", () => {
 
     await waitFor(() => expect(createBonLijnMock).toHaveBeenCalledTimes(1));
     expect(createBonLijnMock).toHaveBeenCalledWith(999, expect.objectContaining({ artnr: "ABC" }));
+    expect(createBonLijnMock.mock.calls[0][1]).not.toHaveProperty("levDatum");
     expect(pushMock).toHaveBeenCalledWith("/orders/999");
   });
 
@@ -167,6 +190,21 @@ describe("OrderCreatePage", () => {
     expect(stored).not.toBeNull();
     const parsed = JSON.parse(stored as string);
     expect(parsed.failed[0].error).toBe("400 Bad Request");
+  });
+
+  it("keeps a valid line delivery date in the POST", async () => {
+    const user = userEvent.setup();
+    createBonMock.mockResolvedValue({ bonnr: 999 });
+    createBonLijnMock.mockResolvedValue({ bonnr: 999, lijnnr: 10 });
+
+    render(<OrderCreatePage klant={mockKlant} />);
+    fireEvent.change(screen.getByLabelText("Leverdatum nieuwe lijn"), { target: { value: "2027-01-20" } });
+    await user.click(screen.getByRole("button", { name: /lijn toevoegen/i }));
+    await user.click(screen.getByRole("button", { name: "Opslaan" }));
+
+    await waitFor(() => expect(createBonLijnMock).toHaveBeenCalledWith(
+      999, expect.objectContaining({ levDatum: "2027-01-20" })
+    ));
   });
 
   it("computes bedrag excluding subtotaal/kolomtitel/infolijn lines and sends it on the bon payload", async () => {

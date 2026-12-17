@@ -11,12 +11,14 @@ vi.mock("next/navigation", () => ({
 
 const createOfferteMock = vi.fn();
 const createOfflijnMock = vi.fn();
+const getArtikelMock = vi.fn();
 vi.mock("@/lib/api-client", async () => {
   const actual = await vi.importActual<typeof import("@/lib/api-client")>("@/lib/api-client");
   return {
     ...actual,
     createOfferte: (...args: unknown[]) => createOfferteMock(...args),
     createOfflijn: (...args: unknown[]) => createOfflijnMock(...args),
+    getArtikel: (...args: unknown[]) => getArtikelMock(...args),
   };
 });
 
@@ -45,10 +47,30 @@ beforeEach(() => {
   pushMock.mockReset();
   createOfferteMock.mockReset();
   createOfflijnMock.mockReset();
+  getArtikelMock.mockReset().mockResolvedValue(null);
   sessionStorage.clear();
 });
 
 describe("OfferteCreatePage", () => {
+  it("waits for a submitted line before allowing the document to save", async () => {
+    const user = userEvent.setup();
+    let resolveLookup!: (value: null) => void;
+    getArtikelMock.mockReturnValue(new Promise((resolve) => { resolveLookup = resolve; }));
+    createOfferteMock.mockResolvedValue({ offnr: 999, versie: 1 });
+    createOfflijnMock.mockResolvedValue({ lijnnr: 10 });
+    render(<OfferteCreatePage klant={mockKlant} />);
+
+    await user.type(screen.getByLabelText("Artnr nieuwe lijn"), "ABC");
+    await user.click(screen.getByRole("button", { name: "Lijn toevoegen" }));
+    const save = screen.getByRole("button", { name: "Opslaan" });
+    await user.click(save);
+    expect(createOfferteMock).not.toHaveBeenCalled();
+    resolveLookup(null);
+    await waitFor(() => expect(save).toBeEnabled());
+    await user.click(save);
+    await waitFor(() => expect(createOfflijnMock).toHaveBeenCalledWith(999, 1, expect.objectContaining({ artnr: "ABC" })));
+  });
+
   it("renders the heading and prefills naam/adres/postnr/stad/munt from the klant", () => {
     render(<OfferteCreatePage klant={mockKlant} />);
     expect(screen.getByRole("heading", { name: "Nieuwe offerte" })).toBeInTheDocument();

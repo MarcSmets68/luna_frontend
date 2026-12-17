@@ -6,6 +6,7 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { cn } from "@/lib/utils";
 import { logoutAction } from "@/features/auth/actions";
 import { clearSession, useSession, type Session } from "@/features/auth/session";
+import { useBackendEnvironment } from "@/features/auth/components/backend-environment-provider";
 import type { InterfaceMode } from "@/features/interface-mode/interface-mode";
 import { confirmNavigation } from "@/lib/unsaved-changes";
 
@@ -28,6 +29,7 @@ export function Topbar({ className, navigationTrigger }: { className?: string; n
   // the client's hydration render in sync (both see null), then picks up
   // the real session right after mount - avoiding a hydration mismatch.
   const session = useSession();
+  const production = useBackendEnvironment() === "production";
   const mode: InterfaceMode = pathname === "/npp" || pathname.startsWith("/npp/") ? "npp" : "luna";
 
   function handleSwitch(target: InterfaceMode) {
@@ -51,10 +53,18 @@ export function Topbar({ className, navigationTrigger }: { className?: string; n
   return (
     <header
       className={cn(
-        "flex h-16 shrink-0 items-center justify-between gap-3 border-b border-border bg-card px-4 sm:px-6 lg:px-8",
+        "relative flex shrink-0 flex-col border-b sm:justify-center",
+        production ? "border-red-950 bg-red-800 text-white" : "border-border bg-card",
         className
       )}
     >
+      <div className={cn(
+        "order-first mt-2 self-center rounded-md px-2 py-0.5 text-xs font-bold tracking-wider sm:absolute sm:mt-0",
+        production ? "bg-red-950 text-white" : "bg-amber-100 text-amber-950",
+      )}>
+        {production ? "PRODUCTIE" : "TEST"}
+      </div>
+      <div className="flex h-12 items-center justify-between gap-3 px-4 sm:h-16 sm:px-6 lg:px-8">
       <div className="flex items-center gap-3">
       {navigationTrigger}
       <div className="flex items-center gap-1 rounded-lg border border-border bg-muted p-1">
@@ -82,19 +92,20 @@ export function Topbar({ className, navigationTrigger }: { className?: string; n
       </div>
       <div className="flex min-w-0 items-center gap-2 sm:gap-3">
         <div className="hidden text-right leading-tight sm:block">
-          <div className="text-[13px] font-semibold text-foreground">
+          <div className={cn("text-[13px] font-semibold", !production && "text-foreground")}>
             {session?.naam || session?.kode || "Niet ingelogd"}
           </div>
-          <div className="text-[11px] text-muted-foreground">{session?.kode ?? ""}</div>
+          <div className={cn("text-[11px]", production ? "text-red-100" : "text-muted-foreground")}>{session?.kode ?? ""}</div>
         </div>
         <Avatar className="h-9 w-9 border border-primary/15 bg-accent">
           <AvatarFallback className="bg-accent text-[12px] font-semibold text-primary-600">
             {session ? initialsFor(session) : "?"}
           </AvatarFallback>
         </Avatar>
-        <Button type="button" variant="outline" size="sm" onClick={handleLogout}>
+        <Button type="button" variant="outline" size="sm" className="text-foreground" onClick={handleLogout}>
           Uitloggen
         </Button>
+      </div>
       </div>
     </header>
   );

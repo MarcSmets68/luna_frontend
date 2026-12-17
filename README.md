@@ -27,6 +27,15 @@ Use a comma-separated list without schemes, ports, or paths, and restart the dev
 server after changing it. `localhost` and `127.0.0.1` are always allowed. This
 setting only affects development.
 
+### Backendomgeving
+
+`API_BASE_URL` is de server-side URL van de TEST-PASOE (MarcTest, LunaNew op
+databasepoort 4500). Laat `API_BASE_URL_PRODUCTION` leeg om uitsluitend TEST
+aan te bieden. Wanneer die optionele server-side variabele naar een afzonderlijke,
+goedgekeurde productie-PASOE wijst, kan de gebruiker bij het inloggen PRODUCTIE
+kiezen en bevestigen. Beide waarden zijn HTTP-basis-URL's die op `/web`
+eindigen, geen databasepoorten. Meld je af om van omgeving te wisselen.
+
 Work-floor reservation scanning and confirmation on `/npp/reservaties/[bonnr]`
 are off by default. Set `NEXT_PUBLIC_NPP_RESERVATIE_WRITES_ENABLED=true` at
 build time and connect only to an approved LunaNew 4500 test PASOE with the

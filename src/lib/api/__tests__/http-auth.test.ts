@@ -49,6 +49,23 @@ describe("request - cookie token (server side)", () => {
     expect(m.get).not.toHaveBeenCalled();
   });
 
+  it("routes server-side reads using the environment in the token cookie", async () => {
+    vi.stubEnv("API_BASE_URL_PRODUCTION", "http://production-fixture/web");
+    m.get.mockReturnValue({ name: "luna.auth.token", value: "v1:production:prod-token" });
+    const fetchMock = mockFetch(json({}));
+    await request("GET", "/dashboard");
+    expect(fetchMock.mock.calls[0][0]).toBe("http://production-fixture/web/dashboard");
+    expect(sentHeaders(fetchMock)["X-Auth-Token"]).toBe("prod-token");
+  });
+
+  it("does not send a production token to TEST if production is no longer configured", async () => {
+    vi.stubEnv("API_BASE_URL_PRODUCTION", "");
+    m.get.mockReturnValue({ name: "luna.auth.token", value: "v1:production:prod-token" });
+    const fetchMock = mockFetch(json({}));
+    await expect(request("GET", "/dashboard")).rejects.toThrow("NEXT_REDIRECT:/api/auth/session-expired");
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it("lets an explicitly passed token win over the cookie", async () => {
     const fetchMock = mockFetch(json({}));
     await request("POST", "/logout", { body: {}, headers: { "X-Auth-Token": "explicit" } });

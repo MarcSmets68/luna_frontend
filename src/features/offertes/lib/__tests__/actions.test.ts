@@ -6,6 +6,9 @@ const getArtikelenMock = vi.fn();
 vi.mock("@/lib/api-client", () => ({
   getArtikelen: (...args: unknown[]) => getArtikelenMock(...args),
 }));
+vi.mock("@/features/auth/server/session-cookies", () => ({
+  getBackendSession: async () => ({ backend: "test", token: "fixture-token" }),
+}));
 
 function art(artnr: string, extra: Record<string, unknown> = {}) {
   return {

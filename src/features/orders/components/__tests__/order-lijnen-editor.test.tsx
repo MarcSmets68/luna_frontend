@@ -1,7 +1,10 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { OrderLijnenEditor, type LocalLijn } from "../order-lijnen-editor";
+
+const getArtikel = vi.hoisted(() => vi.fn().mockResolvedValue(null));
+vi.mock("@/lib/api-client", () => ({ getArtikel }));
 
 function makeLocalLijn(overrides: Partial<LocalLijn> = {}): LocalLijn {
   return {
@@ -24,6 +27,25 @@ function makeLocalLijn(overrides: Partial<LocalLijn> = {}): LocalLijn {
 }
 
 describe("OrderLijnenEditor", () => {
+  it("fills the article on Tab and calculates an editable discounted amount", async () => {
+    const user = userEvent.setup();
+    getArtikel.mockResolvedValueOnce({
+      artnr: "ABC123", omschrijvingNl: "Test artikel", omschrijvingFr: "", verkoopprijs: 25,
+    });
+    render(<OrderLijnenEditor lijnen={[]} onChange={vi.fn()} />);
+    await user.type(screen.getByLabelText("Artnr nieuwe lijn"), "ABC123");
+    await user.tab();
+    await waitFor(() => expect(screen.getByLabelText("Omschrijving nieuwe lijn")).toHaveValue("Test artikel"));
+    expect(screen.getByLabelText("Vprijs nieuwe lijn")).toHaveValue(25);
+    await user.type(screen.getByLabelText("Aantal nieuwe lijn"), "2");
+    await user.type(screen.getByLabelText("Korting nieuwe lijn"), "10");
+    const amount = screen.getByLabelText("Bedrag nieuwe lijn");
+    expect(amount).toHaveValue(45);
+    await user.clear(amount);
+    await user.type(amount, "47");
+    expect(amount).toHaveValue(47);
+  });
+
   it("renders each line's artnr and omschrijving as editable inputs", () => {
     const onChange = vi.fn();
     render(<OrderLijnenEditor lijnen={[makeLocalLijn()]} onChange={onChange} />);

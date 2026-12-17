@@ -189,3 +189,93 @@ export async function getKlantorderOverzicht(
   else if (options.page) query.set("page", String(options.page));
   return request<KlantorderOverzicht>("GET", `/rapportage/klantorders/${lijst}?${query}`);
 }
+
+export type VervaldagbalansModus =
+  | "openstaand-vervallen"
+  | "vervallen"
+  | "vervallen-op-datum"
+  | "30-60"
+  | "60-90"
+  | "90-plus";
+
+export type VervaldagbalansBucket = "tot30" | "d30_60" | "d60_90" | "d90Plus" | "onbekend";
+
+export type VervaldagbalansItem = {
+  klnr: number;
+  klantNaam: string;
+  telefoon: string;
+  facnr: number;
+  stempel: string | null;
+  type: "FAC" | "CRE";
+  factuurDatum: string | null;
+  vervalDatum: string | null;
+  termijnDagen: number | null;
+  dagenVervallen: number | null;
+  vervallen: boolean;
+  bucket: VervaldagbalansBucket;
+  bedrag: number;
+  saldo: number;
+  munt: string;
+  voorschot: boolean;
+};
+
+export type VervaldagbalansBucketTotalen = {
+  totaal: number;
+  tot30: number;
+  d30_60: number;
+  d60_90: number;
+  d90Plus: number;
+};
+
+export type VervaldagbalansTotalen = {
+  vervallen: VervaldagbalansBucketTotalen;
+  openstaand: VervaldagbalansBucketTotalen;
+  totaal: VervaldagbalansBucketTotalen;
+};
+
+export type VervaldagbalansFilters = {
+  modus: VervaldagbalansModus;
+  vervalDatum: string | null;
+  alleenVoorschot: boolean;
+  klnr: number | null;
+};
+
+export type VervaldagbalansResponse = {
+  peildatum: string;
+  generatedAt: string;
+  filters: VervaldagbalansFilters;
+  exactTotaal: boolean;
+  waarschuwingen: string[];
+  valutas: string[];
+  aantalFacturen: number;
+  aantalKlanten: number;
+  totalen: VervaldagbalansTotalen;
+  items: VervaldagbalansItem[];
+};
+
+export type VervaldagbalansParams = {
+  modus?: VervaldagbalansModus;
+  vervalDatum?: string;
+  alleenVoorschot?: boolean;
+  klnr?: number;
+};
+
+/**
+ * Vervaldagbalans (Week 52 actie 52-3, V12 Lijst/LstOpen.w equivalent).
+ * Altijd live, read-only, zonder cache (cache: "no-store").
+ * Backend: GET /web/rapportage/vervaldagbalans (Luna.Web.RapportageHandler +
+ * Luna.BusinessLogic.VervaldagbalansBE).
+ */
+export async function getVervaldagbalans(
+  params: VervaldagbalansParams = {}
+): Promise<VervaldagbalansResponse> {
+  const query = new URLSearchParams();
+  if (params.modus) query.set("modus", params.modus);
+  if (params.vervalDatum) query.set("vervalDatum", params.vervalDatum);
+  if (params.alleenVoorschot) query.set("alleenVoorschot", "true");
+  if (params.klnr !== undefined) query.set("klnr", String(params.klnr));
+  const qs = query.toString();
+  const path = qs ? `/rapportage/vervaldagbalans?${qs}` : "/rapportage/vervaldagbalans";
+
+  return request<VervaldagbalansResponse>("GET", path);
+}

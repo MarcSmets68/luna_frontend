@@ -35,7 +35,7 @@ export default async function LeverancierDetail({
 
   return (
     <AppShell>
-      <LeverancierDetailPage leverancier={leverancier} backHref={overviewReturnHref(query?.returnTo, "/leveranciers")} />
+      <LeverancierDetailPage leverancier={leverancier} backHref={overviewReturnHref(query?.returnTo, "/leveranciers", [/^\/bestellingen\/open-inkoop$/])} />
     </AppShell>
   );
 }

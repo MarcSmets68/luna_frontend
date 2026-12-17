@@ -29,4 +29,10 @@ describe("RapportageLandingPage", () => {
     expect(screen.getByRole("link", { name: /Klantorders en verzendnota/ }))
       .toHaveAttribute("href", "/rapportage/klantorders");
   });
+
+  it("links to Vervaldagbalans", () => {
+    render(<RapportageLandingPage />);
+    expect(screen.getByRole("link", { name: /Vervaldagbalans/ }))
+      .toHaveAttribute("href", "/rapportage/vervaldagbalans");
+  });
 });

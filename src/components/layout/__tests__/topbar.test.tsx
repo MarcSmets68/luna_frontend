@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { Topbar } from "../topbar";
 import { clearSession, getSession, saveSession, type Session } from "@/features/auth/session";
 import { useUnsavedChanges } from "@/lib/unsaved-changes";
+import { BackendEnvironmentProvider } from "@/features/auth/components/backend-environment-provider";
 
 const pushMock = vi.fn();
 let pathnameMock = "/";
@@ -34,6 +35,17 @@ beforeEach(() => {
 });
 
 describe("Topbar", () => {
+  it("uses a restrained TEST indicator and a fully red PRODUCTIE header", () => {
+    const { rerender } = render(<Topbar />);
+    expect(screen.getByRole("banner")).toHaveTextContent("TEST");
+    expect(screen.getByRole("banner")).not.toHaveClass("bg-red-800");
+
+    pathnameMock = "/npp";
+    rerender(<BackendEnvironmentProvider backend="production"><Topbar /></BackendEnvironmentProvider>);
+    expect(screen.getByRole("banner")).toHaveTextContent("PRODUCTIE");
+    expect(screen.getByRole("banner")).toHaveClass("bg-red-800");
+  });
+
   it("shows the logged-in user's naam", async () => {
     saveSession(session);
     render(<Topbar />);

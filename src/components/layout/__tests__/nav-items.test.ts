@@ -6,6 +6,7 @@ describe("nav-items", () => {
     const reports = navItems.find((i) => i.key === "reports");
     expect(reports?.children?.map((c) => c.href)).toEqual([
       "/rapportage/klantorders",
+      "/rapportage/vervaldagbalans",
       "/rapportage/verkoop-fur",
       "/rapportage/omzetanalyse-dealers",
       "/rapportage/documenten",

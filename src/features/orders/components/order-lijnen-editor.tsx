@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -14,6 +14,8 @@ import {
 } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
 import { useUnsavedChanges } from "@/lib/unsaved-changes";
+import { getArtikel } from "@/lib/api-client";
+import { calculateLineAmount } from "@/lib/line-amount";
 import {
   TITLE_LINE_TEXT_CLASS,
   classifyLineKind,
@@ -39,6 +41,14 @@ export type LocalLijn = {
 };
 
 type LineFields = Omit<LocalLijn, "clientId">;
+
+function applyLinePatch<T extends LineFields>(line: T, patch: Partial<LineFields>): T {
+  const next = { ...line, ...patch };
+  if ("aantal" in patch || "vprijs" in patch || "korting" in patch) {
+    next.bedrag = calculateLineAmount(next.aantal, next.vprijs, next.korting);
+  }
+  return next;
+}
 
 const NEW_LINE_TYPE_OPTIONS: { value: LineKind; label: string }[] = [
   { value: "artikel", label: "Artikellijn" },
@@ -85,16 +95,56 @@ function KindBadge({ kind }: { kind: LineKind }) {
 export function OrderLijnenEditor({
   lijnen,
   onChange,
+  onAddPendingChange,
 }: {
   lijnen: LocalLijn[];
   onChange: (lijnen: LocalLijn[]) => void;
+  onAddPendingChange?: (pending: boolean) => void;
 }) {
   const [newLineKind, setNewLineKind] = useState<LineKind>("artikel");
   const [newLineFields, setNewLineFields] = useState<LineFields>(emptyLineFields());
+  const lineIdPrefix = useId();
+  const nextLineId = useRef(0);
+  const pendingNewArticle = useRef<Promise<Partial<LineFields> | null> | null>(null);
+  const addingLine = useRef(false);
+  const currentLines = useRef(lijnen);
+  const changedArticles = useRef(new Set<string>());
+  useEffect(() => { currentLines.current = lijnen; }, [lijnen]);
   useUnsavedChanges(JSON.stringify(newLineFields) !== JSON.stringify(emptyLineFields()));
 
   function updateLine(clientId: string, patch: Partial<LineFields>) {
-    onChange(lijnen.map((lijn) => (lijn.clientId === clientId ? { ...lijn, ...patch } : lijn)));
+    if ("artnr" in patch) changedArticles.current.add(clientId);
+    onChange(currentLines.current.map((lijn) => (lijn.clientId === clientId ? applyLinePatch(lijn, patch) : lijn)));
+  }
+
+  function prefillArticle(artnr: string, clientId?: string) {
+    const key = clientId ?? "";
+    if (!changedArticles.current.delete(key) || !artnr.trim()) return;
+    const pending = getArtikel(artnr).then((artikel) => {
+      if (!artikel || artikel.geblokkeerd || changedArticles.current.has(key)) return null;
+      const patch = {
+        omschrijving: artikel.omschrijvingNl || artikel.omschrijvingFr,
+        vprijs: artikel.verkoopprijs,
+        btwKode: artikel.btwKode ?? "",
+      };
+      if (clientId) {
+        if (currentLines.current.some((lijn) => lijn.clientId === clientId && lijn.artnr === artnr)) {
+          updateLine(clientId, patch);
+        }
+      } else {
+        setNewLineFields((prev) => prev.artnr === artnr ? applyLinePatch(prev, patch) : prev);
+      }
+      return patch;
+    }).catch(() => {
+      changedArticles.current.add(key);
+      return null;
+    });
+    if (!clientId) {
+      pendingNewArticle.current = pending;
+      void pending.then(() => {
+        if (pendingNewArticle.current === pending) pendingNewArticle.current = null;
+      });
+    }
   }
 
   function deleteLine(clientId: string) {
@@ -109,21 +159,29 @@ export function OrderLijnenEditor({
     onChange(next);
   }
 
-  function addLine() {
-    const flags = flagsForLineKind(newLineKind);
-    const newLijn: LocalLijn = {
-      clientId:
-        typeof crypto !== "undefined" && "randomUUID" in crypto
-          ? crypto.randomUUID()
-          : `local-${Date.now()}-${Math.random()}`,
-      ...emptyLineFields(),
-      ...newLineFields,
-      ...flags,
-      artnr: flags.artnr ?? newLineFields.artnr,
-    };
-    onChange([...lijnen, newLijn]);
-    setNewLineFields(emptyLineFields());
-    setNewLineKind("artikel");
+  async function addLine() {
+    if (addingLine.current) return;
+    addingLine.current = true;
+    onAddPendingChange?.(true);
+    try {
+      const pending = pendingNewArticle.current;
+      const patch = pending && newLineKind === "artikel" ? await pending : null;
+      const fields = patch ? applyLinePatch(newLineFields, patch) : newLineFields;
+      const flags = flagsForLineKind(newLineKind);
+      const newLijn: LocalLijn = {
+        clientId: `${lineIdPrefix}-${++nextLineId.current}`,
+        ...emptyLineFields(),
+        ...fields,
+        ...flags,
+        artnr: flags.artnr ?? fields.artnr,
+      };
+      onChange([...lijnen, newLijn]);
+      setNewLineFields(emptyLineFields());
+      setNewLineKind("artikel");
+    } finally {
+      addingLine.current = false;
+      onAddPendingChange?.(false);
+    }
   }
 
   type Row = {
@@ -255,6 +313,7 @@ export function OrderLijnenEditor({
                   <Input
                     value={row.fields.artnr}
                     onChange={(e) => row.onFieldChange({ artnr: e.target.value })}
+                    onBlur={(e) => void prefillArticle(e.target.value, row.key)}
                     aria-label={`Artnr lijn ${row.displayLijnnr}`}
                     className="w-28"
                   />
@@ -363,9 +422,12 @@ export function OrderLijnenEditor({
                 <TableCell>
                   <Input
                     value={newLineFields.artnr}
-                    onChange={(e) =>
-                      setNewLineFields((prev) => ({ ...prev, artnr: e.target.value }))
-                    }
+                    onChange={(e) => {
+                      changedArticles.current.add("");
+                      pendingNewArticle.current = null;
+                      setNewLineFields((prev) => ({ ...prev, artnr: e.target.value }));
+                    }}
+                    onBlur={(e) => void prefillArticle(e.target.value)}
                     aria-label="Artnr nieuwe lijn"
                     className="w-28"
                   />
@@ -384,7 +446,7 @@ export function OrderLijnenEditor({
                     type="number"
                     value={newLineFields.aantal}
                     onChange={(e) =>
-                      setNewLineFields((prev) => ({ ...prev, aantal: Number(e.target.value) }))
+                      setNewLineFields((prev) => applyLinePatch(prev, { aantal: Number(e.target.value) }))
                     }
                     aria-label="Aantal nieuwe lijn"
                     className="w-20"
@@ -406,7 +468,7 @@ export function OrderLijnenEditor({
                     type="number"
                     value={newLineFields.vprijs}
                     onChange={(e) =>
-                      setNewLineFields((prev) => ({ ...prev, vprijs: Number(e.target.value) }))
+                      setNewLineFields((prev) => applyLinePatch(prev, { vprijs: Number(e.target.value) }))
                     }
                     aria-label="Vprijs nieuwe lijn"
                     className="w-24"
@@ -417,7 +479,7 @@ export function OrderLijnenEditor({
                     type="number"
                     value={newLineFields.korting}
                     onChange={(e) =>
-                      setNewLineFields((prev) => ({ ...prev, korting: Number(e.target.value) }))
+                      setNewLineFields((prev) => applyLinePatch(prev, { korting: Number(e.target.value) }))
                     }
                     aria-label="Korting nieuwe lijn"
                     className="w-20"

@@ -11,6 +11,7 @@ import {
   type ReactElement,
 } from "react";
 import { createPortal } from "react-dom";
+import { useBackendEnvironment } from "@/features/auth/components/backend-environment-provider";
 import { cn } from "@/lib/utils";
 import { zoekArtikelenAction, type ArtikelLookupItem } from "../lib/actions";
 
@@ -21,7 +22,7 @@ type SearchState = {
   term: string;
   items: ArtikelLookupItem[];
   truncated: boolean;
-  failed: boolean;
+  error?: string;
 };
 
 /**
@@ -44,6 +45,7 @@ export function ArtikelLookupDropdown({
   onSelect: (item: ArtikelLookupItem) => void;
   onClose: () => void;
 }) {
+  const backend = useBackendEnvironment();
   const trimmed = term.trim();
   const active = open && trimmed.length >= MIN_CHARS;
   const [state, setState] = useState<SearchState | null>(null);
@@ -60,17 +62,17 @@ export function ArtikelLookupDropdown({
     const timer = setTimeout(async () => {
       const id = ++requestId.current;
       try {
-        const res = await zoekArtikelenAction(trimmed);
+        const res = await zoekArtikelenAction(trimmed, backend);
         if (id !== requestId.current) return;
-        setState({ term: trimmed, items: res.items, truncated: res.truncated, failed: false });
+        setState({ term: trimmed, ...res });
       } catch {
         if (id !== requestId.current) return;
-        setState({ term: trimmed, items: [], truncated: false, failed: true });
+        setState({ term: trimmed, items: [], truncated: false, error: "Zoeken mislukt" });
       }
       setHighlight(-1);
     }, DEBOUNCE_MS);
     return () => clearTimeout(timer);
-  }, [active, trimmed]);
+  }, [active, backend, trimmed]);
 
   const current = state && state.term === trimmed ? state : null;
   const items = current?.items;
@@ -141,8 +143,8 @@ export function ArtikelLookupDropdown({
         className="fixed z-30 max-h-60 w-80 overflow-y-auto rounded-lg bg-popover text-sm text-popover-foreground shadow-md ring-1 ring-foreground/10"
       >
         {!current && <div className="px-2.5 py-1.5 text-muted-foreground">Zoeken...</div>}
-        {current?.failed && <div role="alert" className="px-2.5 py-1.5 text-destructive">Zoeken mislukt</div>}
-        {current && !current.failed && current.items.length === 0 && (
+        {current?.error && <div role="alert" className="px-2.5 py-1.5 text-destructive">{current.error}</div>}
+        {current && !current.error && current.items.length === 0 && (
           <div className="px-2.5 py-1.5 text-muted-foreground">Geen artikelen gevonden</div>
         )}
         {current?.items.map((item, index) => (
@@ -166,7 +168,7 @@ export function ArtikelLookupDropdown({
             <span className="shrink-0 text-muted-foreground">{item.verkoopprijs}</span>
           </button>
         ))}
-        {current && !current.failed && current.truncated && (
+        {current && !current.error && current.truncated && (
           <div className="px-2.5 py-1 text-xs text-muted-foreground">
             Meer resultaten — verfijn je zoekopdracht
           </div>
