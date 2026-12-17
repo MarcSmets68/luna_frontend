@@ -91,8 +91,8 @@ async function forward(request: NextRequest): Promise<NextResponse> {
   if (session === null) return expireSession(json(401, "Ongeldige of verlopen sessie"));
   if (!session) return json(401, "Niet aangemeld");
 
-  const expectedBackend = request.headers.get(BACKEND_ENVIRONMENT_HEADER);
-  if (expectedBackend !== null && expectedBackend !== session.backend) {
+  const expectedBackend = request.headers.get(BACKEND_ENVIRONMENT_HEADER) ?? "test";
+  if (expectedBackend !== session.backend) {
     return json(409, "De omgeving is gewijzigd. Vernieuw deze pagina voordat je verdergaat.");
   }
 

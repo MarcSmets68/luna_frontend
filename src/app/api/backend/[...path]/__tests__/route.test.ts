@@ -49,10 +49,21 @@ describe("/api/backend proxy route", () => {
 
   it("routes a production session to production with its original token", async () => {
     vi.stubEnv("API_BASE_URL_PRODUCTION", "http://production-fixture/web");
-    await expect(GET(request("/klant", { headers: { cookie: "luna.auth.token=v1:production:abc" } })))
+    await expect(GET(request("/klant", { headers: { cookie: "luna.auth.token=v1:production:abc", "X-Luna-Environment": "production" } })))
       .resolves.toHaveProperty("status", 200);
     expect(sent()[0]).toBe("http://production-fixture/web/klant");
     expect(sent()[1].headers["X-Auth-Token"]).toBe("abc");
+  });
+
+  it("does not forward legacy requests without an environment header to production", async () => {
+    vi.stubEnv("API_BASE_URL_PRODUCTION", "http://production-fixture/web");
+    const response = await POST(request("/klant", {
+      method: "POST",
+      body: "{}",
+      headers: { cookie: "luna.auth.token=v1:production:abc" },
+    }));
+    expect(response.status).toBe(409);
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it("rejects a write from a stale TEST tab after switching to production", async () => {
