@@ -130,6 +130,9 @@ export function VervaldagbalansPage({
       if (trimmedKlnr !== "") {
         const num = Number(trimmedKlnr);
         if (!Number.isInteger(num) || num <= 0) {
+          requestSeqRef.current += 1;
+          setLoading(false);
+          setData(null);
           setError("Klantnr moet een positief geheel getal zijn.");
           return;
         }
@@ -137,6 +140,9 @@ export function VervaldagbalansPage({
       }
 
       if (opts.modus === "vervallen-op-datum" && !/^\d{4}-\d{2}-\d{2}$/.test(opts.vervalDatum)) {
+        requestSeqRef.current += 1;
+        setLoading(false);
+        setData(null);
         setError("Kies een geldige vervaldatum (JJJJ-MM-DD).");
         return;
       }
@@ -156,6 +162,7 @@ export function VervaldagbalansPage({
         setData(response);
       } catch (err) {
         if (seq !== requestSeqRef.current) return;
+        setData(null);
         setError(err instanceof Error ? err.message : "Kon vervaldagbalans niet ophalen.");
       } finally {
         if (seq === requestSeqRef.current) {

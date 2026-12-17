@@ -147,4 +147,20 @@ describe("VervaldagbalansPage", () => {
     expect(screen.queryByRole("link", { name: "260001" })).toBeNull();
     expect(screen.getByRole("link", { name: "260002" })).toBeTruthy();
   });
+
+  it("clears stale report data and disables CSV export when filter validation rejects input", () => {
+    render(<VervaldagbalansPage initialData={EXACT_RESPONSE} />);
+
+    const exportBtn = screen.getByRole("button", { name: /Exporteer CSV \(2\)/i });
+    expect((exportBtn as HTMLButtonElement).disabled).toBe(false);
+
+    fireEvent.change(screen.getByLabelText("Klantnr (optioneel)"), {
+      target: { value: "abc" },
+    });
+
+    expect(screen.getByText(/Klantnr moet een positief geheel getal zijn/i)).toBeTruthy();
+    const disabledExportBtn = screen.getByRole("button", { name: /Exporteer CSV \(0\)/i });
+    expect((disabledExportBtn as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.queryByRole("link", { name: "260001" })).toBeNull();
+  });
 });
