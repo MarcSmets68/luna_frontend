@@ -55,6 +55,14 @@ describe("Klantorderoverzicht", () => {
     expect(screen.getByLabelText("Leverdatum tot")).toHaveAttribute("name", "datumTot");
   });
 
+  it("keeps the full description available when the table truncates it", () => {
+    const omschrijving = "Richtbare spot met verstelbare lens en matzwarte afwerking. ".repeat(5).trim();
+    render(<KlantorderOverzichtPage lijst="open" filters={{}} page={1} resultaat={{
+      ...result, items: [{ ...result.items[0], omschrijving }],
+    }} />);
+    expect(screen.getByTitle(omschrijving)).toHaveTextContent(omschrijving);
+  });
+
   it("requests all filtered rows for CSV and refuses a partial response", async () => {
     const user = userEvent.setup();
     vi.mocked(getKlantorderOverzicht).mockResolvedValueOnce(result).mockResolvedValueOnce({

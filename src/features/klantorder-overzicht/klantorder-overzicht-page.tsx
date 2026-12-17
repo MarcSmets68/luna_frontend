@@ -40,6 +40,9 @@ function cel(rij: KlantorderRij, veld: keyof KlantorderRij): ReactNode {
     case "opvolging": return rij.opvolging == null ? "—" : rij.opvolging ? "Ja" : "Nee";
     case "teLeveren":
     case "besteld": return rij[veld] == null ? "—" : getal.format(rij[veld]);
+    case "omschrijving": return rij.omschrijving
+      ? <span className="block max-w-36 truncate min-[1600px]:max-w-56" title={rij.omschrijving}>{rij.omschrijving}</span>
+      : "—";
     default: return rij[veld] || "—";
   }
 }
@@ -140,7 +143,7 @@ export function KlantorderOverzichtPage({ lijst, filters, page, resultaat, fout 
             <KlantorderCsvKnop key={filtersKey} lijst={lijst} filters={filters} leeg={resultaat.aantal === 0} />
           </div>
           <div className="rounded-lg border">
-            <Table>
+            <Table className="[&_th]:px-2 [&_td]:px-2">
               <TableHeader>
                 <TableRow>
                   {velden.map(({ veld, label, numeric }) => (
@@ -168,7 +171,11 @@ export function KlantorderOverzichtPage({ lijst, filters, page, resultaat, fout 
                     )}
                     <TableRow>
                       {velden.map(({ veld, numeric }) => (
-                        <TableCell className={numeric ? "text-right tabular-nums" : undefined} key={veld}>{cel(rij, veld)}</TableCell>
+                        <TableCell
+                          className={numeric ? "text-right tabular-nums" :
+                            veld === "naam" || veld === "artnr" || veld === "referentie" ? "whitespace-normal wrap-anywhere" : undefined}
+                          key={veld}
+                        >{cel(rij, veld)}</TableCell>
                       ))}
                     </TableRow>
                   </Fragment>
