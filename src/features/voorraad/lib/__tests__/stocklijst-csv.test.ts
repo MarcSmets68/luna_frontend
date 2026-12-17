@@ -20,18 +20,42 @@ beforeEach(() => {
 });
 
 describe("laadStocklijstCsv", () => {
-  it("uses the one-request stocklijst and preserves the degree sign in the UTF-8 CSV", async () => {
+  it("uses the one-request stocklijst, escapes the extra columns and preserves the UTF-8 degree sign", async () => {
     getExport.mockResolvedValueOnce({
-      items: [{ artnr: "A1", omschrijving: 'Éclairage 36°; "wit"', groep: "NOMA", magazijn: "M1", lijstAantal: 2.5 }],
+      items: [{
+        artnr: "A1", omschrijving: 'Éclairage 36°; "wit"', groep: "NOMA", magazijn: "M1", lijstAantal: 2.5,
+        pickingkode: "=A1", pickingkleur: "wit;zwart", extern: -0.5, winkel: 0,
+      }],
     });
     const progress = vi.fn();
 
     const csv = await laadStocklijstCsv(progress);
-    expect(csv).toBe('\uFEFFArtikelnr;Omschrijving;Groep;Magazijn;Totale voorraad\r\nA1;"Éclairage 36°; ""wit""";NOMA;M1;2,5');
+    expect(csv).toBe(
+      '\uFEFFArtikelnr;Omschrijving;Groep;Magazijn;Totale voorraad;Picking;Kleur;Externe stock;Winkel\r\n' +
+        'A1;"Éclairage 36°; ""wit""";NOMA;M1;2,5;\'=A1;"wit;zwart";-0,5;0',
+    );
     expect(Buffer.from(csv, "utf8").includes(Buffer.from([0xc2, 0xb0]))).toBe(true);
     expect(getExport).toHaveBeenCalledTimes(1);
     expect(getPage).not.toHaveBeenCalled();
     expect(progress.mock.calls).toEqual([[1]]);
+  });
+
+  it("keeps unavailable values blank when the dedicated endpoint is on an older backend", async () => {
+    getExport.mockResolvedValueOnce({
+      items: [{
+        artnr: artikel.artnr, omschrijving: artikel.omschrijving, groep: artikel.groep,
+        magazijn: artikel.magazijn, lijstAantal: artikel.lijstAantal,
+      }],
+    });
+    const csv = await laadStocklijstCsv(vi.fn());
+    expect(csv.split("\r\n")[1]).toBe('A1;"Éclairage; ""wit""";NOMA;M1;2,5;;;;');
+    expect(getPage).not.toHaveBeenCalled();
+  });
+
+  it("rejects invalid extra stock fields without falling back", async () => {
+    getExport.mockResolvedValueOnce({ items: [{ ...artikel, extern: Number.NaN }] });
+    await expect(laadStocklijstCsv(vi.fn())).rejects.toThrow("De stocklijst kon niet volledig worden geladen.");
+    expect(getPage).not.toHaveBeenCalled();
   });
 
   it("does not fall back when the new endpoint fails with a status other than 404", async () => {
@@ -64,7 +88,8 @@ describe("laadStocklijstCsv", () => {
     const progress = vi.fn();
 
     await expect(laadStocklijstCsv(progress)).resolves.toBe(
-      '\uFEFFArtikelnr;Omschrijving;Groep;Magazijn;Totale voorraad\r\nA1;"Éclairage; ""wit""";NOMA;M1;2,5\r\nD1;\'=tekst;NOMA;M1;7',
+      '\uFEFFArtikelnr;Omschrijving;Groep;Magazijn;Totale voorraad;Picking;Kleur;Externe stock;Winkel\r\n' +
+        'A1;"Éclairage; ""wit""";NOMA;M1;2,5;;;0;1\r\nD1;\'=tekst;NOMA;M1;7;;;0;1',
     );
     expect(getPage.mock.calls).toEqual([
       [{ ...criteria, after: undefined }],

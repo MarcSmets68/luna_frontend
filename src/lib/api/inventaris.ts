@@ -43,7 +43,8 @@ export type LijstArtikel = Omit<InventarisArtikel, "version"> & {
   lijstAantal: number | null;
   lijstWaarde: number | null;
 };
-export type StocklijstArtikel = Pick<LijstArtikel, "artnr" | "omschrijving" | "groep" | "magazijn" | "lijstAantal">;
+export type StocklijstArtikel = Pick<LijstArtikel, "artnr" | "omschrijving" | "groep" | "magazijn" | "lijstAantal"> &
+  Partial<Pick<LijstArtikel, "extern" | "winkel"> & { pickingkode: string | null; pickingkleur: string | null }>;
 export type InventarisPage<T> = { items: T[]; nextAfter: string };
 type Filters = { groep: string; prefix: string; after?: string };
 type Confirmed = Pick<InventarisArtikel, "artnr" | "version">;
