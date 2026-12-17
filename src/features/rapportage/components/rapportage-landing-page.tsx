@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { BarChart3, ChevronRight, Printer, Users } from "lucide-react";
+import { BarChart3, ChevronRight, ClipboardList, Printer, Users } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
 
@@ -8,6 +8,13 @@ import { PageHeader } from "@/components/ui/page-header";
 // herontwerp (zie docs/architecture/verkoop-fur-ontwerp.md, Frontend §
 // Route/pagina's).
 const REPORTS = [
+  {
+    key: "klantorders",
+    label: "Klantorders en verzendnota’s",
+    description: "Open klantorders, levertijden en verzendnota’s opvolgen en exporteren.",
+    href: "/rapportage/klantorders",
+    icon: ClipboardList,
+  },
   {
     key: "documenten",
     label: "Documenten afdrukken",
