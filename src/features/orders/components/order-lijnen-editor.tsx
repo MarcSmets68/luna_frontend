@@ -95,15 +95,18 @@ function KindBadge({ kind }: { kind: LineKind }) {
 export function OrderLijnenEditor({
   lijnen,
   onChange,
+  onAddPendingChange,
 }: {
   lijnen: LocalLijn[];
   onChange: (lijnen: LocalLijn[]) => void;
+  onAddPendingChange?: (pending: boolean) => void;
 }) {
   const [newLineKind, setNewLineKind] = useState<LineKind>("artikel");
   const [newLineFields, setNewLineFields] = useState<LineFields>(emptyLineFields());
   const lineIdPrefix = useId();
   const nextLineId = useRef(0);
   const pendingNewArticle = useRef<Promise<Partial<LineFields> | null> | null>(null);
+  const addingLine = useRef(false);
   const currentLines = useRef(lijnen);
   const changedArticles = useRef(new Set<string>());
   useEffect(() => { currentLines.current = lijnen; }, [lijnen]);
@@ -157,20 +160,28 @@ export function OrderLijnenEditor({
   }
 
   async function addLine() {
-    const pending = pendingNewArticle.current;
-    const patch = pending && newLineKind === "artikel" ? await pending : null;
-    const fields = patch ? applyLinePatch(newLineFields, patch) : newLineFields;
-    const flags = flagsForLineKind(newLineKind);
-    const newLijn: LocalLijn = {
-      clientId: `${lineIdPrefix}-${++nextLineId.current}`,
-      ...emptyLineFields(),
-      ...fields,
-      ...flags,
-      artnr: flags.artnr ?? fields.artnr,
-    };
-    onChange([...lijnen, newLijn]);
-    setNewLineFields(emptyLineFields());
-    setNewLineKind("artikel");
+    if (addingLine.current) return;
+    addingLine.current = true;
+    onAddPendingChange?.(true);
+    try {
+      const pending = pendingNewArticle.current;
+      const patch = pending && newLineKind === "artikel" ? await pending : null;
+      const fields = patch ? applyLinePatch(newLineFields, patch) : newLineFields;
+      const flags = flagsForLineKind(newLineKind);
+      const newLijn: LocalLijn = {
+        clientId: `${lineIdPrefix}-${++nextLineId.current}`,
+        ...emptyLineFields(),
+        ...fields,
+        ...flags,
+        artnr: flags.artnr ?? fields.artnr,
+      };
+      onChange([...lijnen, newLijn]);
+      setNewLineFields(emptyLineFields());
+      setNewLineKind("artikel");
+    } finally {
+      addingLine.current = false;
+      onAddPendingChange?.(false);
+    }
   }
 
   type Row = {

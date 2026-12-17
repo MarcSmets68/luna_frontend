@@ -83,6 +83,7 @@ export function OfferteCreatePage({ klant }: { klant: KlantItem }) {
   const [form, setForm] = useState<OfferteCreateFormState>(() => initialFormState(klant));
   const [lijnen, setLijnen] = useState<LocalLijn[]>([]);
   const [saving, setSaving] = useState(false);
+  const [addingLine, setAddingLine] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [initialForm] = useState(form);
   const markSaved = useUnsavedChanges(JSON.stringify(form) !== JSON.stringify(initialForm) || lijnen.length > 0);
@@ -101,6 +102,7 @@ export function OfferteCreatePage({ klant }: { klant: KlantItem }) {
   );
 
   async function handleSave() {
+    if (addingLine) return;
     if (!form.datum.trim()) {
       setError("Datum is verplicht.");
       return;
@@ -270,7 +272,7 @@ export function OfferteCreatePage({ klant }: { klant: KlantItem }) {
       <h2 className="mb-3 text-[16px] font-semibold text-foreground">Lijnen</h2>
       <Card className="mb-6">
         <CardContent>
-          <OfferteLijnenEditor mode="local" lijnen={lijnen} onChange={setLijnen} />
+          <OfferteLijnenEditor mode="local" lijnen={lijnen} onChange={setLijnen} onAddPendingChange={setAddingLine} />
         </CardContent>
       </Card>
 
@@ -285,7 +287,7 @@ export function OfferteCreatePage({ klant }: { klant: KlantItem }) {
         >
           Annuleren
         </Button>
-        <Button type="button" onClick={handleSave} disabled={saving}>
+        <Button type="button" onClick={handleSave} disabled={saving || addingLine}>
           {saving ? "Bezig..." : "Opslaan"}
         </Button>
       </div>

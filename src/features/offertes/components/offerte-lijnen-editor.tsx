@@ -75,7 +75,7 @@ export type LocalLijn = {
 export type LineFields = Omit<LocalLijn, "clientId">;
 
 type OfferteLijnenEditorProps =
-  | { mode: "local"; lijnen: LocalLijn[]; onChange: (lijnen: LocalLijn[]) => void }
+  | { mode: "local"; lijnen: LocalLijn[]; onChange: (lijnen: LocalLijn[]) => void; onAddPendingChange?: (pending: boolean) => void }
   | {
       mode: "persisted";
       offnr: number;
@@ -443,6 +443,7 @@ export function OfferteLijnenEditor(props: OfferteLijnenEditorProps) {
   const [newLineKind, setNewLineKind] = useState<LineKind>("artikel");
   const [newLineFields, setNewLineFields] = useState<LineFields>(emptyLineFields());
   const pendingNewArticle = useRef<ReturnType<typeof lookupArtikel> | null>(null);
+  const addingLocal = useRef(false);
   const newLineRevision = useRef(0);
   useUnsavedChanges(JSON.stringify(newLineFields) !== JSON.stringify(emptyLineFields()));
   const [newLineLookupOpen, setNewLineLookupOpen] = useState(false);
@@ -480,24 +481,31 @@ export function OfferteLijnenEditor(props: OfferteLijnenEditorProps) {
   }
 
   async function addLocal() {
-    if (mode !== "local") return;
-    const pending = pendingNewArticle.current;
-    const artikel = pending && newLineKind === "artikel" ? await pending : null;
-    const fields = artikel ? { ...newLineFields, ...linePatch(newLineFields, artikelPrefillPatch(artikel)) } : newLineFields;
-    const flags = flagsForLineKind(newLineKind);
-    const newLijn: LocalLijn = {
-      clientId:
-        typeof crypto !== "undefined" && "randomUUID" in crypto
-          ? crypto.randomUUID()
-          : `local-${Date.now()}-${Math.random()}`,
-      ...emptyLineFields(),
-      ...fields,
-      ...flags,
-      artnr: flags.artnr ?? fields.artnr,
-    };
-    props.onChange([...props.lijnen, newLijn]);
-    setNewLineFields(emptyLineFields());
-    setNewLineKind("artikel");
+    if (mode !== "local" || addingLocal.current) return;
+    addingLocal.current = true;
+    props.onAddPendingChange?.(true);
+    try {
+      const pending = pendingNewArticle.current;
+      const artikel = pending && newLineKind === "artikel" ? await pending : null;
+      const fields = artikel ? { ...newLineFields, ...linePatch(newLineFields, artikelPrefillPatch(artikel)) } : newLineFields;
+      const flags = flagsForLineKind(newLineKind);
+      const newLijn: LocalLijn = {
+        clientId:
+          typeof crypto !== "undefined" && "randomUUID" in crypto
+            ? crypto.randomUUID()
+            : `local-${Date.now()}-${Math.random()}`,
+        ...emptyLineFields(),
+        ...fields,
+        ...flags,
+        artnr: flags.artnr ?? fields.artnr,
+      };
+      props.onChange([...props.lijnen, newLijn]);
+      setNewLineFields(emptyLineFields());
+      setNewLineKind("artikel");
+    } finally {
+      addingLocal.current = false;
+      props.onAddPendingChange?.(false);
+    }
   }
 
   // ---- persisted mode helpers ----
