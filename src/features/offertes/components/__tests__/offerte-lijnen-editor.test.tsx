@@ -13,6 +13,7 @@ const updateOfflijnMock = vi.fn();
 const deleteOfflijnMock = vi.fn();
 const reorderOfflijnMock = vi.fn();
 const zoekMock = vi.fn();
+const getArtikelMock = vi.fn();
 
 vi.mock("../../lib/actions", () => ({
   zoekArtikelenAction: (...args: unknown[]) => zoekMock(...args),
@@ -26,6 +27,7 @@ vi.mock("@/lib/api-client", async () => {
     updateOfflijn: (...args: unknown[]) => updateOfflijnMock(...args),
     deleteOfflijn: (...args: unknown[]) => deleteOfflijnMock(...args),
     reorderOfflijn: (...args: unknown[]) => reorderOfflijnMock(...args),
+    getArtikel: (...args: unknown[]) => getArtikelMock(...args),
   };
 });
 
@@ -36,6 +38,7 @@ beforeEach(() => {
   reorderOfflijnMock.mockReset();
   zoekMock.mockReset();
   zoekMock.mockResolvedValue({ items: [], truncated: false });
+  getArtikelMock.mockReset().mockResolvedValue(null);
   vi.spyOn(window, "confirm").mockReturnValue(true);
 });
 
@@ -682,6 +685,54 @@ describe("OfferteLijnenEditor - artikel lookup", () => {
   const newArtnr = () => screen.getByRole("combobox", { name: "Artnr nieuwe lijn" });
   const val = (name: string) => (screen.getByLabelText(name) as HTMLInputElement).value;
 
+  it("only submits one persisted line when Add is clicked twice during lookup", async () => {
+    let resolveLookup!: (item: typeof SPOT) => void;
+    getArtikelMock.mockReturnValue(new Promise((resolve) => { resolveLookup = resolve; }));
+    createOfflijnMock.mockResolvedValue(makeOfflijn({ lijnnr: 20 }));
+    render(<PersistedHarness lijn={makeOfflijn()} />);
+    await user.type(newArtnr(), SPOT.artnr);
+    const add = screen.getByRole("button", { name: "Lijn toevoegen" });
+    await user.dblClick(add);
+    expect(createOfflijnMock).not.toHaveBeenCalled();
+    await act(async () => resolveLookup(SPOT));
+    expect(createOfflijnMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("uses the latest quantity when a persisted article lookup overlaps a quantity update", async () => {
+    let resolveLookup!: (item: typeof SPOT) => void;
+    let resolveQuantity!: (line: OfflijnItem) => void;
+    const line = makeOfflijn({ aantal: 1, korting: 0 });
+    getArtikelMock.mockReturnValue(new Promise((resolve) => { resolveLookup = resolve; }));
+    updateOfflijnMock.mockReturnValueOnce(new Promise((resolve) => { resolveQuantity = resolve; }));
+    updateOfflijnMock.mockResolvedValueOnce({ ...line, artnr: SPOT.artnr, aantal: 3, bedrag: 120 });
+    render(<PersistedHarness lijn={line} />);
+    const artnr = screen.getByLabelText(`Artnr lijn ${line.lijnnr}`);
+    const aantal = screen.getByLabelText(`Aantal lijn ${line.lijnnr}`);
+    fireEvent.change(artnr, { target: { value: SPOT.artnr } });
+    fireEvent.blur(artnr);
+    fireEvent.change(aantal, { target: { value: "3" } });
+    fireEvent.blur(aantal);
+    expect(updateOfflijnMock).toHaveBeenCalledTimes(1);
+    await act(async () => resolveLookup(SPOT));
+    expect(updateOfflijnMock).toHaveBeenCalledTimes(1);
+    await act(async () => resolveQuantity({ ...line, aantal: 3 }));
+    await waitFor(() => expect(updateOfflijnMock).toHaveBeenNthCalledWith(
+      2, 100, 1, line.lijnnr, expect.objectContaining({ artnr: SPOT.artnr, bedrag: 120 }),
+    ));
+  });
+
+  it.each(["local", "persisted"] as const)("prefills a new %s line on Tab", async (mode) => {
+    getArtikelMock.mockResolvedValue(SPOT);
+    render(mode === "local" ? <LocalHarness /> : <PersistedHarness lijn={makeOfflijn()} />);
+    await user.type(newArtnr(), SPOT.artnr);
+    await user.tab();
+    await waitFor(() => expect(val("Omschrijving nieuwe lijn")).toBe("Spot FR"));
+    expect(val("Vprijs nieuwe lijn")).toBe("40");
+    await user.type(screen.getByLabelText("Aantal nieuwe lijn"), "2");
+    await user.type(screen.getByLabelText("Korting nieuwe lijn"), "10");
+    expect(val("Bedrag nieuwe lijn")).toBe("72");
+  });
+
   it("does not render a portal during server rendering", () => {
     const html = renderToString(<ArtikelLookupDropdown input={<input />} term="LED" open onSelect={vi.fn()} onClose={vi.fn()} />);
     expect(html).toContain('role="combobox"');
@@ -778,7 +829,7 @@ describe("OfferteLijnenEditor - artikel lookup", () => {
     expect(within(screen.getByRole("listbox", { name: "Artikelen" })).queryByRole("option")).not.toBeInTheDocument();
   });
 
-  it("new line: picking prefills exactly the five fields and leaves others untouched", async () => {
+  it("new line: picking prefills the article fields and recalculates the amount", async () => {
     zoekMock.mockResolvedValue({ items: [LED], truncated: false });
     const spy = vi.fn();
     render(<LocalHarness spy={spy} />);
@@ -792,7 +843,7 @@ describe("OfferteLijnenEditor - artikel lookup", () => {
     expect(val("Vprijs nieuwe lijn")).toBe("25");
     expect(val("Aankoopprijs nieuwe lijn")).toBe("12");
     expect(Number(val("Aantal nieuwe lijn"))).toBe(3);
-    expect(val("Bedrag nieuwe lijn")).toBe("0");
+    expect(val("Bedrag nieuwe lijn")).toBe("75");
     expect(val("Korting nieuwe lijn")).toBe("0");
     expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
 
@@ -914,7 +965,7 @@ describe("OfferteLijnenEditor - artikel lookup", () => {
     expect(next[1]).toBe(b);
   });
 
-  it("persisted mode, existing row: pick commits once with the five-field patch", async () => {
+  it("persisted mode, existing row: pick commits once with the prefill and recalculated amount", async () => {
     zoekMock.mockResolvedValue({ items: [LED], truncated: false });
     const lijn = makeOfflijn();
     updateOfflijnMock.mockResolvedValue({ ...lijn, artnr: "LED100" });
@@ -929,7 +980,8 @@ describe("OfferteLijnenEditor - artikel lookup", () => {
 
     expect(updateOfflijnMock).toHaveBeenCalledTimes(1);
     const patch = updateOfflijnMock.mock.calls[0][3];
-    expect(Object.keys(patch).sort()).toEqual([...FIVE].sort());
+    expect(Object.keys(patch).sort()).toEqual([...FIVE, "bedrag"].sort());
+    expect(patch.bedrag).toBe(lijn.aantal * LED.verkoopprijs);
     expect(patch.artnr).toBe("LED100");
     expect(onLijnenChange).toHaveBeenCalledTimes(1);
     expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
