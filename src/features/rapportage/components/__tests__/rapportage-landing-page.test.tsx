@@ -23,4 +23,16 @@ describe("RapportageLandingPage", () => {
     expect(link).toHaveAttribute("href", "/rapportage/omzetanalyse-dealers");
     expect(screen.getByText(/Omzet en aantallen per artikelcategorie/)).toBeInTheDocument();
   });
+
+  it("links to the order and packing slip reports", () => {
+    render(<RapportageLandingPage />);
+    expect(screen.getByRole("link", { name: /Klantorders en verzendnota/ }))
+      .toHaveAttribute("href", "/rapportage/klantorders");
+  });
+
+  it("links to Vervaldagbalans", () => {
+    render(<RapportageLandingPage />);
+    expect(screen.getByRole("link", { name: /Vervaldagbalans/ }))
+      .toHaveAttribute("href", "/rapportage/vervaldagbalans");
+  });
 });

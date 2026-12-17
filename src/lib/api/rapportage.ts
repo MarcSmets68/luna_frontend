@@ -135,6 +135,61 @@ export async function getOmzetanalyseSoorten(): Promise<{ items: SoortItem[] }> 
   return request<{ items: SoortItem[] }>("GET", "/rapportage/omzetanalyse-dealers/soorten");
 }
 
+export type KlantorderLijst = "open" | "levertijden" | "nog-af-te-halen" | "te-factureren";
+
+export type KlantorderFilters = {
+  klnr?: string;
+  plaatsingWijze?: string;
+  voorzetsel?: string;
+  datumVan?: string;
+  datumTot?: string;
+  gevalideerd?: string;
+};
+
+export type KlantorderRij = {
+  groep: string;
+  klnr: number | null;
+  naam: string | null;
+  bonnr?: number;
+  bonnrs?: number[];
+  paknr?: number;
+  ordnr?: number;
+  lijnnr?: number;
+  levnr?: number;
+  datum?: string | null;
+  levDatum?: string | null;
+  artnr?: string | null;
+  omschrijving?: string | null;
+  teLeveren?: number | null;
+  prijs?: number | null;
+  besteld?: number | null;
+  bedrag?: number | null;
+  referentie?: string | null;
+  opvolging?: boolean | null;
+};
+
+export type KlantorderOverzicht = {
+  items: KlantorderRij[];
+  groepen: { groep: string; totaal: number | null }[];
+  aantal: number;
+  totaal: number | null;
+  hasMore: boolean;
+};
+
+export async function getKlantorderOverzicht(
+  lijst: KlantorderLijst,
+  filters: KlantorderFilters,
+  options: { page?: number; alles?: boolean } = {},
+): Promise<KlantorderOverzicht> {
+  const query = new URLSearchParams();
+  for (const [key, value] of Object.entries(filters)) {
+    if (value) query.set(key, value);
+  }
+  if (options.alles) query.set("alles", "true");
+  else if (options.page) query.set("page", String(options.page));
+  return request<KlantorderOverzicht>("GET", `/rapportage/klantorders/${lijst}?${query}`);
+}
+
 export type VervaldagbalansModus =
   | "openstaand-vervallen"
   | "vervallen"

@@ -53,6 +53,7 @@ export const navItems: NavItem[] = [
     href: "/rapportage",
     available: true,
     children: [
+      { key: "reports-klantorders", label: "Klantorders en verzendnota’s", href: "/rapportage/klantorders", available: true },
       {
         key: "reports-vervaldagbalans",
         label: "Vervaldagbalans",
