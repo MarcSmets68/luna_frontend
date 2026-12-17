@@ -466,7 +466,7 @@ export function VervaldagbalansPage({
 
       {/* Items table */}
       <DataTablePanel title={`Openstaande posten (${filteredItems.length})`}>
-        <Table>
+        <Table className="[&_td]:px-2.5 [&_td]:py-2.5 [&_th]:px-2.5">
           <TableHeader>
             <TableRow>
               <TableHead>Klant</TableHead>
@@ -497,15 +497,16 @@ export function VervaldagbalansPage({
             ) : (
               filteredItems.map((item) => (
                 <TableRow key={`${item.facnr}-${item.klnr}-${item.type}`}>
-                  <TableCell>
+                  <TableCell className="max-w-[210px]">
                     <Link
                       href={`/klanten/${item.klnr}`}
-                      className="font-medium text-primary hover:underline"
+                      className="block truncate font-medium text-primary hover:underline"
+                      title={`${item.klnr} — ${item.klantNaam || "Onbekende klant"}`}
                     >
                       {item.klnr} — {item.klantNaam || "Onbekende klant"}
                     </Link>
                     {item.telefoon && (
-                      <div className="text-xs text-muted-foreground">{item.telefoon}</div>
+                      <div className="truncate text-xs text-muted-foreground">{item.telefoon}</div>
                     )}
                   </TableCell>
                   <TableCell>
