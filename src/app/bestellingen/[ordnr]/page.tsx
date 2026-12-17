@@ -15,7 +15,7 @@ export default async function BestellingDetail({
 }) {
   const query = await searchParams;
   const { ordnr: ordnrParam } = await params;
-  const backHref = overviewReturnHref(query?.returnTo, "/bestellingen");
+  const backHref = overviewReturnHref(query?.returnTo, "/bestellingen", [/^\/bestellingen\/open-inkoop$/]);
   const ordnr = Number(ordnrParam);
 
   if (!Number.isInteger(ordnr) || ordnr <= 0) {
