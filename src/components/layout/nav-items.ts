@@ -54,6 +54,12 @@ export const navItems: NavItem[] = [
     available: true,
     children: [
       {
+        key: "reports-vervaldagbalans",
+        label: "Vervaldagbalans",
+        href: "/rapportage/vervaldagbalans",
+        available: true,
+      },
+      {
         key: "reports-verkoop-fur",
         label: "Verkoop FUR",
         href: "/rapportage/verkoop-fur",
