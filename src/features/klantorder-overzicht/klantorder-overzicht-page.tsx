@@ -120,12 +120,16 @@ export function KlantorderOverzichtPage({ lijst, filters, page, resultaat, fout 
     <div className="space-y-5">
       <PageHeader section="Rapportage" title="Klantorders en verzendnota’s" />
       <nav aria-label="Klantorderlijsten" className="flex flex-wrap gap-2">
-        {(Object.keys(lijsten) as KlantorderLijst[]).map((key) => (
-          <Link key={key} href={overzichtHref(key, filters)} aria-current={key === lijst ? "page" : undefined}
-            className={buttonVariants({ variant: key === lijst ? "default" : "outline", size: "sm" })}>
-            {lijsten[key].label}
-          </Link>
-        ))}
+        {(Object.keys(lijsten) as KlantorderLijst[]).map((key) => {
+          const wisseltDatumtype = (lijst === "levertijden") !== (key === "levertijden");
+          const tabFilters = wisseltDatumtype ? { ...filters, datumVan: undefined, datumTot: undefined } : filters;
+          return (
+            <Link key={key} href={overzichtHref(key, tabFilters)} aria-current={key === lijst ? "page" : undefined}
+              className={buttonVariants({ variant: key === lijst ? "default" : "outline", size: "sm" })}>
+              {lijsten[key].label}
+            </Link>
+          );
+        })}
       </nav>
       <Filters key={filtersKey} lijst={lijst} filters={filters} />
       {fout && <p role="alert" className="rounded-lg border p-4 text-sm text-destructive">{fout}</p>}

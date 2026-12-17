@@ -55,6 +55,31 @@ describe("Klantorderoverzicht", () => {
     expect(screen.getByLabelText("Leverdatum tot")).toHaveAttribute("name", "datumTot");
   });
 
+  it("drops delivery dates on packing slip tabs but keeps them for delivery pagination", () => {
+    render(<KlantorderOverzichtPage lijst="levertijden" filters={{ klnr: "1", datumTot: "2026-12-31" }}
+      page={1} resultaat={result} />);
+    expect(screen.getByRole("link", { name: "Nog af te halen" })).toHaveAttribute(
+      "href", "/rapportage/klantorders?lijst=nog-af-te-halen&klnr=1",
+    );
+    expect(screen.getByRole("link", { name: "Te factureren" })).toHaveAttribute(
+      "href", "/rapportage/klantorders?lijst=te-factureren&klnr=1",
+    );
+    expect(screen.getByRole("link", { name: "Volgende" })).toHaveAttribute(
+      "href", "/rapportage/klantorders?lijst=levertijden&klnr=1&datumTot=2026-12-31&page=2",
+    );
+  });
+
+  it("keeps date ranges between packing slip tabs but drops them on the delivery tab", () => {
+    render(<KlantorderOverzichtPage lijst="nog-af-te-halen"
+      filters={{ klnr: "1", datumVan: "2026-12-01", datumTot: "2026-12-31" }} page={1} />);
+    expect(screen.getByRole("link", { name: "Te factureren" })).toHaveAttribute(
+      "href", "/rapportage/klantorders?lijst=te-factureren&klnr=1&datumVan=2026-12-01&datumTot=2026-12-31",
+    );
+    expect(screen.getByRole("link", { name: "Levertijden" })).toHaveAttribute(
+      "href", "/rapportage/klantorders?lijst=levertijden&klnr=1",
+    );
+  });
+
   it("keeps the full description available when the table truncates it", () => {
     const omschrijving = "Richtbare spot met verstelbare lens en matzwarte afwerking. ".repeat(5).trim();
     render(<KlantorderOverzichtPage lijst="open" filters={{}} page={1} resultaat={{
