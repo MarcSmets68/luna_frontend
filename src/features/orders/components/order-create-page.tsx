@@ -124,9 +124,15 @@ export function OrderCreatePage({ klant }: { klant: KlantItem }) {
       const failed: { omschrijving: string; error: string }[] = [];
       for (const lijn of lijnen) {
         // eslint-disable-next-line @typescript-eslint/no-unused-vars -- destructured only to strip clientId from the payload
-        const { clientId, ...rest } = lijn;
+        const { clientId, levDatum, ...rest } = lijn;
         try {
-          await createBonLijn(created.bonnr, rest);
+          const date = /^(?!0000)\d{4}-\d{2}-\d{2}$/.test(levDatum) ? new Date(levDatum) : null;
+          await createBonLijn(
+            created.bonnr,
+            date && Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === levDatum
+              ? { ...rest, levDatum }
+              : rest
+          );
         } catch (e) {
           failed.push({
             omschrijving: lijn.omschrijving || lijn.artnr,

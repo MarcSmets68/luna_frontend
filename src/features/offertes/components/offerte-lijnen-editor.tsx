@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useEffect, useId, useState } from "react";
+import { Fragment, useEffect, useId, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -23,6 +23,7 @@ import {
 } from "@/lib/line-classification";
 import {
   createOfflijn,
+  getArtikel,
   deleteOfflijn,
   reorderOfflijn,
   updateOfflijn,
@@ -30,6 +31,23 @@ import {
 } from "@/lib/api-client";
 import { ArtikelLookupDropdown } from "./artikel-lookup-dropdown";
 import { artikelPrefillPatch } from "../lib/artikel-prefill";
+import { calculateLineAmount } from "@/lib/line-amount";
+
+async function lookupArtikel(artnr: string) {
+  if (!artnr.trim()) return null;
+  try {
+    const artikel = await getArtikel(artnr);
+    return artikel && !artikel.geblokkeerd ? artikel : null;
+  } catch {
+    return null;
+  }
+}
+
+function linePatch(fields: LineFields, patch: Partial<LineFields>): Partial<LineFields> {
+  if (!("aantal" in patch || "verkoopprijs" in patch || "korting" in patch)) return patch;
+  const next = { ...fields, ...patch };
+  return { ...patch, bedrag: calculateLineAmount(next.aantal, next.verkoopprijs, next.korting) };
+}
 import type { ArtikelLookupItem } from "../lib/actions";
 
 export type LocalLijn = {
@@ -196,7 +214,12 @@ function PersistedFieldInput({
       return;
     }
     setPendingEdit(true);
-    const success = await onCommit(localValue);
+    if (onPickArtikel) setPicking(true);
+    const artikel = onPickArtikel ? await lookupArtikel(String(localValue)) : null;
+    const success = artikel && onPickArtikel
+      ? await onPickArtikel(artikelPrefillPatch(artikel))
+      : await onCommit(localValue);
+    if (onPickArtikel) setPicking(false);
     if (success) {
       markSaved();
       setPendingEdit(false);
@@ -260,6 +283,9 @@ function LocalArtnrLookupInput({
   ariaLabel?: string;
 }) {
   const [open, setOpen] = useState(false);
+  const revision = useRef(0);
+  const latestChange = useRef(onFieldChange);
+  useEffect(() => { latestChange.current = onFieldChange; }, [onFieldChange]);
   return (
     <div className="relative">
       <ArtikelLookupDropdown
@@ -270,8 +296,17 @@ function LocalArtnrLookupInput({
             disabled={disabled}
             className={className}
             aria-label={ariaLabel}
-            onBlur={() => setOpen(false)}
+            onBlur={async () => {
+              setOpen(false);
+              if (!open) return;
+              const attempt = ++revision.current;
+              const artikel = await lookupArtikel(value);
+              if (artikel && attempt === revision.current) {
+                void latestChange.current(artikelPrefillPatch(artikel));
+              }
+            }}
             onChange={(e) => {
+              revision.current++;
               void onFieldChange({ artnr: e.target.value });
               setOpen(true);
             }}
@@ -280,6 +315,7 @@ function LocalArtnrLookupInput({
         term={value}
         open={open}
         onSelect={(item) => {
+          revision.current++;
           // One call with the full patch - sequential per-field calls would
           // each rebuild from the same stale lijnen and clobber each other.
           void onFieldChange(artikelPrefillPatch(item));
@@ -406,6 +442,8 @@ export function OfferteLijnenEditor(props: OfferteLijnenEditorProps) {
   }
   const [newLineKind, setNewLineKind] = useState<LineKind>("artikel");
   const [newLineFields, setNewLineFields] = useState<LineFields>(emptyLineFields());
+  const pendingNewArticle = useRef<ReturnType<typeof lookupArtikel> | null>(null);
+  const newLineRevision = useRef(0);
   useUnsavedChanges(JSON.stringify(newLineFields) !== JSON.stringify(emptyLineFields()));
   const [newLineLookupOpen, setNewLineLookupOpen] = useState(false);
 
@@ -422,7 +460,7 @@ export function OfferteLijnenEditor(props: OfferteLijnenEditorProps) {
   function updateLocal(clientId: string, patch: Partial<LineFields>): boolean {
     if (mode !== "local") return false;
     props.onChange(
-      props.lijnen.map((lijn) => (lijn.clientId === clientId ? { ...lijn, ...patch } : lijn))
+      props.lijnen.map((lijn) => (lijn.clientId === clientId ? { ...lijn, ...linePatch(lijn, patch) } : lijn))
     );
     return true;
   }
@@ -441,8 +479,11 @@ export function OfferteLijnenEditor(props: OfferteLijnenEditorProps) {
     props.onChange(next);
   }
 
-  function addLocal() {
+  async function addLocal() {
     if (mode !== "local") return;
+    const pending = pendingNewArticle.current;
+    const artikel = pending && newLineKind === "artikel" ? await pending : null;
+    const fields = artikel ? { ...newLineFields, ...linePatch(newLineFields, artikelPrefillPatch(artikel)) } : newLineFields;
     const flags = flagsForLineKind(newLineKind);
     const newLijn: LocalLijn = {
       clientId:
@@ -450,9 +491,9 @@ export function OfferteLijnenEditor(props: OfferteLijnenEditorProps) {
           ? crypto.randomUUID()
           : `local-${Date.now()}-${Math.random()}`,
       ...emptyLineFields(),
-      ...newLineFields,
+      ...fields,
       ...flags,
-      artnr: flags.artnr ?? newLineFields.artnr,
+      artnr: flags.artnr ?? fields.artnr,
     };
     props.onChange([...props.lijnen, newLijn]);
     setNewLineFields(emptyLineFields());
@@ -465,7 +506,8 @@ export function OfferteLijnenEditor(props: OfferteLijnenEditorProps) {
     setBusy(`update-${lijnnr}`, true);
     setError(null);
     try {
-      const updated = await updateOfflijn(props.offnr, props.versie, lijnnr, patch);
+      const lijn = props.lijnen.find((item) => item.lijnnr === lijnnr);
+      const updated = await updateOfflijn(props.offnr, props.versie, lijnnr, lijn ? linePatch(lijn, patch) : patch);
       props.onLijnenChange((latest) => latest.map((l) => (l.lijnnr === lijnnr ? updated : l)));
       markLineSaved(lijnnr);
       return true;
@@ -517,11 +559,14 @@ export function OfferteLijnenEditor(props: OfferteLijnenEditorProps) {
 
   async function addPersisted() {
     if (mode !== "persisted") return;
+    const pending = pendingNewArticle.current;
+    const artikel = pending && newLineKind === "artikel" ? await pending : null;
+    const fields = artikel ? { ...newLineFields, ...linePatch(newLineFields, artikelPrefillPatch(artikel)) } : newLineFields;
     const flags = flagsForLineKind(newLineKind);
     const payload = {
-      ...newLineFields,
+      ...fields,
       ...flags,
-      artnr: flags.artnr ?? newLineFields.artnr,
+      artnr: flags.artnr ?? fields.artnr,
     };
     setBusy("add", true);
     setError(null);
@@ -906,10 +951,29 @@ export function OfferteLijnenEditor(props: OfferteLijnenEditorProps) {
                         <Input
                           value={newLineFields.artnr}
                           onChange={(e) => {
+                            newLineRevision.current++;
+                            pendingNewArticle.current = null;
                             setNewLineFields((prev) => ({ ...prev, artnr: e.target.value }));
                             setNewLineLookupOpen(true);
                           }}
-                          onBlur={() => setNewLineLookupOpen(false)}
+                          onBlur={async (e) => {
+                            setNewLineLookupOpen(false);
+                            if (!newLineLookupOpen) return;
+                            const artnr = e.target.value;
+                            const attempt = ++newLineRevision.current;
+                            const pending = lookupArtikel(artnr).then((artikel) => (
+                              attempt === newLineRevision.current ? artikel : null
+                            ));
+                            pendingNewArticle.current = pending;
+                            const artikel = await pending;
+                            if (attempt !== newLineRevision.current) return;
+                            if (artikel) {
+                              setNewLineFields((prev) => ({
+                                ...prev, ...linePatch(prev, artikelPrefillPatch(artikel)),
+                              }));
+                            }
+                            pendingNewArticle.current = null;
+                          }}
                           aria-label="Artnr nieuwe lijn"
                           className="w-28"
                         />
@@ -917,7 +981,9 @@ export function OfferteLijnenEditor(props: OfferteLijnenEditorProps) {
                       term={newLineFields.artnr}
                       open={newLineLookupOpen}
                       onSelect={(item) => {
-                        setNewLineFields((prev) => ({ ...prev, ...artikelPrefillPatch(item) }));
+                        newLineRevision.current++;
+                        pendingNewArticle.current = null;
+                        setNewLineFields((prev) => ({ ...prev, ...linePatch(prev, artikelPrefillPatch(item)) }));
                         setNewLineLookupOpen(false);
                       }}
                       onClose={() => setNewLineLookupOpen(false)}
@@ -938,7 +1004,7 @@ export function OfferteLijnenEditor(props: OfferteLijnenEditorProps) {
                     type="number"
                     value={newLineFields.aantal}
                     onChange={(e) =>
-                      setNewLineFields((prev) => ({ ...prev, aantal: Number(e.target.value) }))
+                      setNewLineFields((prev) => ({ ...prev, ...linePatch(prev, { aantal: Number(e.target.value) }) }))
                     }
                     aria-label="Aantal nieuwe lijn"
                     className="w-20"
@@ -962,7 +1028,7 @@ export function OfferteLijnenEditor(props: OfferteLijnenEditorProps) {
                     onChange={(e) =>
                       setNewLineFields((prev) => ({
                         ...prev,
-                        verkoopprijs: Number(e.target.value),
+                        ...linePatch(prev, { verkoopprijs: Number(e.target.value) }),
                       }))
                     }
                     aria-label="Vprijs nieuwe lijn"
@@ -974,7 +1040,7 @@ export function OfferteLijnenEditor(props: OfferteLijnenEditorProps) {
                     type="number"
                     value={newLineFields.korting}
                     onChange={(e) =>
-                      setNewLineFields((prev) => ({ ...prev, korting: Number(e.target.value) }))
+                      setNewLineFields((prev) => ({ ...prev, ...linePatch(prev, { korting: Number(e.target.value) }) }))
                     }
                     aria-label="Korting nieuwe lijn"
                     className="w-20"

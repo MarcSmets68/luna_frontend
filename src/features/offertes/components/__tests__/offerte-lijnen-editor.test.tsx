@@ -782,7 +782,7 @@ describe("OfferteLijnenEditor - artikel lookup", () => {
     expect(zoekMock).toHaveBeenCalledWith("LED10");
   });
 
-  it("new line: picking prefills exactly the five fields and leaves others untouched", async () => {
+  it("new line: picking prefills the article fields and recalculates the amount", async () => {
     zoekMock.mockResolvedValue({ items: [LED], truncated: false });
     const spy = vi.fn();
     render(<LocalHarness spy={spy} />);
@@ -796,7 +796,7 @@ describe("OfferteLijnenEditor - artikel lookup", () => {
     expect(val("Vprijs nieuwe lijn")).toBe("25");
     expect(val("Aankoopprijs nieuwe lijn")).toBe("12");
     expect(Number(val("Aantal nieuwe lijn"))).toBe(3);
-    expect(val("Bedrag nieuwe lijn")).toBe("0");
+    expect(val("Bedrag nieuwe lijn")).toBe("75");
     expect(val("Korting nieuwe lijn")).toBe("0");
     expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
 
@@ -918,7 +918,7 @@ describe("OfferteLijnenEditor - artikel lookup", () => {
     expect(next[1]).toBe(b);
   });
 
-  it("persisted mode, existing row: pick commits once with the five-field patch", async () => {
+  it("persisted mode, existing row: pick commits once with the prefill and recalculated amount", async () => {
     zoekMock.mockResolvedValue({ items: [LED], truncated: false });
     const lijn = makeOfflijn();
     updateOfflijnMock.mockResolvedValue({ ...lijn, artnr: "LED100" });
@@ -933,7 +933,8 @@ describe("OfferteLijnenEditor - artikel lookup", () => {
 
     expect(updateOfflijnMock).toHaveBeenCalledTimes(1);
     const patch = updateOfflijnMock.mock.calls[0][3];
-    expect(Object.keys(patch).sort()).toEqual([...FIVE].sort());
+    expect(Object.keys(patch).sort()).toEqual([...FIVE, "bedrag"].sort());
+    expect(patch.bedrag).toBe(lijn.aantal * LED.verkoopprijs);
     expect(patch.artnr).toBe("LED100");
     expect(onLijnenChange).toHaveBeenCalledTimes(1);
     expect(screen.queryByRole("listbox")).not.toBeInTheDocument();

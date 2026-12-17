@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { OrderCreatePage } from "../order-create-page";
@@ -168,6 +168,21 @@ describe("OrderCreatePage", () => {
     expect(stored).not.toBeNull();
     const parsed = JSON.parse(stored as string);
     expect(parsed.failed[0].error).toBe("400 Bad Request");
+  });
+
+  it("keeps a valid line delivery date in the POST", async () => {
+    const user = userEvent.setup();
+    createBonMock.mockResolvedValue({ bonnr: 999 });
+    createBonLijnMock.mockResolvedValue({ bonnr: 999, lijnnr: 10 });
+
+    render(<OrderCreatePage klant={mockKlant} />);
+    fireEvent.change(screen.getByLabelText("Leverdatum nieuwe lijn"), { target: { value: "2027-01-20" } });
+    await user.click(screen.getByRole("button", { name: /lijn toevoegen/i }));
+    await user.click(screen.getByRole("button", { name: "Opslaan" }));
+
+    await waitFor(() => expect(createBonLijnMock).toHaveBeenCalledWith(
+      999, expect.objectContaining({ levDatum: "2027-01-20" })
+    ));
   });
 
   it("computes bedrag excluding subtotaal/kolomtitel/infolijn lines and sends it on the bon payload", async () => {
