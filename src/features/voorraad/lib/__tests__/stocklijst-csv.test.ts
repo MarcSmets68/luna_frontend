@@ -24,15 +24,15 @@ describe("laadStocklijstCsv", () => {
     getExport.mockResolvedValueOnce({
       items: [{
         artnr: "A1", omschrijving: 'Éclairage 36°; "wit"', groep: "NOMA", magazijn: "M1", lijstAantal: 2.5,
-        pickingkode: "=A1", pickingkleur: "wit;zwart", extern: -0.5, winkel: 0,
+        telstock: -1.25, pickingkode: "=A1", pickingkleur: "wit;zwart", extern: -0.5, winkel: 0,
       }],
     });
     const progress = vi.fn();
 
     const csv = await laadStocklijstCsv(progress);
     expect(csv).toBe(
-      '\uFEFFArtikelnr;Omschrijving;Groep;Magazijn;Totale voorraad;Picking;Kleur;Externe stock;Winkel\r\n' +
-        'A1;"Éclairage 36°; ""wit""";NOMA;M1;2,5;\'=A1;"wit;zwart";-0,5;0',
+      '\uFEFFArtikelnr;Omschrijving;Groep;Magazijn;Totale voorraad;Telstock;Picking;Kleur;Externe stock;Winkel\r\n' +
+        'A1;"Éclairage 36°; ""wit""";NOMA;M1;2,5;-1,25;\'=A1;"wit;zwart";-0,5;0',
     );
     expect(Buffer.from(csv, "utf8").includes(Buffer.from([0xc2, 0xb0]))).toBe(true);
     expect(getExport).toHaveBeenCalledTimes(1);
@@ -48,12 +48,18 @@ describe("laadStocklijstCsv", () => {
       }],
     });
     const csv = await laadStocklijstCsv(vi.fn());
-    expect(csv.split("\r\n")[1]).toBe('A1;"Éclairage; ""wit""";NOMA;M1;2,5;;;;');
+    expect(csv.split("\r\n")[1]).toBe('A1;"Éclairage; ""wit""";NOMA;M1;2,5;;;;;');
     expect(getPage).not.toHaveBeenCalled();
   });
 
   it("rejects invalid extra stock fields without falling back", async () => {
     getExport.mockResolvedValueOnce({ items: [{ ...artikel, extern: Number.NaN }] });
+    await expect(laadStocklijstCsv(vi.fn())).rejects.toThrow("De stocklijst kon niet volledig worden geladen.");
+    expect(getPage).not.toHaveBeenCalled();
+  });
+
+  it("rejects invalid Telstock without falling back", async () => {
+    getExport.mockResolvedValueOnce({ items: [{ ...artikel, telstock: Number.POSITIVE_INFINITY }] });
     await expect(laadStocklijstCsv(vi.fn())).rejects.toThrow("De stocklijst kon niet volledig worden geladen.");
     expect(getPage).not.toHaveBeenCalled();
   });
@@ -88,8 +94,8 @@ describe("laadStocklijstCsv", () => {
     const progress = vi.fn();
 
     await expect(laadStocklijstCsv(progress)).resolves.toBe(
-      '\uFEFFArtikelnr;Omschrijving;Groep;Magazijn;Totale voorraad;Picking;Kleur;Externe stock;Winkel\r\n' +
-        'A1;"Éclairage; ""wit""";NOMA;M1;2,5;;;0;1\r\nD1;\'=tekst;NOMA;M1;7;;;0;1',
+      '\uFEFFArtikelnr;Omschrijving;Groep;Magazijn;Totale voorraad;Telstock;Picking;Kleur;Externe stock;Winkel\r\n' +
+        'A1;"Éclairage; ""wit""";NOMA;M1;2,5;;;;0;1\r\nD1;\'=tekst;NOMA;M1;7;;;;0;1',
     );
     expect(getPage.mock.calls).toEqual([
       [{ ...criteria, after: undefined }],
