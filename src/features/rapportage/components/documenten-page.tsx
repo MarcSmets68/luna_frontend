@@ -5,7 +5,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PageHeader } from "@/components/ui/page-header";
 import {
-  documentSoorten, finaliseerHandelsdocument, finaliseerOrderbevestiging, getDocumentPdf, getDocumentPreview, getDocumentWerklijst,
+  boekAfkeur, documentSoorten, finaliseerHandelsdocument, finaliseerOrderbevestiging, getAfkeurConfig, getAfkeurRappel,
+  getDocumentPdf, getDocumentPreview, getDocumentWerklijst,
   type DocumentLayout, type DocumentSleutel, type DocumentSoort, type DocumentVoorbeeld, type WerkItem,
 } from "@/lib/api/documenten";
 import { ApiError } from "@/lib/api/http";
@@ -103,12 +104,61 @@ function errorMessage(error: unknown) {
   return error instanceof Error ? error.message : "Het document kon niet worden geladen.";
 }
 
+function AfkeurRappel({ disabled, onOpen }: { disabled: boolean; onOpen: (rapnr: number, dagen: number) => void }) {
+  const [dagen, setDagen] = useState("14");
+  const [resultaat, setResultaat] = useState<{ dagen: number; pagina: Awaited<ReturnType<typeof getAfkeurRappel>> }>();
+  const [laden, setLaden] = useState(false);
+  const [fout, setFout] = useState("");
+
+  async function ladenRappel(naNummer?: number) {
+    setLaden(true);
+    setFout("");
+    setResultaat(undefined);
+    try {
+      setResultaat({ dagen: Number(dagen), pagina: await getAfkeurRappel(Number(dagen), naNummer) });
+    } catch (err) {
+      setFout(errorMessage(err));
+    } finally {
+      setLaden(false);
+    }
+  }
+
+  return (
+    <section className="space-y-3 rounded-xl border bg-card p-5" aria-labelledby="afkeur-rappel">
+      <h2 id="afkeur-rappel" className="font-semibold">Rappel afkeurrapporten</h2>
+      <p className="text-sm text-muted-foreground">Verwerkte rapporten zonder afsluitdatum. Het rappel boekt niets.</p>
+      <form className="flex flex-wrap items-end gap-3" onSubmit={(event) => { event.preventDefault(); void ladenRappel(); }}>
+        <label className="grid gap-1 text-sm">Minstens zoveel dagen oud
+          <Input type="number" min={0} max={999} required value={dagen} disabled={disabled || laden}
+            onChange={(event) => { setDagen(event.target.value); setResultaat(undefined); setFout(""); }} />
+        </label>
+        <Button type="submit" variant="outline" disabled={disabled || laden}>Rappel tonen</Button>
+      </form>
+      {fout && <p role="alert" className="text-sm text-destructive">{fout}</p>}
+      {laden && <p role="status" className="text-sm">Rappel laden…</p>}
+      {resultaat && (resultaat.pagina.items.length === 0 ? <p className="text-sm">Geen rapporten voor dit rappel.</p> : (
+        <ul className="divide-y border-y">
+          {resultaat.pagina.items.map((item) => (
+            <li key={item.rapnr} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-2 text-sm">
+              <Button variant="outline" disabled={disabled} onClick={() => onOpen(item.rapnr, resultaat.dagen)}>Rappel {item.rapnr}</Button>
+              <time dateTime={item.datum}>{item.datum}</time><span>{item.leverancier}</span><span>{item.artnr}</span>
+            </li>
+          ))}
+        </ul>
+      ))}
+      {resultaat?.pagina.hasMore && <Button variant="outline" disabled={disabled || laden}
+        onClick={() => void ladenRappel(resultaat.pagina.items.at(-1)?.rapnr)}>Volgende rappelpagina</Button>}
+    </section>
+  );
+}
+
 export function DocumentenPage() {
   const [soort, setSoort] = useState<DocumentSoort>("offerte");
   const [nummer, setNummer] = useState("");
   const [versie, setVersie] = useState("");
   const [layout, setLayout] = useState(defaults);
-  const [preview, setPreview] = useState<{ doc: DocumentVoorbeeld; layout: DocumentLayout }>();
+  const [rappelDagen, setRappelDagen] = useState<number>();
+  const [preview, setPreview] = useState<{ doc: DocumentVoorbeeld; layout: DocumentLayout; rappelDagen?: number; afkeurWritesEnabled?: boolean }>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [melding, setMelding] = useState("");
@@ -127,13 +177,18 @@ export function DocumentenPage() {
     return () => { active = false; };
   }, [werkSoort, na, werkRevisie]);
 
-  async function bekijk(sleutel: DocumentSleutel) {
+  async function bekijk(sleutel: DocumentSleutel & { rappelDagen?: number }) {
+    setRappelDagen(sleutel.rappelDagen);
     setBusy(true);
     setError("");
     setMelding("");
     setPreview(undefined);
     try {
-      setPreview({ doc: await getDocumentPreview(sleutel, layout), layout });
+      const doc = await getDocumentPreview(sleutel, layout);
+      const config = doc.soort === "afkeurrapport" && doc.stempel === "O" && sleutel.rappelDagen === undefined
+        ? await getAfkeurConfig(doc.nummer).catch(() => undefined)
+        : undefined;
+      setPreview({ doc, layout, rappelDagen: sleutel.rappelDagen, afkeurWritesEnabled: config?.afkeurWritesEnabled === true });
     } catch (err) {
       setError(errorMessage(err));
     } finally {
@@ -143,7 +198,7 @@ export function DocumentenPage() {
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    void bekijk({ soort, nummer: Number(nummer), versie: soort === "offerte" ? Number(versie) : 0 });
+    void bekijk({ soort, nummer: Number(nummer), versie: soort === "offerte" ? Number(versie) : 0, ...(rappelDagen === undefined ? {} : { rappelDagen }) });
   }
 
   function openWerk(item: WerkItem) {
@@ -163,7 +218,8 @@ export function DocumentenPage() {
     setBusy(true);
     setError("");
     try {
-      const pdf = await getDocumentPdf(preview.doc, preview.layout, herdruk);
+      const selectie = preview.rappelDagen === undefined ? preview.doc : { ...preview.doc, rappelDagen: preview.rappelDagen };
+      const pdf = await getDocumentPdf(selectie, preview.layout, herdruk);
       const bytes = Uint8Array.from(atob(pdf.base64), (value) => value.charCodeAt(0));
       const url = URL.createObjectURL(new Blob([bytes], { type: "application/pdf" }));
       if (printWindow) {
@@ -186,6 +242,35 @@ export function DocumentenPage() {
 
   const finaliseerbaar = preview?.doc.stempel === "O" &&
     (preview.doc.soort === "orderbevestiging" || preview.doc.soort === "verzendnota" || preview.doc.soort === "factuur");
+  const openAfkeur = preview?.doc.soort === "afkeurrapport" && preview.doc.stempel === "O" && preview.rappelDagen === undefined;
+
+  async function afkeurBoeken() {
+    if (!preview || !openAfkeur || !preview.afkeurWritesEnabled || busy) return;
+    const { doc, layout } = preview;
+    if (!window.confirm(`Afkeurrapport ${doc.nummer} boeken? De stempel gaat van O naar V. Voor een voorraadartikel wordt de afkeur afgeboekt als het rapport voorraad aanpast. Deze actie kun je hier niet ongedaan maken.`)) return;
+    setBusy(true);
+    setError("");
+    setMelding("");
+    try {
+      const result = await boekAfkeur(doc.nummer);
+      setMelding(`Afkeurrapport ${result.rapnr} is geboekt (stempel ${result.stempel}). ${result.stockGeboekt ? "Voorraad afgeboekt." : "Geen voorraadboeking."}`);
+      setPreview(undefined);
+      try {
+        setPreview({ doc: await getDocumentPreview(doc, layout), layout });
+      } catch {
+        setError("De afkeur is geboekt, maar het bijgewerkte voorbeeld kon niet worden geladen.");
+      }
+    } catch (err) {
+      setPreview(undefined);
+      setError(err instanceof ApiError && err.status === 403
+        ? "Afkeur boeken is uitgeschakeld of niet toegestaan."
+        : err instanceof ApiError && err.status === 409
+          ? `${err.backendMessage ?? "Het afkeurrapport is niet meer open of is in gebruik."} Open het voorbeeld opnieuw.`
+          : "De boeking kon niet worden bevestigd. Open het voorbeeld opnieuw om de stempel te controleren.");
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function definitiefMaken() {
     if (!preview || !finaliseerbaar || busy) return;
@@ -240,12 +325,12 @@ export function DocumentenPage() {
         <h2 id="document-zoeken" className="font-semibold">Document openen</h2>
         <form className="grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-4" onSubmit={submit}>
           <label className="grid gap-1 text-sm">Documenttype
-            <select className="h-9 rounded-md border bg-background px-2" value={soort} disabled={busy} onChange={(e) => { setSoort(e.target.value as DocumentSoort); setPreview(undefined); }}>
+            <select className="h-9 rounded-md border bg-background px-2" value={soort} disabled={busy} onChange={(e) => { setSoort(e.target.value as DocumentSoort); setRappelDagen(undefined); setPreview(undefined); }}>
               {documentSoorten.map(([key, label]) => <option key={key} value={key}>{label}</option>)}
             </select>
           </label>
-          <label className="grid gap-1 text-sm">{soort === "aanmaning" ? "Klantnummer" : "Documentnummer"}
-            <Input type="number" min={1} max={2147483647} required value={nummer} disabled={busy} onChange={(e) => { setNummer(e.target.value); setPreview(undefined); }} />
+          <label className="grid gap-1 text-sm">{soort === "aanmaning" ? "Klantnummer" : soort === "afkeurrapport" ? "Rapportnummer" : "Documentnummer"}
+            <Input type="number" min={1} max={2147483647} required value={nummer} disabled={busy} onChange={(e) => { setNummer(e.target.value); setRappelDagen(undefined); setPreview(undefined); }} />
           </label>
           {soort === "offerte" && <label className="grid gap-1 text-sm">Versie<Input type="number" min={0} max={2147483647} required value={versie} disabled={busy} onChange={(e) => { setVersie(e.target.value); setPreview(undefined); }} /></label>}
           {layoutOpties.map(([key, label, opties]) => (
@@ -273,10 +358,16 @@ export function DocumentenPage() {
             {finaliseerbaar && (
               <Button disabled={busy} onClick={() => void definitiefMaken()}>Definitief maken</Button>
             )}
+            {openAfkeur && preview.afkeurWritesEnabled && <Button disabled={busy} onClick={() => void afkeurBoeken()}>Afkeur boeken</Button>}
           </div>
+          {openAfkeur && !preview.afkeurWritesEnabled && <p className="text-sm text-muted-foreground">Afkeur boeken is uitgeschakeld.</p>}
           <Voorbeeld doc={preview.doc} />
         </div>
       )}
+      {soort === "afkeurrapport" && <AfkeurRappel disabled={busy} onOpen={(rapnr, rappelDagen) => {
+        setNummer(String(rapnr));
+        void bekijk({ soort: "afkeurrapport", nummer: rapnr, versie: 0, rappelDagen });
+      }} />}
       <section className="space-y-3 rounded-xl border bg-card p-5" aria-labelledby="document-werklijst">
         <h2 id="document-werklijst" className="font-semibold">Werklijst: documenten met stempel O</h2>
         <label className="grid max-w-sm gap-1 text-sm">Type op werklijst
