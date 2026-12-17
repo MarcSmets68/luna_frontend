@@ -12,6 +12,7 @@ const updateOfflijnMock = vi.fn();
 const deleteOfflijnMock = vi.fn();
 const reorderOfflijnMock = vi.fn();
 const zoekMock = vi.fn();
+const getArtikelMock = vi.fn();
 
 vi.mock("../../lib/actions", () => ({
   zoekArtikelenAction: (...args: unknown[]) => zoekMock(...args),
@@ -25,6 +26,7 @@ vi.mock("@/lib/api-client", async () => {
     updateOfflijn: (...args: unknown[]) => updateOfflijnMock(...args),
     deleteOfflijn: (...args: unknown[]) => deleteOfflijnMock(...args),
     reorderOfflijn: (...args: unknown[]) => reorderOfflijnMock(...args),
+    getArtikel: (...args: unknown[]) => getArtikelMock(...args),
   };
 });
 
@@ -35,6 +37,7 @@ beforeEach(() => {
   reorderOfflijnMock.mockReset();
   zoekMock.mockReset();
   zoekMock.mockResolvedValue({ items: [], truncated: false });
+  getArtikelMock.mockReset().mockResolvedValue(null);
   vi.spyOn(window, "confirm").mockReturnValue(true);
 });
 
@@ -680,6 +683,18 @@ describe("OfferteLijnenEditor - artikel lookup", () => {
   }
   const newArtnr = () => screen.getByRole("combobox", { name: "Artnr nieuwe lijn" });
   const val = (name: string) => (screen.getByLabelText(name) as HTMLInputElement).value;
+
+  it.each(["local", "persisted"] as const)("prefills a new %s line on Tab", async (mode) => {
+    getArtikelMock.mockResolvedValue(SPOT);
+    render(mode === "local" ? <LocalHarness /> : <PersistedHarness lijn={makeOfflijn()} />);
+    await user.type(newArtnr(), SPOT.artnr);
+    await user.tab();
+    await waitFor(() => expect(val("Omschrijving nieuwe lijn")).toBe("Spot FR"));
+    expect(val("Vprijs nieuwe lijn")).toBe("40");
+    await user.type(screen.getByLabelText("Aantal nieuwe lijn"), "2");
+    await user.type(screen.getByLabelText("Korting nieuwe lijn"), "10");
+    expect(val("Bedrag nieuwe lijn")).toBe("72");
+  });
 
   it("does not render a portal during server rendering", () => {
     const html = renderToString(<ArtikelLookupDropdown input={<input />} term="LED" open onSelect={vi.fn()} onClose={vi.fn()} />);

@@ -148,6 +148,7 @@ describe("OrderCreatePage", () => {
 
     await waitFor(() => expect(createBonLijnMock).toHaveBeenCalledTimes(1));
     expect(createBonLijnMock).toHaveBeenCalledWith(999, expect.objectContaining({ artnr: "ABC" }));
+    expect(createBonLijnMock.mock.calls[0][1]).not.toHaveProperty("levDatum");
     expect(pushMock).toHaveBeenCalledWith("/orders/999");
   });
 
