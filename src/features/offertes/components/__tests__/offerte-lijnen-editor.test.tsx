@@ -684,6 +684,29 @@ describe("OfferteLijnenEditor - artikel lookup", () => {
   const newArtnr = () => screen.getByRole("combobox", { name: "Artnr nieuwe lijn" });
   const val = (name: string) => (screen.getByLabelText(name) as HTMLInputElement).value;
 
+  it("uses the latest quantity when a persisted article lookup overlaps a quantity update", async () => {
+    let resolveLookup!: (item: typeof SPOT) => void;
+    let resolveQuantity!: (line: OfflijnItem) => void;
+    const line = makeOfflijn({ aantal: 1, korting: 0 });
+    getArtikelMock.mockReturnValue(new Promise((resolve) => { resolveLookup = resolve; }));
+    updateOfflijnMock.mockReturnValueOnce(new Promise((resolve) => { resolveQuantity = resolve; }));
+    updateOfflijnMock.mockResolvedValueOnce({ ...line, artnr: SPOT.artnr, aantal: 3, bedrag: 120 });
+    render(<PersistedHarness lijn={line} />);
+    const artnr = screen.getByLabelText(`Artnr lijn ${line.lijnnr}`);
+    const aantal = screen.getByLabelText(`Aantal lijn ${line.lijnnr}`);
+    fireEvent.change(artnr, { target: { value: SPOT.artnr } });
+    fireEvent.blur(artnr);
+    fireEvent.change(aantal, { target: { value: "3" } });
+    fireEvent.blur(aantal);
+    expect(updateOfflijnMock).toHaveBeenCalledTimes(1);
+    await act(async () => resolveLookup(SPOT));
+    expect(updateOfflijnMock).toHaveBeenCalledTimes(1);
+    await act(async () => resolveQuantity({ ...line, aantal: 3 }));
+    await waitFor(() => expect(updateOfflijnMock).toHaveBeenNthCalledWith(
+      2, 100, 1, line.lijnnr, expect.objectContaining({ artnr: SPOT.artnr, bedrag: 120 }),
+    ));
+  });
+
   it.each(["local", "persisted"] as const)("prefills a new %s line on Tab", async (mode) => {
     getArtikelMock.mockResolvedValue(SPOT);
     render(mode === "local" ? <LocalHarness /> : <PersistedHarness lijn={makeOfflijn()} />);

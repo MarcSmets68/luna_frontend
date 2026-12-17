@@ -416,6 +416,13 @@ function SavedLineStatus() {
 export function OfferteLijnenEditor(props: OfferteLijnenEditorProps) {
   const detailsId = useId();
   const { mode } = props;
+  const latestPersistedLines = useRef(new Map<number, OfflijnItem>());
+  const persistedUpdates = useRef(new Map<number, Promise<boolean>>());
+  useEffect(() => {
+    if (props.mode === "persisted") {
+      latestPersistedLines.current = new Map(props.lijnen.map((line) => [line.lijnnr, line]));
+    }
+  }, [props.mode, props.lijnen]);
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const [error, setError] = useState<string | null>(null);
   const [busyKeys, setBusyKeys] = useState<Set<string>>(new Set());
@@ -513,17 +520,30 @@ export function OfferteLijnenEditor(props: OfferteLijnenEditorProps) {
     if (mode !== "persisted") return false;
     setBusy(`update-${lijnnr}`, true);
     setError(null);
+    const previous = persistedUpdates.current.get(lijnnr);
+    const save = async () => {
+      if (previous) await previous;
+      try {
+        const lijn = latestPersistedLines.current.get(lijnnr);
+        const updated = await updateOfflijn(props.offnr, props.versie, lijnnr, lijn ? linePatch(lijn, patch) : patch);
+        latestPersistedLines.current.set(lijnnr, updated);
+        props.onLijnenChange((latest) => latest.map((l) => (l.lijnnr === lijnnr ? updated : l)));
+        markLineSaved(lijnnr);
+        return true;
+      } catch (e) {
+        setError(e instanceof Error ? e.message : "Er ging iets mis bij het opslaan van de lijn.");
+        return false;
+      }
+    };
+    const operation = save();
+    persistedUpdates.current.set(lijnnr, operation);
     try {
-      const lijn = props.lijnen.find((item) => item.lijnnr === lijnnr);
-      const updated = await updateOfflijn(props.offnr, props.versie, lijnnr, lijn ? linePatch(lijn, patch) : patch);
-      props.onLijnenChange((latest) => latest.map((l) => (l.lijnnr === lijnnr ? updated : l)));
-      markLineSaved(lijnnr);
-      return true;
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Er ging iets mis bij het opslaan van de lijn.");
-      return false;
+      return await operation;
     } finally {
-      setBusy(`update-${lijnnr}`, false);
+      if (persistedUpdates.current.get(lijnnr) === operation) {
+        persistedUpdates.current.delete(lijnnr);
+        setBusy(`update-${lijnnr}`, false);
+      }
     }
   }
 
