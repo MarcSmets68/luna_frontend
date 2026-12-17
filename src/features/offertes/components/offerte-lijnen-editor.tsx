@@ -451,6 +451,7 @@ export function OfferteLijnenEditor(props: OfferteLijnenEditorProps) {
   const [newLineFields, setNewLineFields] = useState<LineFields>(emptyLineFields());
   const pendingNewArticle = useRef<ReturnType<typeof lookupArtikel> | null>(null);
   const addingLocal = useRef(false);
+  const addingPersisted = useRef(false);
   const newLineRevision = useRef(0);
   useUnsavedChanges(JSON.stringify(newLineFields) !== JSON.stringify(emptyLineFields()));
   const [newLineLookupOpen, setNewLineLookupOpen] = useState(false);
@@ -586,19 +587,20 @@ export function OfferteLijnenEditor(props: OfferteLijnenEditorProps) {
   }
 
   async function addPersisted() {
-    if (mode !== "persisted") return;
-    const pending = pendingNewArticle.current;
-    const artikel = pending && newLineKind === "artikel" ? await pending : null;
-    const fields = artikel ? { ...newLineFields, ...linePatch(newLineFields, artikelPrefillPatch(artikel)) } : newLineFields;
-    const flags = flagsForLineKind(newLineKind);
-    const payload = {
-      ...fields,
-      ...flags,
-      artnr: flags.artnr ?? fields.artnr,
-    };
+    if (mode !== "persisted" || addingPersisted.current) return;
+    addingPersisted.current = true;
     setBusy("add", true);
     setError(null);
     try {
+      const pending = pendingNewArticle.current;
+      const artikel = pending && newLineKind === "artikel" ? await pending : null;
+      const fields = artikel ? { ...newLineFields, ...linePatch(newLineFields, artikelPrefillPatch(artikel)) } : newLineFields;
+      const flags = flagsForLineKind(newLineKind);
+      const payload = {
+        ...fields,
+        ...flags,
+        artnr: flags.artnr ?? fields.artnr,
+      };
       const created = await createOfflijn(props.offnr, props.versie, payload);
       props.onLijnenChange((latest) => [...latest, created]);
       markLineSaved(created.lijnnr);
@@ -607,6 +609,7 @@ export function OfferteLijnenEditor(props: OfferteLijnenEditorProps) {
     } catch (e) {
       setError(e instanceof Error ? e.message : "Er ging iets mis bij het toevoegen van de lijn.");
     } finally {
+      addingPersisted.current = false;
       setBusy("add", false);
     }
   }

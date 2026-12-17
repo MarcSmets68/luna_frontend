@@ -684,6 +684,19 @@ describe("OfferteLijnenEditor - artikel lookup", () => {
   const newArtnr = () => screen.getByRole("combobox", { name: "Artnr nieuwe lijn" });
   const val = (name: string) => (screen.getByLabelText(name) as HTMLInputElement).value;
 
+  it("only submits one persisted line when Add is clicked twice during lookup", async () => {
+    let resolveLookup!: (item: typeof SPOT) => void;
+    getArtikelMock.mockReturnValue(new Promise((resolve) => { resolveLookup = resolve; }));
+    createOfflijnMock.mockResolvedValue(makeOfflijn({ lijnnr: 20 }));
+    render(<PersistedHarness lijn={makeOfflijn()} />);
+    await user.type(newArtnr(), SPOT.artnr);
+    const add = screen.getByRole("button", { name: "Lijn toevoegen" });
+    await user.dblClick(add);
+    expect(createOfflijnMock).not.toHaveBeenCalled();
+    await act(async () => resolveLookup(SPOT));
+    expect(createOfflijnMock).toHaveBeenCalledTimes(1);
+  });
+
   it("uses the latest quantity when a persisted article lookup overlaps a quantity update", async () => {
     let resolveLookup!: (item: typeof SPOT) => void;
     let resolveQuantity!: (line: OfflijnItem) => void;
