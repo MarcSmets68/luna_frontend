@@ -1,9 +1,10 @@
-import { getInventarisLijst, type LijstArtikel } from "@/lib/api/inventaris";
+import { ApiError } from "@/lib/api/http";
+import { getInventarisLijst, getStocklijst, type StocklijstArtikel } from "@/lib/api/inventaris";
 import { CSV_BOM, CSV_DELIMITER, escapeCsvField } from "@/lib/export/csv";
 
 const HEADERS = ["Artikelnr", "Omschrijving", "Groep", "Magazijn", "Totale voorraad"];
 
-function csvRow({ artnr, omschrijving, groep, magazijn, lijstAantal }: LijstArtikel): string | undefined {
+function csvRow({ artnr, omschrijving, groep, magazijn, lijstAantal }: StocklijstArtikel): string | undefined {
   if (lijstAantal === null || !Number.isFinite(lijstAantal) || lijstAantal <= 0) return;
   return [
     ...[artnr, omschrijving, groep, magazijn].map((value) => escapeCsvField(value ?? "")),
@@ -13,19 +14,46 @@ function csvRow({ artnr, omschrijving, groep, magazijn, lijstAantal }: LijstArti
 
 export async function laadStocklijstCsv(onProgress: (loaded: number) => void): Promise<string> {
   const lines = [HEADERS.join(CSV_DELIMITER)];
+  let stocklijst;
+  try {
+    stocklijst = await getStocklijst();
+  } catch (error) {
+    if (!(error instanceof ApiError) || error.status !== 404) throw error;
+    await laadStocklijstPerPagina(lines, onProgress);
+    return CSV_BOM + lines.join("\r\n");
+  }
+
+  const items = stocklijst?.items;
+  if (!Array.isArray(items) || items.some((item) =>
+    !item || typeof item.artnr !== "string" ||
+    [item.omschrijving, item.groep, item.magazijn].some((value) => value !== null && typeof value !== "string") ||
+    (item.lijstAantal !== null && !Number.isFinite(item.lijstAantal))
+  )) {
+    throw new Error("De stocklijst kon niet volledig worden geladen.");
+  }
+  voegRegelsToe(lines, items);
+  onProgress(items.length);
+  return CSV_BOM + lines.join("\r\n");
+}
+
+function voegRegelsToe(lines: string[], items: StocklijstArtikel[]) {
+  for (const item of items) {
+    const row = csvRow(item);
+    if (row !== undefined) lines.push(row);
+  }
+}
+
+async function laadStocklijstPerPagina(lines: string[], onProgress: (loaded: number) => void) {
   const cursors = new Set<string>();
   let loaded = 0;
   let after: string | undefined;
 
   while (true) {
     const { items, nextAfter } = await getInventarisLijst({ mode: "stock", groep: "", prefix: "", after });
-    for (const item of items) {
-      const row = csvRow(item);
-      if (row !== undefined) lines.push(row);
-    }
+    voegRegelsToe(lines, items);
     loaded += items.length;
     onProgress(loaded);
-    if (nextAfter === "") return CSV_BOM + lines.join("\r\n");
+    if (nextAfter === "") return;
     if (typeof nextAfter !== "string" || cursors.has(nextAfter)) {
       throw new Error("De stocklijst kon niet volledig worden geladen.");
     }

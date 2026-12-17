@@ -43,6 +43,7 @@ export type LijstArtikel = Omit<InventarisArtikel, "version"> & {
   lijstAantal: number | null;
   lijstWaarde: number | null;
 };
+export type StocklijstArtikel = Pick<LijstArtikel, "artnr" | "omschrijving" | "groep" | "magazijn" | "lijstAantal">;
 export type InventarisPage<T> = { items: T[]; nextAfter: string };
 type Filters = { groep: string; prefix: string; after?: string };
 type Confirmed = Pick<InventarisArtikel, "artnr" | "version">;
@@ -62,6 +63,7 @@ export const getVergelijking = (filters: Filters & { aantalPerc: string; waardeP
   request<InventarisPage<Vergelijking>>("GET", `${base}/vergelijking?${query(filters)}`);
 export const getInventarisLijst = (filters: Filters & { mode: "stock" | "winkel" }) =>
   request<InventarisPage<LijstArtikel>>("GET", `${base}/lijst?${query(filters)}`);
+export const getStocklijst = () => request<{ items: StocklijstArtikel[] }>("GET", `${base}/stocklijst`);
 export const previewTelling = (teller: string, regels: Telregel[]) =>
   request<Telpreview>("POST", `${base}/telpreview`, { body: { teller, regels } });
 export const registreerTelling = (teller: string, regels: (Confirmed & { aantal: number })[]) =>
