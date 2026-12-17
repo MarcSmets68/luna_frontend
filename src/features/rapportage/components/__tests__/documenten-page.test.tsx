@@ -40,7 +40,7 @@ const fixture: api.DocumentVoorbeeld = {
 const order = { ...fixture, soort: "orderbevestiging", titel: "Orderbevestiging", versie: 0 } as const;
 const afkeur = { ...fixture, soort: "afkeurrapport", titel: "Afkeurrapport", versie: 0 } as const;
 const reminder = { ...fixture, soort: "aanmaning", titel: "Aanmaning", nummer: 11790, versie: 0, taal: "nl" } as const;
-const belrij = { nummer: 91001, klnr: 11790, naam: "ZTEST", bedrag: 98, saldo: 98, datum: "2026-12-01", swProforma: false };
+const belrij = { nummer: 91001, klnr: 11790, naam: "ZTEST", bedrag: 98, saldo: 98, datum: "2026-12-01", swProforma: false, kanRegistrerenAanmaning: true };
 
 async function openHerinnering(enabled: boolean) {
   const user = userEvent.setup();
@@ -91,6 +91,17 @@ describe("Documenten afdrukken", () => {
     expect(screen.getByRole("button", { name: "Aanmaning registreren" })).toBeDisabled();
     expect(api.getAanmaningSelectie).not.toHaveBeenCalled();
     expect(api.registreerAanmaning).not.toHaveBeenCalled();
+  });
+
+  it("keeps ineligible bellijst rows visible without a registration entry point", async () => {
+    const user = userEvent.setup();
+    vi.mocked(api.getDocumentWerklijst).mockResolvedValue({ items: [], hasMore: false });
+    vi.mocked(api.getOpvolglijst).mockResolvedValue({ items: [{ ...belrij, kanRegistrerenAanmaning: false }], hasMore: false });
+    render(<DocumentenPage />);
+    await user.click(screen.getByRole("button", { name: "Bellijst" }));
+    const lijst = within(screen.getByRole("region", { name: "Bellijst" }));
+    expect(await lijst.findByText("Factuur 91001")).toBeVisible();
+    expect(lijst.queryByRole("button", { name: "Voorbeeld bekijken" })).not.toBeInTheDocument();
   });
 
   it("opens and pages the read-only afhaallijst", async () => {

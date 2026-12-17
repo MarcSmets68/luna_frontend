@@ -110,6 +110,7 @@ export type OpvolgRij = {
   bedrag: number | null;
   datum: string | null;
   swProforma?: boolean;
+  kanRegistrerenAanmaning?: boolean;
   saldo?: number | null;
   plaatsing?: boolean;
 };

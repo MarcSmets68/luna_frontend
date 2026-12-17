@@ -86,7 +86,7 @@ export function OpvolglijstView({ soort, revisie, openen }: {
                         <td className="p-2">{rij.datum ?? "—"}</td>
                         <td className="p-2 text-right">{bedrag == null ? "—" : bedragen.format(bedrag)}</td>
                         {soort === "bellijst" && (fase === 4 || fase === 5) && <td className="p-2">
-                          {rij.swProforma === false && rij.klnr > 0 && (
+                          {rij.kanRegistrerenAanmaning === true && rij.klnr > 0 && (
                             <Button variant="outline" size="sm" onClick={() => openen(rij.klnr, {
                               facnr: rij.nummer, niveau: fase === 4 ? 1 : 2,
                             })}>Voorbeeld bekijken</Button>
