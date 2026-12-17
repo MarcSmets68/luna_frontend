@@ -1,4 +1,5 @@
 import { request } from "./http";
+import type { BackendEnvironment } from "@/features/auth/backend-environment";
 
 export type LoginRequest = { kode: string; password: string };
 
@@ -17,8 +18,8 @@ export type LoginResult = {
  * error messages, surfaced verbatim by request()'s error handling in http.ts).
  * Backend: POST /web/login (Luna.Web.LoginHandler + AuthBE.Login()).
  */
-export async function login(payload: LoginRequest): Promise<LoginResult> {
-  return request<LoginResult>("POST", "/login", { body: payload });
+export async function login(payload: LoginRequest, backend?: BackendEnvironment): Promise<LoginResult> {
+  return request<LoginResult>("POST", "/login", { body: payload, backend });
 }
 
 /**
@@ -32,6 +33,6 @@ export async function login(payload: LoginRequest): Promise<LoginResult> {
  * so a custom header is used instead; see the deviation note in
  * docs/architecture/login-auth-ontwerp.md §1.4).
  */
-export async function logout(token: string): Promise<{ message: string }> {
-  return request<{ message: string }>("POST", "/logout", { body: {}, headers: { "X-Auth-Token": token } });
+export async function logout(token: string, backend?: BackendEnvironment): Promise<{ message: string }> {
+  return request<{ message: string }>("POST", "/logout", { body: {}, headers: { "X-Auth-Token": token }, backend });
 }

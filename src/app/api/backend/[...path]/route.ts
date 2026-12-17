@@ -1,6 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { AUTH_TOKEN_COOKIE, AUTH_USER_COOKIE } from "@/features/auth/cookie-names";
-import { apiBaseUrl } from "@/lib/api/api-runtime.server";
+import { BACKEND_ENVIRONMENT_HEADER } from "@/features/auth/backend-environment";
+import { parseBackendSession } from "@/features/auth/server/backend-session";
+import { apiBaseUrl } from "@/lib/api/backend-config.server";
 import { normalizePasoeQuery } from "@/lib/api/pasoe-query";
 
 // Same-origin proxy for calls made from the browser. The browser cannot read
@@ -75,12 +77,24 @@ function isSameOrigin(request: NextRequest): boolean {
 const json = (status: number, message: string) =>
   NextResponse.json({ error: { message, code: status } }, { status });
 
-async function forward(request: NextRequest): Promise<Response> {
+function expireSession(response: NextResponse): NextResponse {
+  response.cookies.delete(AUTH_TOKEN_COOKIE);
+  response.cookies.delete(AUTH_USER_COOKIE);
+  return response;
+}
+
+async function forward(request: NextRequest): Promise<NextResponse> {
   const path = request.nextUrl.pathname.slice(PREFIX.length);
   if (!isAllowedPath(path)) return json(404, "Niet gevonden");
 
-  const token = request.cookies.get(AUTH_TOKEN_COOKIE)?.value;
-  if (!token) return json(401, "Niet aangemeld");
+  const session = parseBackendSession(request.cookies.get(AUTH_TOKEN_COOKIE)?.value);
+  if (session === null) return expireSession(json(401, "Ongeldige of verlopen sessie"));
+  if (!session) return json(401, "Niet aangemeld");
+
+  const expectedBackend = request.headers.get(BACKEND_ENVIRONMENT_HEADER);
+  if (expectedBackend !== null && expectedBackend !== session.backend) {
+    return json(409, "De omgeving is gewijzigd. Vernieuw deze pagina voordat je verdergaat.");
+  }
 
   const isRead = request.method === "GET" || request.method === "HEAD";
   const isDocumentAction = request.method === "POST" &&
@@ -98,11 +112,11 @@ async function forward(request: NextRequest): Promise<Response> {
     const value = request.headers.get(name);
     if (value) headers[name] = value;
   }
-  headers["X-Auth-Token"] = token;
+  headers["X-Auth-Token"] = session.token;
 
   // Next.js can reserialize spaces as "+" before this handler.
   const search = normalizePasoeQuery(request.nextUrl.search);
-  const upstream = await fetch(`${apiBaseUrl()}${path}${search}`, {
+  const upstream = await fetch(`${apiBaseUrl(session.backend)}${path}${search}`, {
     method: request.method,
     headers,
     body: isRead ? undefined : await request.text(),
@@ -116,11 +130,7 @@ async function forward(request: NextRequest): Promise<Response> {
       ...(path.startsWith("/documenten/") ? { "cache-control": "private, no-store" } : {}),
     },
   });
-  if (upstream.status === 401) {
-    response.cookies.delete(AUTH_TOKEN_COOKIE);
-    response.cookies.delete(AUTH_USER_COOKIE);
-  }
-  return response;
+  return upstream.status === 401 ? expireSession(response) : response;
 }
 
 export {

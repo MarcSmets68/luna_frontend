@@ -26,6 +26,27 @@ describe("LoginPage", () => {
   it("renders the login form", () => {
     render(<LoginPage />);
     expect(screen.getByRole("button", { name: "Inloggen" })).toBeInTheDocument();
+    expect(screen.queryByRole("radio", { name: "PRODUCTIE" })).not.toBeInTheDocument();
+  });
+
+  it("defaults to TEST and asks for confirmation before sending production credentials", async () => {
+    const user = userEvent.setup();
+    loginMock.mockResolvedValue({ ok: false, message: "Inloggen is mislukt" });
+    render(<LoginPage productionAvailable />);
+
+    expect(screen.getByRole("radio", { name: "TEST" })).toBeChecked();
+    await user.click(screen.getByRole("radio", { name: "PRODUCTIE" }));
+    await user.type(screen.getByRole("textbox", { name: "Gebruikerskode" }), "MS");
+    await user.type(screen.getByLabelText("Wachtwoord"), "geheim123");
+    await user.click(screen.getByRole("button", { name: "Inloggen" }));
+    expect(screen.getByRole("dialog", { name: "Inloggen op PRODUCTIE?" })).toBeInTheDocument();
+    expect(loginMock).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole("button", { name: "Annuleren" }));
+    expect(loginMock).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("button", { name: "Inloggen" }));
+    await user.click(screen.getByRole("button", { name: "Inloggen op PRODUCTIE" }));
+    expect(loginMock).toHaveBeenCalledWith({ kode: "MS", password: "geheim123" }, "production");
   });
 
   it("saves the session and redirects to the dashboard on a successful login", async () => {

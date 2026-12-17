@@ -1,11 +1,15 @@
 "use server";
 
+import { redirect } from "next/navigation";
 import { login, logout } from "@/lib/api/auth";
 import type { LoginRequest } from "@/lib/api/auth";
 import { ApiError } from "@/lib/api/http";
+import { isProductionBackendAvailable } from "@/lib/api/backend-config.server";
+import { isBackendEnvironment, type BackendEnvironment } from "./backend-environment";
+import { LOGIN_PATH } from "./cookie-names";
 import {
   clearSessionCookies,
-  getAuthToken,
+  getBackendSession,
   setSessionCookies,
   type AuthUser,
 } from "./server/session-cookies";
@@ -22,10 +26,13 @@ const LOGIN_FAILED = "Inloggen is mislukt. Probeer het opnieuw.";
  * lose their message in production builds, and the backend's own messages
  * (400/401/403/429) must reach the login form verbatim.
  */
-export async function loginAction(payload: LoginRequest): Promise<LoginActionResult> {
+export async function loginAction(payload: LoginRequest, backend: BackendEnvironment = "test"): Promise<LoginActionResult> {
+  if (!isBackendEnvironment(backend) || (backend === "production" && !isProductionBackendAvailable())) {
+    return { ok: false, message: "De gekozen omgeving is niet beschikbaar." };
+  }
   try {
-    const result = await login(payload);
-    return { ok: true, user: await setSessionCookies(result) };
+    const result = await login(payload, backend);
+    return { ok: true, user: await setSessionCookies(result, backend) };
   } catch (e) {
     return {
       ok: false,
@@ -41,11 +48,12 @@ export async function loginAction(payload: LoginRequest): Promise<LoginActionRes
  */
 export async function logoutAction(): Promise<void> {
   try {
-    const token = await getAuthToken();
-    if (token) await logout(token);
+    const session = await getBackendSession();
+    if (session) await logout(session.token, session.backend);
   } catch {
     // Cookies are cleared regardless of the backend call's outcome.
   } finally {
     await clearSessionCookies();
   }
+  redirect(LOGIN_PATH);
 }

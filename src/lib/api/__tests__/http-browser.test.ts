@@ -26,6 +26,15 @@ describe("request - browser (client layer)", () => {
     assign.mockReset();
     Object.defineProperty(window, "location", { value: originalLocation, configurable: true });
     document.cookie = "luna.auth.user=; Max-Age=0; path=/";
+    delete document.body.dataset.backendEnvironment;
+  });
+
+  it("tells the proxy which environment is displayed in the page", async () => {
+    document.body.dataset.backendEnvironment = "test";
+    const fetchMock = vi.fn().mockResolvedValue(json({}));
+    vi.stubGlobal("fetch", fetchMock);
+    await request("GET", "/klant");
+    expect(fetchMock.mock.calls[0][1].headers).toHaveProperty("X-Luna-Environment", "test");
   });
 
   it("calls the same-origin proxy route, never the backend, without any token header", async () => {

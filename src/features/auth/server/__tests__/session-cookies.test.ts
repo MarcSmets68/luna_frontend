@@ -10,7 +10,7 @@ vi.mock("next/headers", () => ({ cookies: async () => store }));
 
 import {
   clearSessionCookies,
-  getAuthToken,
+  getBackendSession,
   setSessionCookies,
 } from "../session-cookies";
 
@@ -29,8 +29,8 @@ describe("session cookies", () => {
 
   it("stores the token in an httpOnly, SameSite=Lax cookie expiring at expiresAt", async () => {
     vi.stubEnv("NODE_ENV", "production");
-    await setSessionCookies(login);
-    expect(store.set).toHaveBeenCalledWith("luna.auth.token", "secret-token", {
+    await setSessionCookies(login, "production");
+    expect(store.set).toHaveBeenCalledWith("luna.auth.token", "v1:production:secret-token", {
       httpOnly: true,
       secure: true,
       sameSite: "lax",
@@ -40,7 +40,7 @@ describe("session cookies", () => {
   });
 
   it("returns and stores only non-sensitive user info in a readable cookie", async () => {
-    const user = await setSessionCookies(login);
+    const user = await setSessionCookies(login, "test");
     expect(user).toEqual({
       kode: "MS",
       naam: "Marc Smets",
@@ -58,30 +58,30 @@ describe("session cookies", () => {
 
   it("is not Secure outside production, and AUTH_COOKIE_SECURE overrides it", async () => {
     vi.stubEnv("NODE_ENV", "development");
-    await setSessionCookies(login);
+    await setSessionCookies(login, "test");
     expect(store.set.mock.calls[0][2].secure).toBe(false);
 
     vi.stubEnv("NODE_ENV", "production");
     vi.stubEnv("AUTH_COOKIE_SECURE", "false");
-    await setSessionCookies(login);
+    await setSessionCookies(login, "test");
     expect(store.set.mock.calls[2][2].secure).toBe(false);
 
     vi.stubEnv("AUTH_COOKIE_SECURE", "true");
     vi.stubEnv("NODE_ENV", "development");
-    await setSessionCookies(login);
+    await setSessionCookies(login, "test");
     expect(store.set.mock.calls[4][2].secure).toBe(true);
   });
 
   it("falls back to a browser-session cookie when expiresAt is unparseable", async () => {
-    await setSessionCookies({ ...login, expiresAt: "garbage" });
+    await setSessionCookies({ ...login, expiresAt: "garbage" }, "test");
     expect(store.set.mock.calls[0][2]).not.toHaveProperty("expires");
   });
 
-  it("reads the token, and returns undefined when the cookie is gone (expired)", async () => {
+  it("reads legacy tokens as TEST, and returns undefined when the cookie is gone (expired)", async () => {
     store.get.mockReturnValueOnce({ name: "luna.auth.token", value: "abc" });
-    await expect(getAuthToken()).resolves.toBe("abc");
+    await expect(getBackendSession()).resolves.toEqual({ backend: "test", token: "abc" });
     store.get.mockReturnValueOnce(undefined);
-    await expect(getAuthToken()).resolves.toBeUndefined();
+    await expect(getBackendSession()).resolves.toBeUndefined();
   });
 
   it("clears both cookies", async () => {

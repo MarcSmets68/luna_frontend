@@ -3,12 +3,16 @@
 import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import type { BackendEnvironment } from "../backend-environment";
+import { cn } from "@/lib/utils";
 
 export type LoginFormValues = { kode: string; password: string };
 
 type FieldErrors = { kode?: string; password?: string };
 
 type LoginFormProps = {
+  backend?: BackendEnvironment;
+  onBackendChange?: (backend: BackendEnvironment) => void;
   /** Called only once client-side validation passes. */
   onSubmit: (values: LoginFormValues) => void;
   /** Disables the submit button and inputs, prevents double-submit. */
@@ -21,7 +25,7 @@ type LoginFormProps = {
   serverError: string | null;
 };
 
-export function LoginForm({ onSubmit, isSubmitting, serverError }: LoginFormProps) {
+export function LoginForm({ backend = "test", onBackendChange, onSubmit, isSubmitting, serverError }: LoginFormProps) {
   const [kode, setKode] = useState("");
   const [password, setPassword] = useState("");
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
@@ -86,6 +90,34 @@ export function LoginForm({ onSubmit, isSubmitting, serverError }: LoginFormProp
           <p className="mt-1 text-sm text-destructive">{fieldErrors.password}</p>
         )}
       </div>
+
+      {onBackendChange && (
+        <fieldset className="mb-5" disabled={isSubmitting}>
+          <legend className="mb-2 text-[11px] font-semibold tracking-[0.04em] text-muted-foreground uppercase">
+            Omgeving
+          </legend>
+          <div className="grid grid-cols-2 gap-2">
+            {(["test", "production"] as const).map((option) => (
+              <label key={option} className={cn(
+                "flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-xs font-semibold",
+                backend === option && (option === "production"
+                  ? "border-red-300 bg-red-50 text-red-900"
+                  : "border-amber-300 bg-amber-50 text-amber-900"),
+              )}>
+                <input
+                  type="radio"
+                  name="backend"
+                  value={option}
+                  checked={backend === option}
+                  onChange={() => onBackendChange(option)}
+                  className={option === "production" ? "accent-red-700" : "accent-amber-700"}
+                />
+                {option === "production" ? "PRODUCTIE" : "TEST"}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      )}
 
       <Button type="submit" className="w-full" disabled={isSubmitting}>
         {isSubmitting ? "Bezig met inloggen..." : "Inloggen"}
