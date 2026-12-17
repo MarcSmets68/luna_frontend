@@ -1,14 +1,18 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { VoorraadPage } from "../voorraad-page";
 import type { ArtikelItem } from "@/lib/api-client";
+import { laadStocklijstCsv } from "../../lib/stocklijst-csv";
+import { downloadBlob } from "@/lib/export/download";
 
 const pushMock = vi.fn();
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: pushMock }),
 }));
+vi.mock("../../lib/stocklijst-csv", () => ({ laadStocklijstCsv: vi.fn() }));
+vi.mock("@/lib/export/download", () => ({ downloadBlob: vi.fn() }));
 
 const mockItems: ArtikelItem[] = [
   {
@@ -36,6 +40,37 @@ const mockItems: ArtikelItem[] = [
 ];
 
 describe("VoorraadPage", () => {
+  it("exports independently of table filters and write permissions, showing progress until ready", async () => {
+    vi.mocked(downloadBlob).mockClear();
+    let finish!: (csv: string) => void;
+    vi.mocked(laadStocklijstCsv).mockImplementationOnce(async (progress) => {
+      progress(50);
+      return new Promise<string>((resolve) => { finish = resolve; });
+    });
+    render(<VoorraadPage items={[]} page={3} hasMore={false} artnr="AB" writesEnabled={false} />);
+    const button = screen.getByRole("button", { name: "Stocklijst exporteren (CSV)" });
+    fireEvent.click(button);
+    expect(screen.getByRole("status")).toHaveTextContent("50 rijen geladen");
+    expect(button).toBeDisabled();
+    expect(downloadBlob).not.toHaveBeenCalled();
+    finish("Artikelnr");
+    await waitFor(() => expect(button).toBeEnabled());
+    expect(downloadBlob).toHaveBeenCalledWith(expect.any(Blob), expect.stringMatching(/^stocklijst-\d{4}-\d{2}-\d{2}\.csv$/));
+  });
+
+  it("shows an error without downloading a partial file", async () => {
+    vi.mocked(downloadBlob).mockClear();
+    vi.mocked(laadStocklijstCsv).mockImplementationOnce(async (progress) => {
+      progress(50);
+      throw new Error("Backend niet beschikbaar");
+    });
+    render(<VoorraadPage items={[]} page={1} hasMore={false} />);
+    const button = screen.getByRole("button", { name: "Stocklijst exporteren (CSV)" });
+    fireEvent.click(button);
+    expect(await screen.findByRole("alert")).toHaveTextContent("De stocklijst kon niet worden geëxporteerd.");
+    expect(button).toBeEnabled();
+    expect(downloadBlob).not.toHaveBeenCalled();
+  });
 
   it("prioritizes 3 mobile columns while retaining matching headings, data and row identity", () => {
     render(<VoorraadPage items={mockItems} page={1} hasMore={false} />);

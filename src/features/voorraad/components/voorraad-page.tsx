@@ -4,6 +4,7 @@ import { PageHeader } from "@/components/ui/page-header";
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useState } from "react";
 import { ChevronLeft, ChevronRight, Search } from "lucide-react";
 import {
   Table,
@@ -18,6 +19,8 @@ import { Input } from "@/components/ui/input";
 import { withOverviewContext } from "@/lib/overview-navigation";
 import { Checkbox } from "@/components/ui/checkbox";
 import { artikelbeheerHref } from "@/features/voorraad/lib/artikelbeheer-navigation";
+import { laadStocklijstCsv } from "@/features/voorraad/lib/stocklijst-csv";
+import { downloadBlob } from "@/lib/export/download";
 import { cn } from "@/lib/utils";
 import type { ArtikelItem } from "@/lib/api-client";
 
@@ -52,7 +55,23 @@ export function VoorraadPage({
   writesEnabled?: boolean;
 }) {
   const router = useRouter();
+  const [stocklijstLoaded, setStocklijstLoaded] = useState<number | null>(null);
+  const [stocklijstError, setStocklijstError] = useState(false);
   const hasFilters = Boolean(artnr || omschrijving || lageVoorraad || toonGeblokkeerd);
+
+  async function exportStocklijst() {
+    setStocklijstLoaded(0);
+    setStocklijstError(false);
+    try {
+      const csv = await laadStocklijstCsv(setStocklijstLoaded);
+      const date = new Date().toISOString().slice(0, 10);
+      downloadBlob(new Blob([csv], { type: "text/csv;charset=utf-8" }), `stocklijst-${date}.csv`);
+    } catch {
+      setStocklijstError(true);
+    } finally {
+      setStocklijstLoaded(null);
+    }
+  }
 
   function buildHref(targetPage?: number, changes: Partial<VoorraadFilters> = {}) {
     const values = { artnr, omschrijving, lageVoorraad, toonGeblokkeerd, ...changes };
@@ -81,6 +100,11 @@ export function VoorraadPage({
     <div>
       <PageHeader section="Voorraad" title={lageVoorraad ? "Artikelen — Lage voorraad" : "Artikelen"}>
         <span>Pagina {page}</span>
+        <Button variant="outline" size="sm" disabled={stocklijstLoaded !== null} onClick={exportStocklijst}>
+          Stocklijst exporteren (CSV)
+        </Button>
+        <span role="status">{stocklijstLoaded !== null && `${stocklijstLoaded} rijen geladen…`}</span>
+        {stocklijstError && <span role="alert" className="text-destructive">De stocklijst kon niet worden geëxporteerd. Probeer opnieuw.</span>}
         {writesEnabled && (
           <Link href={artikelbeheerHref("nieuw", buildHref(page > 1 ? page : undefined))}
             className={buttonVariants({ variant: "outline", size: "sm" })}>Artikel aanmaken</Link>
