@@ -4,8 +4,8 @@ import { PageHeader } from "@/components/ui/page-header";
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
-import { ChevronLeft, ChevronRight, Search } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { ChevronLeft, ChevronRight, Loader2, Search } from "lucide-react";
 import {
   Table,
   TableBody,
@@ -15,6 +15,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { withOverviewContext } from "@/lib/overview-navigation";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -30,6 +31,8 @@ type VoorraadFilters = {
   lageVoorraad: boolean;
   toonGeblokkeerd: boolean;
 };
+
+type StocklijstMelding = { type: "success"; rowCount: number; filename: string } | { type: "error" };
 
 function formatPrice(value: number): string {
   return value.toLocaleString("nl-BE", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -55,20 +58,35 @@ export function VoorraadPage({
   writesEnabled?: boolean;
 }) {
   const router = useRouter();
+  const exportButton = useRef<HTMLButtonElement>(null);
+  const [exportStartedAt, setExportStartedAt] = useState<number | null>(null);
+  const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const [stocklijstLoaded, setStocklijstLoaded] = useState<number | null>(null);
-  const [stocklijstError, setStocklijstError] = useState(false);
+  const [stocklijstMelding, setStocklijstMelding] = useState<StocklijstMelding | null>(null);
+  const exporting = exportStartedAt !== null;
   const hasFilters = Boolean(artnr || omschrijving || lageVoorraad || toonGeblokkeerd);
 
+  useEffect(() => {
+    if (exportStartedAt === null) return;
+    const timer = window.setInterval(() => {
+      setElapsedSeconds(Math.floor((performance.now() - exportStartedAt) / 1000));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [exportStartedAt]);
+
   async function exportStocklijst() {
-    setStocklijstLoaded(0);
-    setStocklijstError(false);
+    setElapsedSeconds(0);
+    setExportStartedAt(performance.now());
     try {
-      const csv = await laadStocklijstCsv(setStocklijstLoaded);
+      const { csv, rowCount } = await laadStocklijstCsv(setStocklijstLoaded);
       const date = new Date().toISOString().slice(0, 10);
-      downloadBlob(new Blob([csv], { type: "text/csv;charset=utf-8" }), `stocklijst-${date}.csv`);
+      const filename = `stocklijst-${date}.csv`;
+      downloadBlob(new Blob([csv], { type: "text/csv;charset=utf-8" }), filename);
+      setStocklijstMelding({ type: "success", rowCount, filename });
     } catch {
-      setStocklijstError(true);
+      setStocklijstMelding({ type: "error" });
     } finally {
+      setExportStartedAt(null);
       setStocklijstLoaded(null);
     }
   }
@@ -100,16 +118,32 @@ export function VoorraadPage({
     <div>
       <PageHeader section="Voorraad" title={lageVoorraad ? "Artikelen — Lage voorraad" : "Artikelen"}>
         <span>Pagina {page}</span>
-        <Button variant="outline" size="sm" disabled={stocklijstLoaded !== null} onClick={exportStocklijst}>
-          Stocklijst exporteren (CSV)
+        <Button ref={exportButton} variant="outline" size="sm" disabled={exporting} onClick={exportStocklijst}>
+          {exporting ? <><Loader2 className="motion-safe:animate-spin" aria-hidden="true" />Stocklijst wordt opgehaald…</> : "Stocklijst exporteren (CSV)"}
         </Button>
-        <span role="status">{stocklijstLoaded !== null && `${stocklijstLoaded} rijen geladen…`}</span>
-        {stocklijstError && <span role="alert" className="text-destructive">De stocklijst kon niet worden geëxporteerd. Probeer opnieuw.</span>}
+        <span role="status">
+          {exporting && (stocklijstLoaded ? `${stocklijstLoaded.toLocaleString("nl-BE")} rijen geladen…` : "Dit kan even duren.")}
+        </span>
+        {exporting && <span aria-hidden="true" className="tabular-nums">{elapsedSeconds} s</span>}
         {writesEnabled && (
           <Link href={artikelbeheerHref("nieuw", buildHref(page > 1 ? page : undefined))}
             className={buttonVariants({ variant: "outline", size: "sm" })}>Artikel aanmaken</Link>
         )}
       </PageHeader>
+
+      <Dialog open={stocklijstMelding !== null} onOpenChange={(open) => { if (!open) setStocklijstMelding(null); }}>
+        <DialogContent finalFocus={exportButton} showCloseButton={false}>
+          <DialogHeader>
+            <DialogTitle>{stocklijstMelding?.type === "success" ? "Stocklijst gedownload" : "Stocklijst niet gedownload"}</DialogTitle>
+            <DialogDescription>
+              {stocklijstMelding?.type === "success"
+                ? `${stocklijstMelding.rowCount.toLocaleString("nl-BE")} ${stocklijstMelding.rowCount === 1 ? "artikel" : "artikelen"} (${stocklijstMelding.filename})`
+                : "De stocklijst kon niet worden geëxporteerd. Probeer opnieuw."}
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter><DialogClose render={<Button />}>Sluiten</DialogClose></DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <div className="mb-5 rounded-xl border border-border bg-card p-4 shadow-(--shadow-surface)">
         <form

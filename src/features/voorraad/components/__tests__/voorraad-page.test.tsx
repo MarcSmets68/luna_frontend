@@ -42,18 +42,27 @@ const mockItems: ArtikelItem[] = [
 describe("VoorraadPage", () => {
   it("exports independently of table filters and write permissions, showing progress until ready", async () => {
     vi.mocked(downloadBlob).mockClear();
-    let finish!: (csv: string) => void;
-    vi.mocked(laadStocklijstCsv).mockImplementationOnce(async (progress) => {
-      progress(50);
-      return new Promise<string>((resolve) => { finish = resolve; });
+    const user = userEvent.setup();
+    let reportProgress!: (loaded: number) => void;
+    let finish!: (result: Awaited<ReturnType<typeof laadStocklijstCsv>>) => void;
+    vi.mocked(laadStocklijstCsv).mockImplementationOnce((progress) => {
+      reportProgress = progress;
+      return new Promise((resolve) => { finish = resolve; });
     });
     render(<VoorraadPage items={[]} page={3} hasMore={false} artnr="AB" writesEnabled={false} />);
     const button = screen.getByRole("button", { name: "Stocklijst exporteren (CSV)" });
     fireEvent.click(button);
-    expect(screen.getByRole("status")).toHaveTextContent("50 rijen geladen");
+    expect(screen.getByRole("status")).toHaveTextContent("Dit kan even duren.");
+    expect(screen.queryByText("0 rijen geladen", { exact: false })).not.toBeInTheDocument();
+    expect(button).toHaveAccessibleName("Stocklijst wordt opgehaald…");
     expect(button).toBeDisabled();
     expect(downloadBlob).not.toHaveBeenCalled();
-    finish("Artikelnr");
+    reportProgress(50);
+    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("50 rijen geladen"));
+    finish({ csv: "Artikelnr", rowCount: 47 });
+    const dialog = await screen.findByRole("dialog", { name: "Stocklijst gedownload" });
+    expect(dialog).toHaveTextContent(/47 artikelen \(stocklijst-\d{4}-\d{2}-\d{2}\.csv\)/);
+    await user.click(screen.getByRole("button", { name: "Sluiten" }));
     await waitFor(() => expect(button).toBeEnabled());
     expect(downloadBlob).toHaveBeenCalledWith(expect.any(Blob), expect.stringMatching(/^stocklijst-\d{4}-\d{2}-\d{2}\.csv$/));
   });
@@ -67,7 +76,8 @@ describe("VoorraadPage", () => {
     render(<VoorraadPage items={[]} page={1} hasMore={false} />);
     const button = screen.getByRole("button", { name: "Stocklijst exporteren (CSV)" });
     fireEvent.click(button);
-    expect(await screen.findByRole("alert")).toHaveTextContent("De stocklijst kon niet worden geëxporteerd.");
+    expect(await screen.findByRole("dialog", { name: "Stocklijst niet gedownload" }))
+      .toHaveTextContent("De stocklijst kon niet worden geëxporteerd.");
     expect(button).toBeEnabled();
     expect(downloadBlob).not.toHaveBeenCalled();
   });

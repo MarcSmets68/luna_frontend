@@ -29,7 +29,8 @@ describe("laadStocklijstCsv", () => {
     });
     const progress = vi.fn();
 
-    const csv = await laadStocklijstCsv(progress);
+    const { csv, rowCount } = await laadStocklijstCsv(progress);
+    expect(rowCount).toBe(1);
     expect(csv).toBe(
       '\uFEFFArtikelnr;Omschrijving;Groep;Magazijn;Totale voorraad;Telstock;Picking;Kleur;Externe stock;Winkel\r\n' +
         'A1;"Éclairage 36°; ""wit""";NOMA;M1;2,5;-1,25;\'=A1;"wit;zwart";-0,5;0',
@@ -37,7 +38,7 @@ describe("laadStocklijstCsv", () => {
     expect(Buffer.from(csv, "utf8").includes(Buffer.from([0xc2, 0xb0]))).toBe(true);
     expect(getExport).toHaveBeenCalledTimes(1);
     expect(getPage).not.toHaveBeenCalled();
-    expect(progress.mock.calls).toEqual([[1]]);
+    expect(progress).not.toHaveBeenCalled();
   });
 
   it("keeps unavailable values blank when the dedicated endpoint is on an older backend", async () => {
@@ -47,7 +48,7 @@ describe("laadStocklijstCsv", () => {
         magazijn: artikel.magazijn, lijstAantal: artikel.lijstAantal,
       }],
     });
-    const csv = await laadStocklijstCsv(vi.fn());
+    const { csv } = await laadStocklijstCsv(vi.fn());
     expect(csv.split("\r\n")[1]).toBe('A1;"Éclairage; ""wit""";NOMA;M1;2,5;;;;;');
     expect(getPage).not.toHaveBeenCalled();
   });
@@ -93,10 +94,11 @@ describe("laadStocklijstCsv", () => {
       .mockResolvedValueOnce({ items: [{ ...artikel, artnr: "D1", omschrijving: "=tekst", lijstAantal: 7 }], nextAfter: "" });
     const progress = vi.fn();
 
-    await expect(laadStocklijstCsv(progress)).resolves.toBe(
-      '\uFEFFArtikelnr;Omschrijving;Groep;Magazijn;Totale voorraad;Telstock;Picking;Kleur;Externe stock;Winkel\r\n' +
+    await expect(laadStocklijstCsv(progress)).resolves.toEqual({
+      rowCount: 2,
+      csv: '\uFEFFArtikelnr;Omschrijving;Groep;Magazijn;Totale voorraad;Telstock;Picking;Kleur;Externe stock;Winkel\r\n' +
         'A1;"Éclairage; ""wit""";NOMA;M1;2,5;;;;0;1\r\nD1;\'=tekst;NOMA;M1;7;;;;0;1',
-    );
+    });
     expect(getPage.mock.calls).toEqual([
       [{ ...criteria, after: undefined }],
       [{ ...criteria, after: "B+ 5%" }],

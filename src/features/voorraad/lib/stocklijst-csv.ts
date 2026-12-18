@@ -23,7 +23,7 @@ function csvRow({
   ].join(CSV_DELIMITER);
 }
 
-export async function laadStocklijstCsv(onProgress: (loaded: number) => void): Promise<string> {
+export async function laadStocklijstCsv(onProgress: (loaded: number) => void): Promise<{ csv: string; rowCount: number }> {
   const lines = [HEADERS.join(CSV_DELIMITER)];
   let stocklijst;
   try {
@@ -31,7 +31,7 @@ export async function laadStocklijstCsv(onProgress: (loaded: number) => void): P
   } catch (error) {
     if (!(error instanceof ApiError) || error.status !== 404) throw error;
     await laadStocklijstPerPagina(lines, onProgress);
-    return CSV_BOM + lines.join("\r\n");
+    return { csv: CSV_BOM + lines.join("\r\n"), rowCount: lines.length - 1 };
   }
 
   const items = stocklijst?.items;
@@ -45,8 +45,7 @@ export async function laadStocklijstCsv(onProgress: (loaded: number) => void): P
     throw new Error("De stocklijst kon niet volledig worden geladen.");
   }
   voegRegelsToe(lines, items);
-  onProgress(items.length);
-  return CSV_BOM + lines.join("\r\n");
+  return { csv: CSV_BOM + lines.join("\r\n"), rowCount: lines.length - 1 };
 }
 
 function voegRegelsToe(lines: string[], items: StocklijstArtikel[]) {
