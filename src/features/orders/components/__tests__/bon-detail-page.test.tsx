@@ -311,6 +311,17 @@ describe("BonDetailPage", () => {
     expect(screen.queryByText("k00", { exact: false })).not.toBeInTheDocument();
   });
 
+  it("highlights column-title rows but not K00 title or article rows", async () => {
+    stubFetch();
+    const columnTitle = { ...mockLijnen[0], lijnnr: 6, kolomtitel: true, omschrijving: "Kolomkop" };
+    render(<BonDetailPage bon={mockBon} lijnen={[...mockLijnen, mockTitleLijn, columnTitle]} />);
+    await flush();
+
+    expect(screen.getByText("Kolomkop").closest("tr")).toHaveClass("bg-green-100", "dark:bg-green-950");
+    expect(screen.getByText(mockTitleLijn.omschrijving).closest("tr")).not.toHaveClass("bg-green-100");
+    expect(screen.getByText(mockLijnen[0].omschrijving).closest("tr")).not.toHaveClass("bg-green-100");
+  });
+
   it("does not apply the title-line color to a normal article row", async () => {
     stubFetch();
     render(<BonDetailPage bon={mockBon} lijnen={mockLijnen} />);
