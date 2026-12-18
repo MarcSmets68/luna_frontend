@@ -1,6 +1,6 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { VoorraadPage } from "../voorraad-page";
 import type { ArtikelItem } from "@/lib/api-client";
 import { laadStocklijstCsv } from "../../lib/stocklijst-csv";
@@ -40,6 +40,8 @@ const mockItems: ArtikelItem[] = [
 ];
 
 describe("VoorraadPage", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
   it("exports independently of table filters and write permissions, showing progress until ready", async () => {
     vi.mocked(downloadBlob).mockClear();
     const user = userEvent.setup();
@@ -79,6 +81,86 @@ describe("VoorraadPage", () => {
     expect(await screen.findByRole("dialog", { name: "Stocklijst niet gedownload" }))
       .toHaveTextContent("De stocklijst kon niet worden geëxporteerd.");
     expect(button).toBeEnabled();
+    expect(downloadBlob).not.toHaveBeenCalled();
+  });
+
+  it("opens Save As before loading and writes the unchanged CSV under the chosen name", async () => {
+    vi.mocked(laadStocklijstCsv).mockClear();
+    vi.mocked(downloadBlob).mockClear();
+    const csv = "\uFEFFArtikelnr;Omschrijving\r\nA1;Spot 36°";
+    vi.mocked(laadStocklijstCsv).mockResolvedValueOnce({ csv, rowCount: 1 });
+    const writable = { write: vi.fn<(blob: Blob) => Promise<void>>().mockResolvedValue(undefined), close: vi.fn().mockResolvedValue(undefined), abort: vi.fn() };
+    const handle = { name: "Voorraad gekozen.csv", createWritable: vi.fn().mockResolvedValue(writable) };
+    let choose!: (file: typeof handle) => void;
+    const picker = vi.fn(() => new Promise<typeof handle>((resolve) => { choose = resolve; }));
+    vi.stubGlobal("showSaveFilePicker", picker);
+    render(<VoorraadPage items={[]} page={1} hasMore={false} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Stocklijst exporteren (CSV)" }));
+    expect(picker).toHaveBeenCalledWith({
+      suggestedName: expect.stringMatching(/^stocklijst-\d{4}-\d{2}-\d{2}\.csv$/),
+      types: [{ description: "CSV-bestand", accept: { "text/csv": [".csv"] } }],
+    });
+    expect(laadStocklijstCsv).not.toHaveBeenCalled();
+    choose(handle);
+
+    expect(await screen.findByRole("dialog", { name: "Stocklijst gedownload" }))
+      .toHaveTextContent("1 artikel (Voorraad gekozen.csv)");
+    const blob = writable.write.mock.calls[0][0];
+    const bytes = await new Promise<ArrayBuffer>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result as ArrayBuffer);
+      reader.onerror = () => reject(reader.error);
+      reader.readAsArrayBuffer(blob);
+    });
+    expect([...new Uint8Array(bytes)]).toEqual([...new TextEncoder().encode(csv)]);
+    expect(writable.close).toHaveBeenCalledOnce();
+    expect(writable.abort).not.toHaveBeenCalled();
+    expect(downloadBlob).not.toHaveBeenCalled();
+  });
+
+  it("silently stops if Save As is cancelled", async () => {
+    vi.mocked(laadStocklijstCsv).mockClear();
+    vi.mocked(downloadBlob).mockClear();
+    vi.stubGlobal("showSaveFilePicker", vi.fn().mockRejectedValue(new DOMException("Cancelled", "AbortError")));
+    render(<VoorraadPage items={[]} page={1} hasMore={false} />);
+    const button = screen.getByRole("button", { name: "Stocklijst exporteren (CSV)" });
+
+    await act(async () => { fireEvent.click(button); });
+
+    expect(laadStocklijstCsv).not.toHaveBeenCalled();
+    expect(downloadBlob).not.toHaveBeenCalled();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(button).toBeEnabled();
+  });
+
+  it("does not open the chosen file for writing when loading fails", async () => {
+    vi.mocked(laadStocklijstCsv).mockRejectedValueOnce(new Error("Backend niet beschikbaar"));
+    const createWritable = vi.fn();
+    vi.stubGlobal("showSaveFilePicker", vi.fn().mockResolvedValue({ name: "Voorraad.csv", createWritable }));
+    render(<VoorraadPage items={[]} page={1} hasMore={false} />);
+    fireEvent.click(screen.getByRole("button", { name: "Stocklijst exporteren (CSV)" }));
+    expect(await screen.findByRole("dialog", { name: "Stocklijst niet gedownload" })).toBeInTheDocument();
+    expect(createWritable).not.toHaveBeenCalled();
+  });
+
+  it("aborts the writable instead of committing a failed write", async () => {
+    vi.mocked(downloadBlob).mockClear();
+    vi.mocked(laadStocklijstCsv).mockResolvedValueOnce({ csv: "Artikelnr", rowCount: 0 });
+    const writable = {
+      write: vi.fn().mockRejectedValue(new DOMException("Write interrupted", "AbortError")),
+      close: vi.fn(),
+      abort: vi.fn().mockResolvedValue(undefined),
+    };
+    vi.stubGlobal("showSaveFilePicker", vi.fn().mockResolvedValue({
+      name: "Voorraad.csv",
+      createWritable: vi.fn().mockResolvedValue(writable),
+    }));
+    render(<VoorraadPage items={[]} page={1} hasMore={false} />);
+    fireEvent.click(screen.getByRole("button", { name: "Stocklijst exporteren (CSV)" }));
+    expect(await screen.findByRole("dialog", { name: "Stocklijst niet gedownload" })).toBeInTheDocument();
+    expect(writable.abort).toHaveBeenCalledOnce();
+    expect(writable.close).not.toHaveBeenCalled();
     expect(downloadBlob).not.toHaveBeenCalled();
   });
 
