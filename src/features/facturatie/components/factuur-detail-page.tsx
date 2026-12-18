@@ -1,6 +1,7 @@
 import { Card, CardContent } from "@/components/ui/card";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { formatBedrag, formatDatum } from "@/lib/format";
-import type { FactuurItem } from "@/lib/api-client";
+import type { FactuurItem, FactuurLijn } from "@/lib/api-client";
 import { PakbonFactuurActies } from "./pakbon-factuur-acties";
 
 function DetailField({ label, value }: { label: string; value: string }) {
@@ -14,7 +15,7 @@ function DetailField({ label, value }: { label: string; value: string }) {
   );
 }
 
-export function FactuurDetailPage({ factuur }: { factuur: FactuurItem }) {
+export function FactuurDetailPage({ factuur, lijnen }: { factuur: FactuurItem; lijnen: FactuurLijn[] | null }) {
   return (
     <div>
       <div className="mb-1.5 text-[11px] font-semibold tracking-[0.08em] text-muted-foreground uppercase">
@@ -62,6 +63,42 @@ export function FactuurDetailPage({ factuur }: { factuur: FactuurItem }) {
           </div>
         </CardContent>
       </Card>
+
+      <section aria-labelledby="factuurlijnen-heading" className="mb-6">
+        <h2 id="factuurlijnen-heading" className="mb-3 text-lg font-semibold">Factuurlijnen</h2>
+        {lijnen === null ? (
+          <p role="alert" className="text-sm text-destructive">Factuurlijnen konden niet worden geladen.</p>
+        ) : lijnen.length === 0 ? (
+          <p className="text-sm text-muted-foreground">Geen factuurlijnen</p>
+        ) : (
+          <Table density="compact" mobileLabel="Factuurlijnen" aria-labelledby="factuurlijnen-heading">
+            <TableHeader>
+              <TableRow>
+                <TableHead>Lijnnr</TableHead>
+                <TableHead mobileHidden>Artikel</TableHead>
+                <TableHead>Omschrijving</TableHead>
+                <TableHead className="text-right">Aantal</TableHead>
+                <TableHead className="text-right" mobileHidden>Eenheidsprijs</TableHead>
+                <TableHead className="text-right" mobileHidden>Korting</TableHead>
+                <TableHead className="text-right">Bedrag</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {lijnen.map((lijn) => (
+                <TableRow key={lijn.lijnnr}>
+                  <TableCell className="font-semibold">{lijn.lijnnr}</TableCell>
+                  <TableCell mobileHidden>{lijn.artnr}</TableCell>
+                  <TableCell className="whitespace-normal">{lijn.omschrijving}</TableCell>
+                  <TableCell className="text-right">{lijn.aantal ?? "—"}</TableCell>
+                  <TableCell className="text-right" mobileHidden>{lijn.verkoopprijs == null ? "—" : formatBedrag(lijn.verkoopprijs)}</TableCell>
+                  <TableCell className="text-right" mobileHidden>{lijn.korting == null ? "—" : `${lijn.korting}%`}</TableCell>
+                  <TableCell className="text-right">{lijn.bedrag == null ? "—" : formatBedrag(lijn.bedrag)}</TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        )}
+      </section>
 
       <Card className="mb-6">
         <CardContent>

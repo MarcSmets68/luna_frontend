@@ -34,6 +34,23 @@ type FacturenResponse = {
   hasMore: boolean;
 };
 
+export type FactuurLijn = {
+  lijnnr: number;
+  artnr: string;
+  omschrijving: string;
+  aantal: number;
+  bedrag: number;
+  verkoopprijs: number;
+  korting: number;
+  btwKode: string;
+  paknr: number;
+  bonnr: number;
+  blijnnr?: number;
+  subtotaal: boolean;
+  kolomtitel: boolean;
+  infolijn: boolean;
+};
+
 /**
  * Paged list of facturen (invoices). No exact total count is available
  * (same reasoning as getArtikelen) - so pagination relies on `hasMore`
@@ -71,4 +88,8 @@ export async function getFacturen(
 export async function getFactuur(facnr: number): Promise<FactuurItem | null> {
   const path = `/factuur/${pathSegment(facnr)}`;
   return request<FactuurItem>("GET", path, { nullOn404: true, backendErrorMessages: false });
+}
+
+export function getFactuurLijnen(facnr: number) {
+  return request<{ items: FactuurLijn[] }>("GET", `/factuur/${pathSegment(facnr)}/lijn`);
 }

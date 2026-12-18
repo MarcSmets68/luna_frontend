@@ -42,19 +42,19 @@ const mockFactuur: FactuurItem = {
 
 describe("FactuurDetailPage", () => {
   it("renders the facnr as heading", () => {
-    render(<FactuurDetailPage factuur={mockFactuur} />);
+    render(<FactuurDetailPage factuur={mockFactuur} lijnen={[]} />);
     expect(screen.getByRole("heading", { name: "Factuur 302145" })).toBeInTheDocument();
   });
 
   it("renders identification, customer and amount fields", () => {
-    render(<FactuurDetailPage factuur={mockFactuur} />);
+    render(<FactuurDetailPage factuur={mockFactuur} lijnen={[]} />);
     expect(screen.getByText("CONE LIGHTING BV")).toBeInTheDocument();
     expect(screen.getByText("Merksem")).toBeInTheDocument();
     expect(screen.getByText("605,00")).toBeInTheDocument();
   });
 
   it("renders the betaald/status fields and remarks", () => {
-    render(<FactuurDetailPage factuur={mockFactuur} />);
+    render(<FactuurDetailPage factuur={mockFactuur} lijnen={[]} />);
     expect(screen.getByText("Nee")).toBeInTheDocument();
     expect(screen.getByText("Some remark")).toBeInTheDocument();
   });
@@ -69,7 +69,7 @@ describe("FactuurDetailPage", () => {
       bBedrag: 175.86,
       totaal: 175.86,
     };
-    render(<FactuurDetailPage factuur={factuur} />);
+    render(<FactuurDetailPage factuur={factuur} lijnen={[]} />);
 
     expect(screen.getByText("Netto bedrag").nextElementSibling).toHaveTextContent("145,32");
     expect(screen.getByText("Recupel").nextElementSibling).toHaveTextContent("0,02");
@@ -81,7 +81,7 @@ describe("FactuurDetailPage", () => {
   it.each([mockFactuur, { ...mockFactuur, recupelBedrag: null }])(
     "shows unknown Recupel when the amount is not available",
     (factuur) => {
-      render(<FactuurDetailPage factuur={factuur} />);
+      render(<FactuurDetailPage factuur={factuur} lijnen={[]} />);
       expect(screen.getByText("Recupel").nextElementSibling).toHaveTextContent("—");
     },
   );

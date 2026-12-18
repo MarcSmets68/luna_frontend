@@ -55,22 +55,6 @@ export type PakbonFactuurStand = {
   aflevernotaBeschikbaar: boolean;
   saldo: number | null;
 };
-export type FactuurAfdrukRegel = {
-  lijnnr: number;
-  artnr: string;
-  omschrijving: string;
-  aantal: number;
-  bedrag: number;
-  verkoopprijs: number;
-  korting: number;
-  btwKode: string;
-  paknr: number;
-  bonnr: number;
-  blijnnr?: number;
-  subtotaal: boolean;
-  kolomtitel: boolean;
-  infolijn: boolean;
-};
 export type PakbonFactuurActie = "verwerken" | "betalen" | "aflevernota" | "annuleer-betaling" | "annuleer-verwerking" | "verwijderen";
 
 const base = "/factuur/pakbon";
@@ -101,10 +85,6 @@ export function converteerPakbonProforma(proformanr: number) {
 
 export function getPakbonFactuurStand(facnr: number) {
   return request<PakbonFactuurStand>("GET", `${detail(facnr)}/stand`);
-}
-
-export function getFactuurAfdrukRegels(facnr: number) {
-  return request<{ items: FactuurAfdrukRegel[] }>("GET", `/factuur/${pathSegment(facnr)}/lijn`);
 }
 
 export function voerPakbonFactuurActieUit(facnr: number, actie: PakbonFactuurActie, body: unknown = {}) {
