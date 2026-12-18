@@ -102,7 +102,7 @@ export function OffertesPage({
       ) : (
         <>
           <Table mobileLabel="Offertes" density="compact">
-            <TableHeader>
+            <TableHeader className="[&_th]:bg-green-100! [&_th]:text-foreground dark:[&_th]:bg-green-950!">
               <TableRow>
                 <TableHead>Offnr<span className="sm:hidden"> / versie</span></TableHead>
                 <TableHead mobileHidden>Versie</TableHead>
