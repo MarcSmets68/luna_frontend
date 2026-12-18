@@ -38,6 +38,11 @@ const mockItems: OfferteItem[] = [
 
 describe("OffertesPage", () => {
 
+  it("uses a light-green background for the table's column headings", () => {
+    render(<OffertesPage items={mockItems} page={1} hasMore={false} />);
+    expect(screen.getByRole("columnheader", { name: "Klant" }).closest("thead")).toHaveClass("[&_th]:bg-green-100!");
+  });
+
   it("prioritizes 3 mobile columns while retaining matching headings, data and row identity", () => {
     render(<OffertesPage items={mockItems} page={1} hasMore={false} />);
     const table = screen.getByRole("table");

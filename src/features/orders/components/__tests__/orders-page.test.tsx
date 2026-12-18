@@ -44,6 +44,11 @@ const mockItems: BonItem[] = [
 
 describe("OrdersPage", () => {
 
+  it("uses a light-green background for the table's column headings", () => {
+    render(<OrdersPage items={mockItems} page={1} hasMore={false} />);
+    expect(screen.getByRole("columnheader", { name: "Bonnr" }).closest("thead")).toHaveClass("[&_th]:bg-green-100!");
+  });
+
   it("prioritizes 3 mobile columns while retaining matching headings, data and row identity", () => {
     render(<OrdersPage items={mockItems} page={1} hasMore={false} />);
     const table = screen.getByRole("table");

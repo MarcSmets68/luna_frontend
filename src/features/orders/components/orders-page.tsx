@@ -104,7 +104,7 @@ export function OrdersPage({
       ) : (
         <>
           <Table mobileLabel="Orders" density="compact">
-            <TableHeader>
+            <TableHeader className="[&_th]:bg-green-100! [&_th]:text-foreground dark:[&_th]:bg-green-950!">
               <TableRow>
                 <TableHead>Bonnr</TableHead>
                 <TableHead mobileHidden>Type</TableHead>
