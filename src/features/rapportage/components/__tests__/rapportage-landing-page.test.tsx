@@ -35,4 +35,10 @@ describe("RapportageLandingPage", () => {
     expect(screen.getByRole("link", { name: /Vervaldagbalans/ }))
       .toHaveAttribute("href", "/rapportage/vervaldagbalans");
   });
+
+  it("links to Omzet en marge", () => {
+    render(<RapportageLandingPage />);
+    expect(screen.getByRole("link", { name: /Omzet en marge/ }))
+      .toHaveAttribute("href", "/rapportage/omzet-marge");
+  });
 });

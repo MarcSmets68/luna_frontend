@@ -43,6 +43,13 @@ const REPORTS = [
     href: "/rapportage/omzetanalyse-dealers",
     icon: Users,
   },
+  {
+    key: "omzet-marge",
+    label: "Omzet en marge",
+    description: "Factuurregels, omzet en marge volgens de V12-statistieklijst, filterbaar en exporteerbaar naar CSV.",
+    href: "/rapportage/omzet-marge",
+    icon: BarChart3,
+  },
 ];
 
 export function RapportageLandingPage() {
