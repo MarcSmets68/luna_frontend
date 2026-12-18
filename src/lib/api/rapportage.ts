@@ -1,5 +1,50 @@
 import { request } from "./http";
 
+export type OmzetMargeFilters = {
+  datumVan: string;
+  datumTot: string;
+  klnr?: string;
+  vrtgw?: string;
+  voorzetsel?: string;
+  groepen?: string;
+  margeOpAankoop?: boolean;
+};
+
+export type OmzetMargeBedragen = {
+  aantal: string;
+  omzet: string;
+  kost: string;
+  marge: string;
+  margePct: string;
+};
+
+export type OmzetMargeRegel = OmzetMargeBedragen & {
+  facnr: number;
+  lijnnr: number;
+  datum: string;
+  creditnota: boolean;
+  klnr: number | null;
+  naam: string | null;
+  vrtgw: string | null;
+  artnr: string;
+  omschrijving: string | null;
+  groep: string;
+};
+
+export type OmzetMargeResponse =
+  | { exactTotaal: true; totalen: OmzetMargeBedragen; munt: string; regels: OmzetMargeRegel[]; waarschuwingen: [] }
+  | { exactTotaal: false; totalen: null; munt: null; regels: []; waarschuwingen: string[] };
+
+export function getOmzetMarge(filters: OmzetMargeFilters): Promise<OmzetMargeResponse> {
+  const query = new URLSearchParams({ datumVan: filters.datumVan, datumTot: filters.datumTot });
+  for (const key of ["klnr", "vrtgw", "voorzetsel", "groepen"] as const) {
+    const value = filters[key]?.trim();
+    if (value) query.set(key, value);
+  }
+  if (filters.margeOpAankoop) query.set("margeOpAankoop", "true");
+  return request<OmzetMargeResponse>("GET", `/rapportage/omzet-marge?${query}`);
+}
+
 export type VerkoopFurItem = {
   klnr: number;
   naam: string;
