@@ -726,8 +726,13 @@ export function OfferteLijnenEditor(props: OfferteLijnenEditorProps) {
           {rows.map((row) => {
             const isExpanded = expanded.has(row.key);
             if (isSpecialKind(row.kind)) {
+              const highlight = mode === "persisted" && row.kind === "kolomtitel";
               return (
-                <TableRow key={row.key} onChangeCapture={() => clearLineSaved(row.key)}>
+                <TableRow
+                  key={row.key}
+                  className={highlight ? "bg-green-100 hover:bg-green-200 dark:bg-green-950 dark:hover:bg-green-900" : undefined}
+                  onChangeCapture={() => clearLineSaved(row.key)}
+                >
                   <TableCell className="font-semibold">
                     {row.displayLijnnr}
                     {savedLines[row.key] && <SavedLineStatus key={savedLines[row.key]} />}
@@ -748,7 +753,7 @@ export function OfferteLijnenEditor(props: OfferteLijnenEditorProps) {
                       disabled={row.busy}
                     />
                   </TableCell>
-                  <TableCell className="sticky right-0 z-10 bg-card">
+                  <TableCell className={cn("sticky right-0 z-10", highlight ? "bg-inherit" : "bg-card")}>
                     {actions(row)}
                   </TableCell>
                 </TableRow>

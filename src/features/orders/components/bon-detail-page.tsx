@@ -23,7 +23,7 @@ import { EntityDetailHeader } from "@/components/ui/entity-detail-header";
 import { FlagGrid } from "@/components/ui/flag-grid";
 import { cn } from "@/lib/utils";
 import { formatBedrag, formatDatum } from "@/lib/format";
-import { isTitleLine, TITLE_LINE_TEXT_CLASS } from "@/lib/line-classification";
+import { classifyLineKind, isTitleLine, TITLE_LINE_TEXT_CLASS } from "@/lib/line-classification";
 import { BonLijnFoutBanner } from "./bon-lijn-fout-banner";
 import {
   getBon,
@@ -695,10 +695,13 @@ export function BonDetailPage({
                   section-title placeholders, not real articles with real amounts.
                 */}
                 {rows.map((lijn) => {
+                  const rowClassName = classifyLineKind(lijn) === "kolomtitel"
+                    ? "bg-green-100 hover:bg-green-200 dark:bg-green-950 dark:hover:bg-green-900"
+                    : undefined;
                   const isTitle = isTitleLine(lijn.artnr);
                   if (isTitle) {
                     return (
-                      <TableRow key={lijn.lijnnr}>
+                      <TableRow key={lijn.lijnnr} className={rowClassName}>
                         <TableCell
                           colSpan={LIJNEN_TABLE_COLUMN_COUNT}
                           className={cn("whitespace-normal", TITLE_LINE_TEXT_CLASS)}
@@ -712,7 +715,7 @@ export function BonDetailPage({
                   const isExpanded = expandedLijnnr === lijn.lijnnr;
                   return (
                     <Fragment key={lijn.lijnnr}>
-                      <TableRow>
+                      <TableRow className={rowClassName}>
                         <TableCell>
                           <Button
                             type="button"

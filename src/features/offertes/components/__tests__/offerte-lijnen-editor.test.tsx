@@ -97,6 +97,11 @@ function makeOfflijn(overrides: Partial<OfflijnItem> = {}): OfflijnItem {
 }
 
 describe("OfferteLijnenEditor - local mode", () => {
+  it("leaves column-title rows unhighlighted when creating a quote", () => {
+    render(<LocalHarness initial={[makeLocalLijn({ kolomtitel: true })]} />);
+    expect(screen.getByRole("textbox", { name: "Omschrijving lijn 10" }).closest("tr")).not.toHaveClass("bg-green-100");
+  });
+
   it("pins move/delete actions and their header to the right for every line kind", () => {
     render(<LocalHarness initial={[makeLocalLijn(), makeLocalLijn({ clientId: "title", artnr: "K00" })]} />);
     expect(screen.getByRole("table").parentElement).toHaveClass("overflow-x-auto", "scroll-pr-48");
@@ -194,6 +199,19 @@ describe("OfferteLijnenEditor - local mode", () => {
 });
 
 describe("OfferteLijnenEditor - persisted mode", () => {
+  it("highlights column-title rows including their sticky actions cell", () => {
+    const columnTitle = makeOfflijn({ kolomtitel: true });
+    const title = makeOfflijn({ lijnnr: 20, artnr: "K00" });
+    render(
+      <OfferteLijnenEditor mode="persisted" offnr={100} versie={1} lijnen={[columnTitle, title]} onLijnenChange={vi.fn()} />
+    );
+
+    const actions = screen.getByRole("button", { name: "Verwijder lijn 10" }).closest("td");
+    expect(actions?.closest("tr")).toHaveClass("bg-green-100", "dark:bg-green-950");
+    expect(actions).toHaveClass("sticky", "right-0", "bg-inherit");
+    expect(screen.getByRole("button", { name: "Verwijder lijn 20" }).closest("tr")).not.toHaveClass("bg-green-100");
+  });
+
   it.each(["blur", "Enter"])("shows row save feedback after %s and clears it on the next edit", async (commit) => {
     const lijn = makeOfflijn();
     updateOfflijnMock.mockResolvedValue({ ...lijn, aantal: 3 });
