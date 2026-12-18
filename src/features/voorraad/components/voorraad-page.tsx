@@ -34,6 +34,11 @@ type VoorraadFilters = {
 
 type StocklijstMelding = { type: "success"; rowCount: number; filename: string } | { type: "error" };
 
+type SaveFilePicker = (options: {
+  suggestedName: string;
+  types: { description: string; accept: Record<string, string[]> }[];
+}) => Promise<FileSystemFileHandle>;
+
 function formatPrice(value: number): string {
   return value.toLocaleString("nl-BE", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
@@ -75,14 +80,39 @@ export function VoorraadPage({
   }, [exportStartedAt]);
 
   async function exportStocklijst() {
-    setElapsedSeconds(0);
-    setExportStartedAt(performance.now());
+    const date = new Date().toISOString().slice(0, 10);
+    const suggestedName = `stocklijst-${date}.csv`;
+    const pickerWindow = window as Window & { showSaveFilePicker?: SaveFilePicker };
     try {
+      let handle: FileSystemFileHandle | undefined;
+      if (typeof pickerWindow.showSaveFilePicker === "function") {
+        try {
+          handle = await pickerWindow.showSaveFilePicker({
+            suggestedName,
+            types: [{ description: "CSV-bestand", accept: { "text/csv": [".csv"] } }],
+          });
+        } catch (error) {
+          if (error instanceof DOMException && error.name === "AbortError") return;
+          throw error;
+        }
+      }
+      setElapsedSeconds(0);
+      setExportStartedAt(performance.now());
       const { csv, rowCount } = await laadStocklijstCsv(setStocklijstLoaded);
-      const date = new Date().toISOString().slice(0, 10);
-      const filename = `stocklijst-${date}.csv`;
-      downloadBlob(new Blob([csv], { type: "text/csv;charset=utf-8" }), filename);
-      setStocklijstMelding({ type: "success", rowCount, filename });
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+      if (handle) {
+        const writable = await handle.createWritable();
+        try {
+          await writable.write(blob);
+          await writable.close();
+        } catch (error) {
+          await writable.abort().catch(() => {});
+          throw error;
+        }
+      } else {
+        downloadBlob(blob, suggestedName);
+      }
+      setStocklijstMelding({ type: "success", rowCount, filename: handle?.name ?? suggestedName });
     } catch {
       setStocklijstMelding({ type: "error" });
     } finally {
