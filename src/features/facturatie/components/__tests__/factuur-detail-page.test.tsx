@@ -1,7 +1,18 @@
-import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { render, screen, within } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import FactuurDetail from "@/app/facturatie/[facnr]/page";
+import { getFactuur, getFactuurLijnen } from "@/lib/api-client";
 import { FactuurDetailPage } from "../factuur-detail-page";
 import type { FactuurItem } from "@/lib/api-client";
+
+vi.mock("@/lib/api-client", () => ({
+  getFactuur: vi.fn(),
+  getFactuurLijnen: vi.fn(),
+}));
+
+vi.mock("@/components/layout/app-shell", () => ({
+  AppShell: ({ children }: { children: React.ReactNode }) => children,
+}));
 
 const mockFactuur: FactuurItem = {
   facnr: 302145,
@@ -31,19 +42,19 @@ const mockFactuur: FactuurItem = {
 
 describe("FactuurDetailPage", () => {
   it("renders the facnr as heading", () => {
-    render(<FactuurDetailPage factuur={mockFactuur} />);
+    render(<FactuurDetailPage factuur={mockFactuur} lijnen={[]} />);
     expect(screen.getByRole("heading", { name: "Factuur 302145" })).toBeInTheDocument();
   });
 
   it("renders identification, customer and amount fields", () => {
-    render(<FactuurDetailPage factuur={mockFactuur} />);
+    render(<FactuurDetailPage factuur={mockFactuur} lijnen={[]} />);
     expect(screen.getByText("CONE LIGHTING BV")).toBeInTheDocument();
     expect(screen.getByText("Merksem")).toBeInTheDocument();
     expect(screen.getByText("605,00")).toBeInTheDocument();
   });
 
   it("renders the betaald/status fields and remarks", () => {
-    render(<FactuurDetailPage factuur={mockFactuur} />);
+    render(<FactuurDetailPage factuur={mockFactuur} lijnen={[]} />);
     expect(screen.getByText("Nee")).toBeInTheDocument();
     expect(screen.getByText("Some remark")).toBeInTheDocument();
   });
@@ -58,7 +69,7 @@ describe("FactuurDetailPage", () => {
       bBedrag: 175.86,
       totaal: 175.86,
     };
-    render(<FactuurDetailPage factuur={factuur} />);
+    render(<FactuurDetailPage factuur={factuur} lijnen={[]} />);
 
     expect(screen.getByText("Netto bedrag").nextElementSibling).toHaveTextContent("145,32");
     expect(screen.getByText("Recupel").nextElementSibling).toHaveTextContent("0,02");
@@ -70,8 +81,51 @@ describe("FactuurDetailPage", () => {
   it.each([mockFactuur, { ...mockFactuur, recupelBedrag: null }])(
     "shows unknown Recupel when the amount is not available",
     (factuur) => {
-      render(<FactuurDetailPage factuur={factuur} />);
+      render(<FactuurDetailPage factuur={factuur} lijnen={[]} />);
       expect(screen.getByText("Recupel").nextElementSibling).toHaveTextContent("—");
     },
   );
+});
+
+describe("FactuurDetail route invoice lines", () => {
+  beforeEach(() => {
+    vi.mocked(getFactuur).mockResolvedValue(mockFactuur);
+  });
+
+  async function renderDetail() {
+    render(await FactuurDetail({ params: Promise.resolve({ facnr: String(mockFactuur.facnr) }) }));
+  }
+
+  it("fetches and renders the invoice lines with stored prices", async () => {
+    vi.mocked(getFactuurLijnen).mockResolvedValue({
+      items: [{
+        lijnnr: 10, artnr: "LED-007", omschrijving: "Wandlamp", aantal: 2,
+        verkoopprijs: 24.5, korting: 10, bedrag: 44.1, btwKode: "21", paknr: 0,
+        bonnr: 0, subtotaal: false, kolomtitel: false, infolijn: false,
+      }],
+    });
+    await renderDetail();
+
+    expect(getFactuurLijnen).toHaveBeenCalledWith(mockFactuur.facnr);
+    const row = screen.getByRole("row", { name: /LED-007/ });
+    expect(within(row).getAllByRole("cell").map((cell) => cell.textContent))
+      .toEqual(["10", "LED-007", "Wandlamp", "2", "24,50", "10%", "44,10"]);
+  });
+
+  it("reports an empty list for a factuur without lines", async () => {
+    vi.mocked(getFactuurLijnen).mockResolvedValue({ items: [] });
+    await renderDetail();
+
+    expect(screen.getByText("Geen factuurlijnen")).toBeInTheDocument();
+    expect(screen.queryByRole("table")).not.toBeInTheDocument();
+  });
+
+  it("reports a line API error without hiding the invoice header", async () => {
+    vi.mocked(getFactuurLijnen).mockRejectedValue(new Error("API unavailable"));
+    await renderDetail();
+
+    expect(screen.getByRole("heading", { name: "Factuur 302145" })).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent("Factuurlijnen konden niet worden geladen.");
+    expect(screen.queryByText("Geen factuurlijnen")).not.toBeInTheDocument();
+  });
 });

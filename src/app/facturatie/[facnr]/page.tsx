@@ -1,7 +1,8 @@
+import { unstable_rethrow } from "next/navigation";
 import { AppShell } from "@/components/layout/app-shell";
 import { FactuurDetailPage } from "@/features/facturatie/components/factuur-detail-page";
 import { FactuurNotFound } from "@/features/facturatie/components/factuur-not-found";
-import { getFactuur } from "@/lib/api-client";
+import { getFactuur, getFactuurLijnen } from "@/lib/api-client";
 
 export default async function FactuurDetail({
   params,
@@ -29,9 +30,14 @@ export default async function FactuurDetail({
     );
   }
 
+  const lijnen = await getFactuurLijnen(facnr).then(({ items }) => items).catch((error: unknown) => {
+    unstable_rethrow(error);
+    return null;
+  });
+
   return (
     <AppShell>
-      <FactuurDetailPage factuur={factuur} />
+      <FactuurDetailPage factuur={factuur} lijnen={lijnen} />
     </AppShell>
   );
 }

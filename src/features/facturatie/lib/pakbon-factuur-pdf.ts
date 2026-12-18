@@ -2,10 +2,10 @@ import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
 import { formatBedrag, formatDatum } from "@/lib/format";
 import { drawNomaledHeader } from "@/lib/export/pdf-header";
-import type { FactuurItem } from "@/lib/api/facturatie";
-import type { Aflevernota, FactuurAfdrukRegel } from "@/lib/api/pakbon-factuur";
+import type { FactuurItem, FactuurLijn } from "@/lib/api/facturatie";
+import type { Aflevernota } from "@/lib/api/pakbon-factuur";
 
-export function maakFactuurPdf(factuur: FactuurItem, regels: FactuurAfdrukRegel[], nomaled: boolean, metReferte: boolean, aflevernota?: Aflevernota) {
+export function maakFactuurPdf(factuur: FactuurItem, regels: FactuurLijn[], nomaled: boolean, metReferte: boolean, aflevernota?: Aflevernota) {
   const doc = new jsPDF();
   const nummer = String(aflevernota?.nummer ?? factuur.facnr).padStart(7, "0");
   const documentType = aflevernota ? "Aflevernota" : "Factuur";

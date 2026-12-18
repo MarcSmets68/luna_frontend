@@ -7,10 +7,10 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { formatBedrag } from "@/lib/format";
-import type { FactuurItem } from "@/lib/api/facturatie";
+import { getFactuurLijnen, type FactuurItem, type FactuurLijn } from "@/lib/api/facturatie";
 import {
-  getFactuurAfdrukRegels, getPakbonFactuurStand, voerPakbonFactuurActieUit,
-  type Aflevernota, type FactuurAfdrukRegel, type PakbonFactuurActie, type PakbonFactuurStand,
+  getPakbonFactuurStand, voerPakbonFactuurActieUit,
+  type Aflevernota, type PakbonFactuurActie, type PakbonFactuurStand,
 } from "@/lib/api/pakbon-factuur";
 
 const bevestigingen = {
@@ -23,7 +23,7 @@ const bevestigingen = {
 export function PakbonFactuurActies({ factuur }: { factuur: FactuurItem }) {
   const router = useRouter();
   const [stand, setStand] = useState<PakbonFactuurStand>();
-  const [regels, setRegels] = useState<FactuurAfdrukRegel[]>();
+  const [regels, setRegels] = useState<FactuurLijn[]>();
   const [fout, setFout] = useState("");
   const [melding, setMelding] = useState("");
   const [bedrag, setBedrag] = useState("");
@@ -37,7 +37,7 @@ export function PakbonFactuurActies({ factuur }: { factuur: FactuurItem }) {
 
   useEffect(() => {
     let actief = true;
-    void Promise.all([getPakbonFactuurStand(factuur.facnr), getFactuurAfdrukRegels(factuur.facnr)])
+    void Promise.all([getPakbonFactuurStand(factuur.facnr), getFactuurLijnen(factuur.facnr)])
       .then(([data, lijnen]) => {
         if (actief) {
           setStand(data);
