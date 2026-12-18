@@ -54,6 +54,7 @@ export function FactuurDetailPage({ factuur }: { factuur: FactuurItem }) {
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <DetailField label="Munt" value={factuur.munt} />
             <DetailField label="Netto bedrag" value={formatBedrag(factuur.nBedrag)} />
+            <DetailField label="Recupel" value={factuur.recupelBedrag == null ? "" : formatBedrag(factuur.recupelBedrag)} />
             <DetailField label="BTW-basis bedrag" value={formatBedrag(factuur.bBedrag)} />
             <DetailField label="Totaal BTW" value={formatBedrag(factuur.totBtw)} />
             <DetailField label="Totaal" value={formatBedrag(factuur.totaal)} />
