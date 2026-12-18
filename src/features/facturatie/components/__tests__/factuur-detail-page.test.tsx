@@ -47,4 +47,31 @@ describe("FactuurDetailPage", () => {
     expect(screen.getByText("Nee")).toBeInTheDocument();
     expect(screen.getByText("Some remark")).toBeInTheDocument();
   });
+
+  it("shows Recupel in the balanced amounts for invoice 2280323", () => {
+    const factuur = {
+      ...mockFactuur,
+      facnr: 2280323,
+      nBedrag: 145.32,
+      recupelBedrag: 0.02,
+      totBtw: 30.52,
+      bBedrag: 175.86,
+      totaal: 175.86,
+    };
+    render(<FactuurDetailPage factuur={factuur} />);
+
+    expect(screen.getByText("Netto bedrag").nextElementSibling).toHaveTextContent("145,32");
+    expect(screen.getByText("Recupel").nextElementSibling).toHaveTextContent("0,02");
+    expect(screen.getByText("Totaal BTW").nextElementSibling).toHaveTextContent("30,52");
+    expect(screen.getByText("BTW-basis bedrag").nextElementSibling).toHaveTextContent("175,86");
+    expect(screen.getByText("Totaal").nextElementSibling).toHaveTextContent("175,86");
+  });
+
+  it.each([mockFactuur, { ...mockFactuur, recupelBedrag: null }])(
+    "shows unknown Recupel when the amount is not available",
+    (factuur) => {
+      render(<FactuurDetailPage factuur={factuur} />);
+      expect(screen.getByText("Recupel").nextElementSibling).toHaveTextContent("—");
+    },
+  );
 });
