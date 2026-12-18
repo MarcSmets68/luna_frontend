@@ -17,6 +17,7 @@ export type FactuurItem = {
   swBetaald: boolean;
   bdatum: string | null;
   nBedrag: number;
+  recupelBedrag?: number | null;
   bBedrag: number;
   totBtw: number;
   totaal: number;
