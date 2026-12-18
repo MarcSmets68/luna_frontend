@@ -62,7 +62,7 @@ export function OmzetMargePage() {
     setExporting(true);
     try {
       await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
-      downloadOmzetMargeCsv(result.data, filename);
+      downloadOmzetMargeCsv(result.data, filename, result.filters.margeOpAankoop === true);
       setExportMessage({ success: true, text: filename });
     } catch {
       setExportMessage({ success: false, text: "Probeer de export opnieuw." });

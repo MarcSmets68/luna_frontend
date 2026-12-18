@@ -55,12 +55,14 @@ describe("Omzet en marge", () => {
     vi.spyOn(api, "getOmzetMarge").mockResolvedValue(exact);
     const download = vi.spyOn(csv, "downloadOmzetMargeCsv").mockImplementation(() => {});
     render(<OmzetMargePage />);
+    fireEvent.change(screen.getByLabelText("Marge per regel"), { target: { value: "kost" } });
     submitPeriod();
     await screen.findByRole("table");
+    fireEvent.change(screen.getByLabelText("Marge per regel"), { target: { value: "omzet" } });
     fireEvent.click(screen.getByRole("button", { name: "Exporteren (CSV)" }));
     expect(screen.getByRole("button", { name: "CSV wordt voorbereid…" })).toBeDisabled();
     expect(await screen.findByRole("dialog", { name: "CSV gedownload" })).toBeVisible();
-    expect(download).toHaveBeenCalledWith(exact, "omzet-marge-2026-12-01-2026-12-07.csv");
+    expect(download).toHaveBeenCalledWith(exact, "omzet-marge-2026-12-01-2026-12-07.csv", true);
   });
 
   it("does not show or export incomplete totals", async () => {
@@ -72,13 +74,19 @@ describe("Omzet en marge", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(blocked.waarschuwingen[0]);
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Exporteren (CSV)" })).toBeDisabled();
-    expect(() => csv.buildOmzetMargeCsv(blocked)).toThrow(/onvolledig/);
+    expect(() => csv.buildOmzetMargeCsv(blocked, false)).toThrow(/onvolledig/);
   });
 
   it("exports the exact signed values and totals without formula injection", () => {
-    const output = csv.buildOmzetMargeCsv(exact);
+    const output = csv.buildOmzetMargeCsv(exact, false);
     expect(output).toContain(";42;'=Voorbeeld;A;A/1;\"Lamp; \"\"wit\"\"\";LAMP;EUR;");
     expect(output).toContain(";-9007199254740993.0123456789;-1.0000000000;");
+    expect(output).toContain("\r\n;Totaal (marge op kost);");
+  });
+
+  it.each([[false, "omzet"], [true, "kost"]] as const)("labels the line margin basis (%s)", (basis, label) => {
+    const output = csv.buildOmzetMargeCsv(exact, basis);
+    expect(output.split("\r\n")[0]).toMatch(new RegExp(`;Marge % per regel \\(op ${label}\\)$`));
     expect(output).toContain("\r\n;Totaal (marge op kost);");
   });
 });
