@@ -7,7 +7,9 @@ import { cn } from "@/lib/utils";
 import { formatBedrag, formatDatum } from "@/lib/format";
 import { EtiketPdfKnop } from "@/features/bestellingen/components/etiket-pdf-knop";
 import { artikelbeheerHref } from "@/features/voorraad/lib/artikelbeheer-navigation";
-import type { ArtikelItem } from "@/lib/api-client";
+import type { ArtikelBeschikbaarheid, ArtikelItem } from "@/lib/api-client";
+
+const aantalFormat = new Intl.NumberFormat("nl-BE", { maximumFractionDigits: 3 });
 
 function DetailField({ label, value }: { label: string; value: string }) {
   return (
@@ -20,9 +22,66 @@ function DetailField({ label, value }: { label: string; value: string }) {
   );
 }
 
+function Bouwbaarheid({ beschikbaarheid }: { beschikbaarheid: ArtikelBeschikbaarheid | null }) {
+  if (beschikbaarheid && !beschikbaarheid.isSamengesteld) return null;
+
+  const bottlenecks = beschikbaarheid?.componenten.filter((component) => component.isBottleneck) ?? [];
+  return (
+    <Card className="mt-6">
+      <CardHeader>
+        <CardTitle>Bouwbaarheid</CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-3">
+        {!beschikbaarheid ? (
+          <p role="alert" className="text-sm">De bouwbaarheid kon niet worden geladen.</p>
+        ) : (
+          <>
+            <p className="text-sm">
+              {beschikbaarheid.bouwbareEenheden === null
+                ? "Geen bouwbaar aantal beschikbaar."
+                : <><strong>{aantalFormat.format(beschikbaarheid.bouwbareEenheden)}</strong> bouwbaar uit vrije componentvoorraad</>}
+            </p>
+            {beschikbaarheid.siktaUitzonderingToegepast && (
+              <p className="text-sm text-muted-foreground">Sikta Spot: montageonderdelen tellen niet mee.</p>
+            )}
+            {bottlenecks.length > 0 ? (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-sm">
+                  <caption className="pb-2 text-left font-semibold">Beperkende componenten</caption>
+                  <thead className="text-muted-foreground">
+                    <tr className="border-b">
+                      <th scope="col" className="py-2 pr-4">Component</th>
+                      <th scope="col" className="py-2 pr-4 text-right">Vrije voorraad</th>
+                      <th scope="col" className="py-2 text-right">Norm per eenheid</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {bottlenecks.map((component, index) => (
+                      <tr key={`${component.componentArtnr}:${index}`} className="border-b last:border-0">
+                        <td className="py-2 pr-4">
+                          <span className="font-medium">{component.componentArtnr}</span>
+                          {component.componentOmschrijving && (
+                            <span className="block text-muted-foreground">{component.componentOmschrijving}</span>
+                          )}
+                        </td>
+                        <td className="py-2 pr-4 text-right tabular-nums">{aantalFormat.format(component.componentVoorraad)}</td>
+                        <td className="py-2 text-right tabular-nums">{aantalFormat.format(component.benodigdPerEenheid)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : <p className="text-sm text-muted-foreground">Geen beperkende componenten gevonden.</p>}
+          </>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
 export function ArtikelDetailPage({
-  artikel, backHref = "/voorraad", writesEnabled = false,
-}: { artikel: ArtikelItem; backHref?: string; writesEnabled?: boolean }) {
+  artikel, backHref = "/voorraad", writesEnabled = false, beschikbaarheid,
+}: { artikel: ArtikelItem; backHref?: string; writesEnabled?: boolean; beschikbaarheid?: ArtikelBeschikbaarheid | null }) {
   return (
     <div>
       <Link
@@ -105,6 +164,7 @@ export function ArtikelDetailPage({
           </CardContent>
         </Card>
       </div>
+      {beschikbaarheid !== undefined && <Bouwbaarheid beschikbaarheid={beschikbaarheid} />}
     </div>
   );
 }

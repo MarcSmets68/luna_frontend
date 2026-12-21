@@ -1,8 +1,9 @@
+import { unstable_rethrow } from "next/navigation";
 import { AppShell } from "@/components/layout/app-shell";
 import { overviewReturnHref } from "@/lib/overview-navigation";
 import { ArtikelDetailPage } from "@/features/voorraad/components/artikel-detail-page";
 import { ArtikelNotFound } from "@/features/voorraad/components/artikel-not-found";
-import { getArtikel } from "@/lib/api-client";
+import { getArtikel, getArtikelBeschikbaarheid } from "@/lib/api-client";
 import { isArtikelBeheerEnabled } from "@/lib/api/artikelbeheer";
 import { normalizeRouteParam } from "@/lib/utils";
 
@@ -27,9 +28,19 @@ export default async function ArtikelDetail({
     );
   }
 
+  const beschikbaarheid = await getArtikelBeschikbaarheid(artikel.artnr).catch((error: unknown) => {
+    unstable_rethrow(error);
+    return null;
+  });
+
   return (
     <AppShell>
-      <ArtikelDetailPage artikel={artikel} backHref={overviewReturnHref(query?.returnTo, "/voorraad")} writesEnabled={writesEnabled} />
+      <ArtikelDetailPage
+        artikel={artikel}
+        backHref={overviewReturnHref(query?.returnTo, "/voorraad")}
+        writesEnabled={writesEnabled}
+        beschikbaarheid={beschikbaarheid}
+      />
     </AppShell>
   );
 }
