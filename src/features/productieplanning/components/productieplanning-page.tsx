@@ -299,7 +299,7 @@ function WeekSection({ group, overviewHref }: { group: PlanningWeekGroup; overvi
                                 ? "secondary"
                                 : "outline"
                           }
-                          className="max-w-full whitespace-normal text-left text-[11px] leading-tight"
+                          className="h-auto min-h-5 max-w-full py-0.5 whitespace-normal text-left text-[11px] leading-tight"
                         >
                           {label.text}
                         </Badge>
