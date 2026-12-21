@@ -7,12 +7,15 @@ import { setTimeout as delay } from "node:timers/promises";
 
 const [chromePath, baseUrl, datumVan, datumTot, outDir] = process.argv.slice(2);
 const token = process.env.LUNA_TEST_TOKEN;
+const userJson = process.env.LUNA_TEST_USER_JSON;
 
-if (!chromePath || !baseUrl || !datumVan || !datumTot || !outDir || !token) {
+if (!chromePath || !baseUrl || !datumVan || !datumTot || !outDir || !token || !userJson) {
   throw new Error(
-    "Usage: LUNA_TEST_TOKEN=... node docs/kantoorplanning-screenshot.mjs <chromePath> <baseUrl> <datumVan> <datumTot> <outDir>"
+    "Usage: LUNA_TEST_TOKEN=... LUNA_TEST_USER_JSON=... node docs/kantoorplanning-screenshot.mjs <chromePath> <baseUrl> <datumVan> <datumTot> <outDir>"
   );
 }
+const { token: ignoredToken, ...authUser } = JSON.parse(userJson);
+void ignoredToken;
 
 const origin = new URL(baseUrl);
 assert.ok(
@@ -49,7 +52,7 @@ try {
       `--user-data-dir=${profile}`,
       "about:blank",
     ],
-    { stdio: "ignore", env: { ...process.env, LUNA_TEST_TOKEN: "" } }
+    { stdio: "ignore", env: { ...process.env, LUNA_TEST_TOKEN: "", LUNA_TEST_USER_JSON: "" } }
   );
   await once(chrome, "spawn");
 
@@ -91,13 +94,13 @@ try {
     return res.result.value;
   }
 
+  await cdp("Page.enable");
   await cdp("Network.enable");
-  await cdp("Network.setCookie", {
-    name: "luna_token",
-    value: token,
-    url: origin.origin,
-    httpOnly: true,
-    sameSite: "Lax",
+  await cdp("Network.setCookies", {
+    cookies: [
+      { name: "luna.auth.token", value: `v1:test:${token}`, url: origin.origin, httpOnly: true },
+      { name: "luna.auth.user", value: encodeURIComponent(JSON.stringify(authUser)), url: origin.origin },
+    ],
   });
 
   const targetUrl = `${origin.origin}/planning?datumVan=${encodeURIComponent(datumVan)}&datumTot=${encodeURIComponent(datumTot)}`;
