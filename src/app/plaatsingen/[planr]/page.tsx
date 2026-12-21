@@ -12,7 +12,7 @@ export default async function PlaatsingDetail({
   searchParams?: Promise<{ returnTo?: string }>;
 }) {
   const query = await searchParams;
-  const backHref = overviewReturnHref(query?.returnTo, "/plaatsingen");
+  const backHref = overviewReturnHref(query?.returnTo, "/plaatsingen", [/^\/planning$/]);
   const { planr: planrParam } = await params;
   const planr = Number(planrParam);
 

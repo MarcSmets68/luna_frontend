@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
-import type { LakproductieItem, PlanningQueueItem } from "@/lib/api-client";
+import type {
+  KantoorplanningOverzicht,
+  LakproductieItem,
+  PlanningQueueItem,
+} from "@/lib/api-client";
 import {
+  datumSoortLabel,
+  fromKantoorplanning,
   fromLak,
   fromLedMontage,
   groupByWeek,
@@ -60,10 +66,155 @@ describe("fromLedMontage", () => {
         omschrijving: "Strip",
         aantal: 4,
         datum: "2026-10-23",
+        datumSoort: "leverdatum",
+        href: "/orders/100",
+        referentieLabel: "100 / 2",
         kleur: null,
         status: null,
       },
     ]);
+  });
+});
+
+describe("fromKantoorplanning", () => {
+  it("maps all 5 Week 3 sources with distinct date kinds, read-only labels and direct links", () => {
+    const payload: KantoorplanningOverzicht = {
+      datumVan: "2026-10-01",
+      datumTot: "2026-11-30",
+      klantorders: [
+        {
+          bonnr: 500,
+          groepnr: null,
+          klnr: 10,
+          klant: "Klant A",
+          referentie: "Project X",
+          stempel: "O",
+          datum: "2026-10-28",
+          datumSoort: "leverdatum",
+          levDatum: "2026-10-28",
+          gewensteDeadline: "2026-10-24",
+          tekeningStatus: "Tekening verstuurd",
+          tekeningAkkoord: false,
+          tekeningVerstuurd: "2026-10-10",
+          overtijdInkoopRegels: 1,
+        },
+        {
+          bonnr: 500,
+          groepnr: 1,
+          klnr: 10,
+          klant: "Klant A",
+          referentie: "Project X",
+          stempel: "O",
+          datum: "2026-10-24",
+          datumSoort: "gewenste-deadline",
+          levDatum: "2026-10-28",
+          gewensteDeadline: "2026-10-24",
+          tekeningStatus: "Tekening akkoord",
+          tekeningAkkoord: true,
+          tekeningVerstuurd: "2026-10-10",
+          overtijdInkoopRegels: 0,
+        },
+      ],
+      inkoop: [
+        {
+          ordnr: 9001,
+          lijnnr: 2,
+          levnr: 77,
+          leverancier: "Alu NV",
+          artnr: "PROF-1",
+          omschrijving: "Profiel",
+          teLeveren: 12,
+          datum: "2026-10-15",
+          datumSoort: "inkoop-leverdatum",
+          gewijzigd: false,
+          overtijd: true,
+          bonnr: 500,
+          bonLijnnr: 1,
+          klant: "Klant A",
+          projectDatum: "2026-10-12",
+          overschrijdtProject: true,
+          ambigueKoppeling: false,
+          lakImpact: true,
+          lakBehandeling: "RAL 9005",
+        },
+      ],
+      productie: [
+        {
+          bonnr: 500,
+          lijnnr: 3,
+          groepnr: null,
+          klnr: 10,
+          klant: "Klant A",
+          artnr: "SAM-1",
+          omschrijving: "Armatuur",
+          teLeveren: 5,
+          datum: "2026-10-28",
+          datumSoort: "productie-leverdatum",
+          stempel: "O",
+          lockId: "",
+          voorbewerking: true,
+        },
+      ],
+      leveringen: [
+        {
+          subBron: "pakbon",
+          paknr: 700,
+          leveringNr: null,
+          bonnr: 500,
+          klnr: 10,
+          klant: "Klant A",
+          referentie: "Project X",
+          datum: "2026-10-29",
+          datumSoort: "verzending-datum",
+          stempel: "O",
+          validatie: true,
+          afgehaald: false,
+          compleet: true,
+          plaatsingWijze: null,
+          opm: "",
+        },
+      ],
+      plaatsingen: [
+        {
+          subBron: "dossier",
+          planr: 300,
+          bonnr: 500,
+          klnr: 10,
+          klant: "Klant A",
+          referentie: "Project X",
+          datum: "2026-11-03",
+          datumSoort: "plaatsingsdatum",
+          plaatsingswijze: "Te plaatsen",
+          vrtgw: "",
+          medewerker: "",
+          afgesloten: false,
+        },
+      ],
+    };
+
+    const result = fromKantoorplanning(payload);
+    expect(result).toHaveLength(6);
+
+    const [koLev, koGew, inkoop, prod, lev, plaats] = result;
+    expect(koLev.datumSoort).toBe("leverdatum");
+    expect(koGew.datumSoort).toBe("gewenste-deadline");
+    expect(datumSoortLabel(koGew.datumSoort)).toBe("Gewenste deadline");
+    expect(koLev.href).toBe("/orders/500");
+    expect(koLev.labels?.map((l) => l.text)).toContain("Tekening verstuurd");
+
+    expect(inkoop.href).toBe("/bestellingen/9001");
+    expect(inkoop.secondaryLink).toEqual({ label: "Bon 500", href: "/orders/500" });
+    expect(inkoop.aantal).toBe(12);
+    expect(inkoop.labels?.map((l) => l.text)).toEqual([
+      "Te laat",
+      "Impact op order",
+      "Impact op lak (RAL 9005)",
+    ]);
+
+    expect(prod.href).toBe("/orders/500");
+    expect(prod.aantal).toBe(5);
+    expect(lev.href).toBe("/pakbonnen/700");
+    expect(plaats.href).toBe("/plaatsingen/300");
   });
 });
 

@@ -484,3 +484,122 @@ export async function getVervaldagbalans(
 
   return request<VervaldagbalansResponse>("GET", path);
 }
+
+export type KantoorplanningKlantorderItem = {
+  bonnr: number;
+  groepnr: number | null;
+  klnr: number | null;
+  klant: string;
+  referentie: string;
+  stempel: string;
+  datum: string | null;
+  datumSoort: "leverdatum" | "gewenste-deadline" | string;
+  levDatum: string | null;
+  gewensteDeadline: string | null;
+  tekeningStatus: string | null;
+  tekeningAkkoord: boolean;
+  tekeningVerstuurd: string | null;
+  overtijdInkoopRegels: number;
+};
+
+export type KantoorplanningInkoopItem = {
+  ordnr: number;
+  lijnnr: number;
+  levnr: number | null;
+  leverancier: string;
+  artnr: string;
+  omschrijving: string;
+  teLeveren: number | null;
+  datum: string | null;
+  datumSoort: "inkoop-leverdatum" | string;
+  gewijzigd: boolean;
+  overtijd: boolean;
+  bonnr: number | null;
+  bonLijnnr: number | null;
+  klant: string;
+  projectDatum: string | null;
+  overschrijdtProject: boolean;
+  ambigueKoppeling: boolean;
+  lakImpact: boolean;
+  lakBehandeling: string | null;
+};
+
+export type KantoorplanningProductieItem = {
+  bonnr: number;
+  lijnnr: number;
+  groepnr: number | null;
+  klnr: number | null;
+  klant: string;
+  artnr: string;
+  omschrijving: string;
+  teLeveren: number | null;
+  datum: string | null;
+  datumSoort: "productie-leverdatum" | string;
+  stempel: string;
+  lockId: string;
+  voorbewerking: boolean;
+};
+
+export type KantoorplanningLeveringItem = {
+  subBron: "pakbon" | "afleveringsnota" | string;
+  paknr: number | null;
+  leveringNr: number | null;
+  bonnr: number | null;
+  klnr: number | null;
+  klant: string;
+  referentie: string;
+  datum: string | null;
+  datumSoort: "verzending-datum" | "pakbon-datum" | "afleveringsnota-datum" | string;
+  stempel: string;
+  validatie: boolean;
+  afgehaald: boolean;
+  compleet: boolean;
+  plaatsingWijze: string | null;
+  opm: string;
+};
+
+export type KantoorplanningPlaatsingItem = {
+  subBron: "dossier" | "te-plaatsen" | string;
+  planr: number | null;
+  bonnr: number | null;
+  klnr: number | null;
+  klant: string;
+  referentie: string;
+  datum: string | null;
+  datumSoort: "plaatsingsdatum" | "plaatsing-dossierdatum" | "te-plaatsen-bondatum" | string;
+  plaatsingswijze: string | null;
+  vrtgw: string;
+  medewerker: string;
+  afgesloten: boolean;
+};
+
+export type KantoorplanningOverzicht = {
+  datumVan: string | null;
+  datumTot: string | null;
+  klantorders: KantoorplanningKlantorderItem[];
+  inkoop: KantoorplanningInkoopItem[];
+  productie: KantoorplanningProductieItem[];
+  leveringen: KantoorplanningLeveringItem[];
+  plaatsingen: KantoorplanningPlaatsingItem[];
+};
+
+export type KantoorplanningParams = {
+  datumVan?: string;
+  datumTot?: string;
+};
+
+/**
+ * Week 3 kantoorplanning (read-only aggregatie uit LunaV12-bronnen).
+ * Backend: GET /web/rapportage/kantoorplanning.
+ */
+export async function getKantoorplanning(
+  params: KantoorplanningParams = {}
+): Promise<KantoorplanningOverzicht> {
+  const query = new URLSearchParams();
+  if (params.datumVan) query.set("datumVan", params.datumVan);
+  if (params.datumTot) query.set("datumTot", params.datumTot);
+  const qs = query.toString();
+  const path = qs ? `/rapportage/kantoorplanning?${qs}` : "/rapportage/kantoorplanning";
+
+  return request<KantoorplanningOverzicht>("GET", path);
+}
