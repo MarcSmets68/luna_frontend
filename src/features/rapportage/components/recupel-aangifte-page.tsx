@@ -205,7 +205,7 @@ export function RecupelAangiftePage() {
       <Card>
         <CardContent>
           <p className="mb-4 text-sm text-muted-foreground">
-            Te storten en terug te vorderen Recupel volgens V12 (LstRecupelAangifte), met negatieve creditnota’s en blokkering bij ontbrekende brondata.
+            Te storten en terug te vorderen Recupel volgens V12 (LstRecupelAangifte), met negatieve creditnota’s; regels zonder voorzetsel worden met waarschuwing overgeslagen zoals in V12.
           </p>
           <form onSubmit={load}>
             <fieldset disabled={loading || exporting} className="grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -262,6 +262,23 @@ export function RecupelAangiftePage() {
 
       {exact && result && (
         <>
+          {exact.waarschuwingen.length > 0 && (
+            <div
+              role="note"
+              aria-label="Overgeslagen regels zonder voorzetsel"
+              className="rounded-xl border border-amber-500/50 bg-amber-50/70 p-4 text-sm text-amber-950 dark:bg-amber-950/30 dark:text-amber-100"
+            >
+              <p className="font-semibold">
+                Regels zonder voorzetsel overgeslagen (zoals V12) — totalen en CSV zijn berekend over de verwerkte regels:
+              </p>
+              <ul className="mt-1 list-disc pl-5">
+                {exact.waarschuwingen.map((warning) => (
+                  <li key={warning}>{warning}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+
           <Card>
             <CardContent>
               <h2 className="font-semibold">
