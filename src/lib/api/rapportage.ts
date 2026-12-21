@@ -45,6 +45,79 @@ export function getOmzetMarge(filters: OmzetMargeFilters): Promise<OmzetMargeRes
   return request<OmzetMargeResponse>("GET", `/rapportage/omzet-marge?${query}`);
 }
 
+export type RecupelRichting = "alle" | "storten" | "vorderen";
+
+export type RecupelAangifteFilters = {
+  datumVan: string;
+  datumTot: string;
+  richting?: RecupelRichting;
+  categorie?: string;
+  artnr?: string;
+  land?: string;
+};
+
+export type RecupelCategorieTotaal = {
+  categorie: string;
+  omschrijving: string;
+  regels: number;
+  aantal: string;
+  recupel: string;
+};
+
+export type RecupelAangifteRegel = {
+  richting: "storten" | "vorderen";
+  categorie: string;
+  categorieOmschrijving: string;
+  artnr: string;
+  omschrijving: string;
+  facnr: number;
+  datum: string;
+  land: string;
+  creditnota: boolean;
+  klnr: number | null;
+  naam: string | null;
+  aantal: string;
+  recupel: string;
+};
+
+export type RecupelSectie = {
+  categorieen: RecupelCategorieTotaal[];
+  regels: RecupelAangifteRegel[];
+  totaal: {
+    regels: number;
+    aantal: string;
+    recupel: string;
+  };
+};
+
+export type RecupelAangifteResponse =
+  | {
+      exactTotaal: true;
+      waarschuwingen: [];
+      munt: string;
+      storten: RecupelSectie;
+      vorderen: RecupelSectie;
+      nettoTeStorten: string;
+    }
+  | {
+      exactTotaal: false;
+      waarschuwingen: string[];
+      munt: null;
+      storten: null;
+      vorderen: null;
+      nettoTeStorten: null;
+    };
+
+export function getRecupelAangifte(filters: RecupelAangifteFilters): Promise<RecupelAangifteResponse> {
+  const query = new URLSearchParams({ datumVan: filters.datumVan, datumTot: filters.datumTot });
+  if (filters.richting && filters.richting !== "alle") query.set("richting", filters.richting);
+  for (const key of ["categorie", "artnr", "land"] as const) {
+    const value = filters[key]?.trim();
+    if (value) query.set(key, value);
+  }
+  return request<RecupelAangifteResponse>("GET", `/rapportage/recupel-aangifte?${query}`);
+}
+
 export type VerkoopFurItem = {
   klnr: number;
   naam: string;

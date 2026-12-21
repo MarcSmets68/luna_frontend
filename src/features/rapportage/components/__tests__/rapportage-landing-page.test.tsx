@@ -41,4 +41,10 @@ describe("RapportageLandingPage", () => {
     expect(screen.getByRole("link", { name: /Omzet en marge/ }))
       .toHaveAttribute("href", "/rapportage/omzet-marge");
   });
+
+  it("links to Recupel-aangifte", () => {
+    render(<RapportageLandingPage />);
+    expect(screen.getByRole("link", { name: /Recupel-aangifte/ }))
+      .toHaveAttribute("href", "/rapportage/recupel-aangifte");
+  });
 });
