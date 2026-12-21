@@ -200,6 +200,10 @@ export function BonDetailPage({
 
   async function saveLinePrice(lijn: BonLijnItem) {
     if (!priceEdit || priceSaving) return;
+    if (!priceEdit.price.trim()) {
+      setPriceError("Verkoopprijs is verplicht.");
+      return;
+    }
     const vprijs = Number(priceEdit.price);
     const korting = Number(priceEdit.discount);
     if (!Number.isFinite(vprijs) || !Number.isFinite(korting)) return;

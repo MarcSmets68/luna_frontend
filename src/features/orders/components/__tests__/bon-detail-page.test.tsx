@@ -166,6 +166,18 @@ const mockTitleLijn: BonLijnItem = {
 };
 
 describe("BonDetailPage", () => {
+  it("does not save a cleared unit price as zero", async () => {
+    stubFetch();
+    const user = userEvent.setup();
+    const lijn = { ...mockLijnen[0], vprijs: 25, groepnr: 0 };
+    render(<BonDetailPage bon={{ ...mockBon, stempel: "O" }} lijnen={[lijn]} />);
+    await user.click(screen.getByRole("button", { name: "Prijs wijzigen" }));
+    await user.clear(screen.getByLabelText("Verkoopprijs"));
+    await user.click(screen.getByRole("button", { name: "Prijs opslaan" }));
+    expect(screen.getByText("Verkoopprijs is verplicht.")).toBeInTheDocument();
+    expect(updateBonLijnMock).not.toHaveBeenCalled();
+  });
+
   it("saves a manually entered inclusive order price as a net price", async () => {
     stubFetch();
     const user = userEvent.setup();
