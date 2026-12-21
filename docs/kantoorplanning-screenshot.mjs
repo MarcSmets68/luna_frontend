@@ -1,0 +1,143 @@
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { once } from "node:events";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { join, resolve } from "node:path";
+import { setTimeout as delay } from "node:timers/promises";
+
+const [chromePath, baseUrl, datumVan, datumTot, outDir] = process.argv.slice(2);
+const token = process.env.LUNA_TEST_TOKEN;
+
+if (!chromePath || !baseUrl || !datumVan || !datumTot || !outDir || !token) {
+  throw new Error(
+    "Usage: LUNA_TEST_TOKEN=... node docs/kantoorplanning-screenshot.mjs <chromePath> <baseUrl> <datumVan> <datumTot> <outDir>"
+  );
+}
+
+const origin = new URL(baseUrl);
+assert.ok(
+  origin.protocol === "http:" && ["127.0.0.1", "localhost"].includes(origin.hostname) && origin.port !== "3500",
+  "Expected a local non-production Next.js origin."
+);
+
+await mkdir(outDir, { recursive: true });
+const profile = await mkdtemp(join(resolve(outDir), "chrome-planning-"));
+let chrome;
+let socket;
+
+async function waitUntil(test, timeoutMs = 60_000) {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    if (chrome.exitCode !== null) throw new Error("Chrome exited early.");
+    const value = await test();
+    if (value) return value;
+    await delay(150);
+  }
+  throw new Error("Timed out waiting for Chrome / page.");
+}
+
+try {
+  chrome = spawn(
+    chromePath,
+    [
+      "--headless",
+      "--disable-gpu",
+      "--no-first-run",
+      "--window-size=1600,1050",
+      "--remote-debugging-address=127.0.0.1",
+      "--remote-debugging-port=0",
+      `--user-data-dir=${profile}`,
+      "about:blank",
+    ],
+    { stdio: "ignore", env: { ...process.env, LUNA_TEST_TOKEN: "" } }
+  );
+  await once(chrome, "spawn");
+
+  const port = await waitUntil(async () => {
+    const file = await readFile(join(profile, "DevToolsActivePort"), "utf8").catch(() => "");
+    return file.split(/\r?\n/)[0];
+  });
+  const tabs = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json();
+  socket = new WebSocket(tabs.find((t) => t.type === "page").webSocketDebuggerUrl);
+  await new Promise((done, reject) => {
+    socket.addEventListener("open", done, { once: true });
+    socket.addEventListener("error", reject, { once: true });
+  });
+
+  let nextId = 0;
+  function cdp(method, params = {}) {
+    const id = ++nextId;
+    return new Promise((done, reject) => {
+      const timer = setTimeout(() => {
+        socket.removeEventListener("message", receive);
+        reject(new Error(`CDP timeout: ${method}`));
+      }, 30_000);
+      function receive(event) {
+        const msg = JSON.parse(event.data);
+        if (msg.id !== id) return;
+        socket.removeEventListener("message", receive);
+        clearTimeout(timer);
+        if (msg.error) reject(new Error(`CDP error (${method}): ${msg.error.message}`));
+        else done(msg.result);
+      }
+      socket.addEventListener("message", receive);
+      socket.send(JSON.stringify({ id, method, params }));
+    });
+  }
+
+  async function evaluate(expression) {
+    const res = await cdp("Runtime.evaluate", { expression, returnByValue: true, awaitPromise: true });
+    if (res.exceptionDetails) throw new Error(`Evaluation failed: ${res.exceptionDetails.text}`);
+    return res.result.value;
+  }
+
+  await cdp("Network.enable");
+  await cdp("Network.setCookie", {
+    name: "luna_token",
+    value: token,
+    url: origin.origin,
+    httpOnly: true,
+    sameSite: "Lax",
+  });
+
+  const targetUrl = `${origin.origin}/planning?datumVan=${encodeURIComponent(datumVan)}&datumTot=${encodeURIComponent(datumTot)}`;
+  await cdp("Page.navigate", { url: targetUrl });
+
+  await waitUntil(() =>
+    evaluate(`document.readyState === "complete" && !!document.querySelector("h1") && document.querySelector("h1").textContent.includes("Planning")`)
+  );
+  await delay(600);
+
+  const metrics = await evaluate(`({
+    heading: document.querySelector("h1")?.textContent?.trim(),
+    alerts: [...document.querySelectorAll('[role="alert"]')].map((n) => n.textContent.trim()),
+    filterButtons: [...document.querySelectorAll('[role="group"] button')].map((b) => b.textContent.trim()),
+    sections: [...document.querySelectorAll("section[aria-label]")].map((s) => s.getAttribute("aria-label")),
+    rowCount: document.querySelectorAll("tbody tr").length
+  })`);
+  assert.equal(metrics.alerts.length, 0, `Unexpected alerts on /planning: ${JSON.stringify(metrics.alerts)}`);
+
+  const fullShot = await cdp("Page.captureScreenshot", { format: "png" });
+  await writeFile(join(outDir, "planning-weekoverzicht.png"), Buffer.from(fullShot.data, "base64"));
+
+  // Click a non-empty office source filter (Klantorders or Inkoop) for the second proof screenshot.
+  await evaluate(`(() => {
+    const buttons = [...document.querySelectorAll('[role="group"] button')];
+    const pick = buttons.find((b) => /Inkoop \\([1-9]/.test(b.textContent))
+      || buttons.find((b) => /Klantorders \\([1-9]/.test(b.textContent))
+      || buttons.find((b) => /Leveringen \\([1-9]/.test(b.textContent))
+      || buttons[0];
+    if (pick) pick.click();
+  })()`);
+  await delay(300);
+
+  const filteredShot = await cdp("Page.captureScreenshot", { format: "png" });
+  await writeFile(join(outDir, "planning-bronfilter.png"), Buffer.from(filteredShot.data, "base64"));
+
+  await writeFile(join(outDir, "planning-browser-metrics.json"), JSON.stringify(metrics, null, 2), "utf8");
+  console.log("Captured planning screenshots:", JSON.stringify(metrics));
+} finally {
+  if (socket && socket.readyState === WebSocket.OPEN) socket.close();
+  if (chrome && chrome.exitCode === null) chrome.kill("SIGTERM");
+  await rm(profile, { recursive: true, force: true }).catch(() => {});
+}
