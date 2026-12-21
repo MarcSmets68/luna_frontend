@@ -206,17 +206,17 @@ function WeekSection({ group, overviewHref }: { group: PlanningWeekGroup; overvi
           {counts.map((c) => ` · ${AFDELING_LABELS[c.afdeling]} ${c.count}`).join("")}
         </span>
       </div>
-      {/* Fixed layout so columns line up across the per-week tables. */}
-      <Table className="table-fixed">
+      {/* Fixed layout with horizontal scroll fallback so columns align across weeks without overlapping on narrower viewports. */}
+      <Table className="min-w-[960px] table-fixed">
         <TableHeader>
           <TableRow>
             <TableHead className="w-[130px]">Datum / soort</TableHead>
             <TableHead className="w-[115px]">Bron</TableHead>
-            <TableHead className="w-[145px]">Document</TableHead>
+            <TableHead className="w-[155px]">Document</TableHead>
             <TableHead className="w-[18%]">Relatie</TableHead>
             <TableHead>Artikel / omschrijving</TableHead>
-            <TableHead className="w-[70px] text-right">Aantal</TableHead>
-            <TableHead className="w-[22%]">Labels / status</TableHead>
+            <TableHead className="w-[80px] text-right">Aantal</TableHead>
+            <TableHead className="w-[21%]">Labels / status</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -227,58 +227,64 @@ function WeekSection({ group, overviewHref }: { group: PlanningWeekGroup; overvi
 
             return (
               <TableRow key={entry.key}>
-                <TableCell className="align-top">
+                <TableCell className="align-top overflow-hidden whitespace-normal">
                   <div className="flex flex-col">
-                    <span>{formatDate(entry.datum)}</span>
+                    <span className="whitespace-nowrap">{formatDate(entry.datum)}</span>
                     {soort && (
-                      <span className="text-[11px] text-muted-foreground">{soort}</span>
+                      <span className="text-[11px] leading-snug text-muted-foreground break-words">
+                        {soort}
+                      </span>
                     )}
                   </div>
                 </TableCell>
-                <TableCell className="align-top">
+                <TableCell className="align-top overflow-hidden">
                   <Badge variant={entry.afdeling === "lak" ? "secondary" : "outline"}>
                     {AFDELING_LABELS[entry.afdeling]}
                   </Badge>
                 </TableCell>
-                <TableCell className="align-top whitespace-normal break-words">
-                  <div className="flex flex-col gap-0.5">
+                <TableCell className="align-top overflow-hidden whitespace-normal break-words">
+                  <div className="flex min-w-0 flex-col gap-0.5">
                     {href ? (
-                      <Link href={href} className="font-semibold text-primary hover:underline">
+                      <Link href={href} className="font-semibold text-primary hover:underline break-words">
                         {refLabel}
                       </Link>
                     ) : (
-                      <span>{refLabel}</span>
+                      <span className="break-words">{refLabel}</span>
                     )}
                     {entry.secondaryLink && (
                       <Link
                         href={withOverviewContext(entry.secondaryLink.href, overviewHref, entry.secondaryLink.href)}
-                        className="text-xs text-muted-foreground hover:text-primary hover:underline"
+                        className="text-xs text-muted-foreground hover:text-primary hover:underline break-words"
                       >
                         {entry.secondaryLink.label}
                       </Link>
                     )}
                   </div>
                 </TableCell>
-                <TableCell className="align-top whitespace-normal break-words">
+                <TableCell className="align-top overflow-hidden whitespace-normal break-words">
                   {entry.klant || DASH}
                 </TableCell>
-                <TableCell className="align-top whitespace-normal break-words">
-                  <div className="flex flex-col">
-                    <span className="font-medium">{entry.artnr || DASH}</span>
+                <TableCell className="align-top overflow-hidden whitespace-normal break-words">
+                  <div className="flex min-w-0 flex-col gap-0.5">
+                    <span className="font-medium break-words">{entry.artnr || DASH}</span>
                     {entry.omschrijving && (
-                      <span className="text-xs text-muted-foreground">{entry.omschrijving}</span>
+                      <span className="text-xs leading-snug text-muted-foreground break-words">
+                        {entry.omschrijving}
+                      </span>
                     )}
                   </div>
                 </TableCell>
                 <TableCell className="align-top text-right tabular-nums">
                   {formatQty(entry.aantal)}
                 </TableCell>
-                <TableCell className="align-top whitespace-normal">
+                <TableCell className="align-top overflow-hidden whitespace-normal break-words">
                   {entry.afdeling === "lak" ? (
-                    <div className="flex flex-col gap-1">
-                      {entry.kleur && <span className="text-xs">{entry.kleur}</span>}
+                    <div className="flex min-w-0 flex-col gap-0.5">
+                      {entry.kleur && <span className="text-xs break-words">{entry.kleur}</span>}
                       {entry.status && (
-                        <span className="text-xs text-muted-foreground">{entry.status}</span>
+                        <span className="text-xs text-muted-foreground break-words">
+                          {entry.status}
+                        </span>
                       )}
                     </div>
                   ) : entry.labels && entry.labels.length > 0 ? (
@@ -293,7 +299,7 @@ function WeekSection({ group, overviewHref }: { group: PlanningWeekGroup; overvi
                                 ? "secondary"
                                 : "outline"
                           }
-                          className="text-[11px]"
+                          className="max-w-full whitespace-normal text-left text-[11px] leading-tight"
                         >
                           {label.text}
                         </Badge>

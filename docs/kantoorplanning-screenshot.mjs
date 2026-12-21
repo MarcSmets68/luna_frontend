@@ -120,11 +120,37 @@ try {
   })`);
   assert.equal(metrics.alerts.length, 0, `Unexpected alerts on /planning: ${JSON.stringify(metrics.alerts)}`);
 
+  const overflowCount = await evaluate(`(() => {
+    let count = 0;
+    for (const td of document.querySelectorAll("tbody td")) {
+      if (td.scrollWidth > td.clientWidth + 2) count += 1;
+    }
+    return count;
+  })()`);
+  assert.equal(overflowCount, 0, `Detected ${overflowCount} horizontally overflowing table cell(s) on /planning.`);
+
   const fullShot = await cdp("Page.captureScreenshot", { format: "png" });
   await writeFile(join(outDir, "planning-weekoverzicht.png"), Buffer.from(fullShot.data, "base64"));
 
-  // Click a non-empty office source filter (Klantorders or Inkoop) for the second proof screenshot.
+  // Scroll to the first weekly group heading (e.g. "Deze week (week 52)" / "Week ...") so week grouping is clearly shown.
+  const scrolledWeek = await evaluate(`(() => {
+    const sections = [...document.querySelectorAll("section[aria-label]")];
+    const weekSection = sections.find((s) => /week/i.test(s.getAttribute("aria-label") || "")) || sections[1];
+    if (!weekSection) return null;
+    weekSection.scrollIntoView({ block: "start" });
+    window.scrollBy(0, -24);
+    return weekSection.getAttribute("aria-label");
+  })()`);
+  await delay(300);
+
+  if (scrolledWeek) {
+    const weekShot = await cdp("Page.captureScreenshot", { format: "png" });
+    await writeFile(join(outDir, "planning-weekgroepen.png"), Buffer.from(weekShot.data, "base64"));
+  }
+
+  // Click a non-empty office source filter (Inkoop or Klantorders) and scroll back to top for the source-filter screenshot.
   await evaluate(`(() => {
+    window.scrollTo(0, 0);
     const buttons = [...document.querySelectorAll('[role="group"] button')];
     const pick = buttons.find((b) => /Inkoop \\([1-9]/.test(b.textContent))
       || buttons.find((b) => /Klantorders \\([1-9]/.test(b.textContent))
@@ -137,8 +163,12 @@ try {
   const filteredShot = await cdp("Page.captureScreenshot", { format: "png" });
   await writeFile(join(outDir, "planning-bronfilter.png"), Buffer.from(filteredShot.data, "base64"));
 
-  await writeFile(join(outDir, "planning-browser-metrics.json"), JSON.stringify(metrics, null, 2), "utf8");
-  console.log("Captured planning screenshots:", JSON.stringify(metrics));
+  await writeFile(
+    join(outDir, "planning-browser-metrics.json"),
+    JSON.stringify({ ...metrics, overflowCount, scrolledWeek }, null, 2),
+    "utf8"
+  );
+  console.log("Captured planning screenshots:", JSON.stringify({ ...metrics, overflowCount, scrolledWeek }));
 } finally {
   if (socket && socket.readyState === WebSocket.OPEN) socket.close();
   if (chrome && chrome.exitCode === null) chrome.kill("SIGTERM");
