@@ -15,6 +15,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { formatBedrag, formatDatum } from "@/lib/format";
 import type { FactuurItem } from "@/lib/api-client";
+import { BoekhoudexportKnop } from "./boekhoudexport-knop";
 
 function betaaldLabel(item: FactuurItem): string {
   return item.swBetaald ? "Betaald" : "Openstaand";
@@ -43,6 +44,7 @@ export function FacturenPage({
       <div className="mb-6 flex items-baseline justify-between">
         <h1 className="text-[26px] font-bold text-foreground">Alle facturen</h1>
         <div className="flex flex-wrap items-baseline justify-end gap-3">
+          <BoekhoudexportKnop />
           {process.env.NEXT_PUBLIC_PAKBON_FACTUUR_ENABLED === "true" && (
             <Link href="/facturatie/uit-pakbon" className={buttonVariants({ size: "sm" })}>Factuur uit pakbon</Link>
           )}

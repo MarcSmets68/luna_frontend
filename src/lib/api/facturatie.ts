@@ -93,3 +93,8 @@ export async function getFactuur(facnr: number): Promise<FactuurItem | null> {
 export function getFactuurLijnen(facnr: number) {
   return request<{ items: FactuurLijn[] }>("GET", `/factuur/${pathSegment(facnr)}/lijn`);
 }
+
+export function getBoekhoudexport(van: string, tot: string) {
+  const query = new URLSearchParams({ van, tot });
+  return request("GET", `/factuur/boekhoudexport?${query}`, { responseType: "zip" });
+}

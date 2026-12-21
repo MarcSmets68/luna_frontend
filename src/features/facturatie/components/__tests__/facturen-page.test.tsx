@@ -1,13 +1,23 @@
-import { render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { FacturenPage } from "../facturen-page";
 import type { FactuurItem } from "@/lib/api-client";
+import { downloadBlob } from "@/lib/export/download";
 
 const pushMock = vi.fn();
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: pushMock }),
 }));
+
+vi.mock("#api-runtime", () => import("@/lib/api/api-runtime.client"));
+vi.mock("@/lib/export/download", () => ({ downloadBlob: vi.fn() }));
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.mocked(downloadBlob).mockClear();
+});
 
 const mockItems: FactuurItem[] = [
   {
@@ -38,6 +48,50 @@ const mockItems: FactuurItem[] = [
 ];
 
 describe("FacturenPage", () => {
+  async function kiesPeriode(van: string, tot: string) {
+    const user = userEvent.setup();
+    render(<FacturenPage items={[]} page={1} hasMore={false} />);
+    await user.click(screen.getByRole("button", { name: "Boekhoudexport Billtobox" }));
+    const dialog = within(screen.getByRole("dialog"));
+    fireEvent.change(dialog.getByLabelText("Van"), { target: { value: van } });
+    fireEvent.change(dialog.getByLabelText("Tot en met"), { target: { value: tot } });
+    await user.click(dialog.getByRole("button", { name: "Download ZIP" }));
+    return dialog;
+  }
+
+  it("downloads the selected period with a progress and completion message", async () => {
+    let complete!: (response: Response) => void;
+    const fetchMock = vi.fn(() => new Promise<Response>((resolve) => { complete = resolve; }));
+    vi.stubGlobal("fetch", fetchMock);
+    const dialog = await kiesPeriode("2026-12-01", "2026-12-15");
+    expect(dialog.getByRole("status")).toHaveTextContent("Boekhoudexport wordt voorbereid");
+    expect(dialog.getByRole("button", { name: "Download ZIP" })).toBeDisabled();
+    expect(downloadBlob).not.toHaveBeenCalled();
+    expect(fetchMock).toHaveBeenCalledWith("/api/backend/factuur/boekhoudexport?van=2026-12-01&tot=2026-12-15",
+      expect.objectContaining({ method: "GET", headers: expect.objectContaining({ Accept: "application/zip" }) }));
+    complete(new Response(new Uint8Array([80, 75, 3, 4]), { headers: { "content-type": "application/zip" } }));
+    expect(await dialog.findByRole("heading", { name: "Boekhoudexport gedownload" })).toBeInTheDocument();
+    expect(downloadBlob).toHaveBeenCalledWith(expect.objectContaining({ size: 4, type: "application/zip" }),
+      "billtobox-2026-12-01-2026-12-15.zip");
+  });
+
+  it("rejects an inverted period without sending a request", async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    const dialog = await kiesPeriode("2026-12-15", "2026-12-01");
+    expect(dialog.getByRole("alert")).toHaveTextContent("Kies een geldige begin- en einddatum.");
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("shows the backend error and does not download on an empty period", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({
+      error: { message: "Geen verkoopfacturen of creditnota's in deze periode." },
+    }, { status: 404 })));
+    const dialog = await kiesPeriode("2026-12-01", "2026-12-15");
+    expect(await dialog.findByRole("alert")).toHaveTextContent("Geen verkoopfacturen of creditnota's");
+    expect(dialog.getByRole("button", { name: "Download ZIP" })).toBeEnabled();
+    expect(downloadBlob).not.toHaveBeenCalled();
+  });
 
   it("prioritizes 4 mobile columns while retaining matching headings, data and row identity", () => {
     render(<FacturenPage items={mockItems} page={1} hasMore={false} />);
