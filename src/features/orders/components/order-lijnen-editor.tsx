@@ -107,7 +107,7 @@ export function OrderLijnenEditor({
   pricingBedragen,
 }: {
   lijnen: LocalLijn[];
-  onChange: (lijnen: LocalLijn[]) => void;
+  onChange: React.Dispatch<React.SetStateAction<LocalLijn[]>>;
   onAddPendingChange?: (pending: boolean) => void;
   pricingContext?: PrijsContext;
   pricingBedragen?: readonly number[];
@@ -193,7 +193,7 @@ export function OrderLijnenEditor({
         ...(priced ? { bedrag: priced.bedrag, vprijs: priced.vprijs, prijsInclusiefBtw: false } : {}),
         artnr: flags.artnr ?? fields.artnr,
       };
-      onChange([...lijnen, newLijn]);
+      onChange((latest) => [...latest, newLijn]);
       setNewLineFields(emptyLineFields());
       setNewLineKind("artikel");
       setPriceError(undefined);

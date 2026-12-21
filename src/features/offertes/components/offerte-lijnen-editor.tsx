@@ -87,7 +87,7 @@ export type LocalLijn = {
 export type LineFields = Omit<LocalLijn, "clientId">;
 
 type OfferteLijnenEditorProps = { pricingContext?: PrijsContext; pricingBedragen?: readonly number[] } & (
-  | { mode: "local"; lijnen: LocalLijn[]; onChange: (lijnen: LocalLijn[]) => void; onAddPendingChange?: (pending: boolean) => void }
+  | { mode: "local"; lijnen: LocalLijn[]; onChange: React.Dispatch<React.SetStateAction<LocalLijn[]>>; onAddPendingChange?: (pending: boolean) => void }
   | {
       mode: "persisted";
       offnr: number;
@@ -528,7 +528,7 @@ export function OfferteLijnenEditor(props: OfferteLijnenEditorProps) {
         ...(priced ? { bedrag: fields.vastBedrag ? fields.bedrag : priced.bedrag, verkoopprijs: priced.vprijs } : {}),
         artnr: flags.artnr ?? fields.artnr,
       };
-      props.onChange([...props.lijnen, newLijn]);
+      props.onChange((latest) => [...latest, newLijn]);
       setNewLineFields(emptyLineFields());
       setNewPriceIncludesVat(false);
       setNewLineKind("artikel");

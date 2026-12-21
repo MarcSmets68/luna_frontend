@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { OfferteCreatePage } from "../offerte-create-page";
 import type { KlantItem } from "@/lib/api-client";
+import { berekenFormulier } from "@/lib/api/pricing";
 
 const pushMock = vi.fn();
 vi.mock("next/navigation", () => ({
@@ -52,7 +53,7 @@ beforeEach(() => {
 });
 
 vi.mock("@/lib/api/pricing", async () => ({
-  berekenFormulier: (await import("@/lib/api/__tests__/pricing-fixture")).pricingFixture,
+  berekenFormulier: vi.fn((await import("@/lib/api/__tests__/pricing-fixture")).pricingFixture),
 }));
 
 describe("OfferteCreatePage", () => {
@@ -93,6 +94,29 @@ describe("OfferteCreatePage", () => {
 
     await waitFor(() => expect(createOfflijnMock).toHaveBeenCalledWith(999, 1, expect.objectContaining({ bedrag: 47 })));
     expect(createOfferteMock).toHaveBeenCalledWith(expect.objectContaining({ bedrag: 47 }));
+  });
+
+  it("does not restore a deleted quote line when a pending add is priced", async () => {
+    const user = userEvent.setup();
+    render(<OfferteCreatePage klant={mockKlant} />);
+    const artnr = screen.getByLabelText("Artnr nieuwe lijn");
+    const add = screen.getByRole("button", { name: "Lijn toevoegen" });
+    await user.type(artnr, "FIRST");
+    await user.click(add);
+    await screen.findByLabelText("Artnr lijn 10");
+    await user.type(artnr, "SECOND");
+    const pricing = vi.mocked(berekenFormulier);
+    const fixture = pricing.getMockImplementation()!;
+    let finishPricing!: () => void;
+    pricing.mockImplementationOnce((...args) => new Promise((resolve) => {
+      finishPricing = () => resolve(fixture(...args));
+    }));
+    await user.click(add);
+    await waitFor(() => expect(finishPricing).toBeDefined());
+    await user.click(screen.getByRole("button", { name: "Verwijder lijn 10" }));
+    finishPricing();
+    await waitFor(() => expect(screen.getByLabelText("Artnr lijn 10")).toHaveValue("SECOND"));
+    expect(screen.queryByDisplayValue("FIRST")).not.toBeInTheDocument();
   });
 
   it("waits for a submitted line before allowing the document to save", async () => {

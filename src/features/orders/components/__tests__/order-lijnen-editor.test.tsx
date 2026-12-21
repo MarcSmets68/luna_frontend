@@ -67,7 +67,7 @@ describe("OrderLijnenEditor", () => {
     await user.click(screen.getByRole("button", { name: /lijn toevoegen/i }));
 
     expect(onChange).toHaveBeenCalledTimes(1);
-    const [added] = onChange.mock.calls[0][0] as LocalLijn[];
+    const [added] = (onChange.mock.calls[0][0] as (latest: LocalLijn[]) => LocalLijn[])([]);
     expect(added.artnr).toBe("NEW1");
     expect(added.omschrijving).toBe("Nieuw artikel");
     expect(added.subtotaal).toBe(false);
@@ -82,7 +82,7 @@ describe("OrderLijnenEditor", () => {
     await user.type(screen.getByRole("textbox", { name: "Omschrijving nieuwe lijn" }), "Subtotaal groep A");
     await user.click(screen.getByRole("button", { name: /lijn toevoegen/i }));
 
-    const [added] = onChange.mock.calls[0][0] as LocalLijn[];
+    const [added] = (onChange.mock.calls[0][0] as (latest: LocalLijn[]) => LocalLijn[])([]);
     expect(added.subtotaal).toBe(true);
     expect(added.omschrijving).toBe("Subtotaal groep A");
   });
@@ -96,7 +96,7 @@ describe("OrderLijnenEditor", () => {
     await user.type(screen.getByRole("textbox", { name: "Omschrijving nieuwe lijn" }), "SECTIE A");
     await user.click(screen.getByRole("button", { name: /lijn toevoegen/i }));
 
-    const [added] = onChange.mock.calls[0][0] as LocalLijn[];
+    const [added] = (onChange.mock.calls[0][0] as (latest: LocalLijn[]) => LocalLijn[])([]);
     expect(added.artnr).toBe("K00");
     expect(added.omschrijving).toBe("SECTIE A");
   });
@@ -161,7 +161,7 @@ describe("OrderLijnenEditor", () => {
     await user.type(screen.getByRole("textbox", { name: "Artnr nieuwe lijn" }), "NEW1");
     await user.click(screen.getByRole("button", { name: /lijn toevoegen/i }));
 
-    const passedLijnen = onChange.mock.calls[0][0] as LocalLijn[];
+    const passedLijnen = (onChange.mock.calls[0][0] as (latest: LocalLijn[]) => LocalLijn[])([lijnA]);
     const total = passedLijnen
       .filter((l) => !l.subtotaal && !l.kolomtitel && !l.infolijn)
       .reduce((sum, l) => sum + l.bedrag, 0);

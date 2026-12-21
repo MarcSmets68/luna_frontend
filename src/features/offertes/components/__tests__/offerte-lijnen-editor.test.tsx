@@ -156,7 +156,7 @@ describe("OfferteLijnenEditor - local mode", () => {
 
     expect(createOfflijnMock).not.toHaveBeenCalled();
     expect(onChange).toHaveBeenCalledTimes(1);
-    const [added] = onChange.mock.calls[0][0] as LocalLijn[];
+    const [added] = (onChange.mock.calls[0][0] as (latest: LocalLijn[]) => LocalLijn[])([]);
     expect(added.artnr).toBe("NEW1");
   });
 
@@ -196,7 +196,7 @@ describe("OfferteLijnenEditor - local mode", () => {
     await user.type(screen.getByRole("textbox", { name: "Omschrijving nieuwe lijn" }), "SECTIE A");
     await user.click(screen.getByRole("button", { name: /lijn toevoegen/i }));
 
-    const [added] = onChange.mock.calls[0][0] as LocalLijn[];
+    const [added] = (onChange.mock.calls[0][0] as (latest: LocalLijn[]) => LocalLijn[])([]);
     expect(added.artnr).toBe("K00");
     expect(added.omschrijvingOfferte).toBe("SECTIE A");
   });
@@ -684,8 +684,9 @@ function LocalHarness({
       mode="local"
       lijnen={lijnen}
       onChange={(next) => {
-        spy?.(next);
-        setLijnen(next);
+        const updated = typeof next === "function" ? next(lijnen) : next;
+        spy?.(updated);
+        setLijnen(updated);
       }}
     />
   );
