@@ -46,10 +46,13 @@ async function lookupArtikel(artnr: string) {
 }
 
 function linePatch(fields: LineFields, patch: Partial<LineFields>): Partial<LineFields> {
+  const changesAmount = "artnr" in patch
+    ? fields.artnr.trim().toUpperCase() !== patch.artnr?.trim().toUpperCase()
+    : "aantal" in patch || "verkoopprijs" in patch || "korting" in patch;
   return {
     ...patch,
     ...("bedrag" in patch ? { vastBedrag: true } :
-      ("aantal" in patch || "verkoopprijs" in patch || "korting" in patch || "artnr" in patch) ? { vastBedrag: false } : {}),
+      changesAmount ? { vastBedrag: false } : {}),
     ...("verkoopprijs" in patch && !("artnr" in patch) ? { handmatigePrijs: true } : {}),
     ...("korting" in patch && !("artnr" in patch) ? { handmatigeKorting: true } : {}),
     ...(fields.artnr !== patch.artnr && "artnr" in patch ? { handmatigePrijs: false, handmatigeKorting: false } : {}),

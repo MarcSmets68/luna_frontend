@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { OfferteCreatePage } from "../offerte-create-page";
@@ -94,6 +94,23 @@ describe("OfferteCreatePage", () => {
 
     await waitFor(() => expect(createOfflijnMock).toHaveBeenCalledWith(999, 1, expect.objectContaining({ bedrag: 47 })));
     expect(createOfferteMock).toHaveBeenCalledWith(expect.objectContaining({ bedrag: 47 }));
+  });
+
+  it("keeps the amount typed while the new article lookup is pending", async () => {
+    const user = userEvent.setup();
+    const article = { artnr: "ABC", verkoopprijs: 25, aankoopprijs: 15, omschrijvingNl: "Article", omschrijvingFr: "" };
+    let resolveLookup!: (value: typeof article) => void;
+    getArtikelMock.mockReturnValue(new Promise((resolve) => { resolveLookup = resolve; }));
+    render(<OfferteCreatePage klant={mockKlant} />);
+
+    await user.type(screen.getByLabelText("Artnr nieuwe lijn"), "abc");
+    const amount = screen.getByLabelText("Bedrag nieuwe lijn");
+    await user.clear(amount);
+    await user.type(amount, "47");
+    await act(async () => resolveLookup(article));
+    expect(amount).toHaveValue(47);
+    await user.click(screen.getByRole("button", { name: "Lijn toevoegen" }));
+    expect(await screen.findByLabelText("Bedrag lijn 10")).toHaveValue(47);
   });
 
   it("does not restore a deleted quote line when a pending add is priced", async () => {
