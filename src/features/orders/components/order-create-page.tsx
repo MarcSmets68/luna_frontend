@@ -1,6 +1,9 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
+import { berekenFormulier, type PrijsContext } from "@/lib/api/pricing";
+import { useFormPricing } from "@/components/form-pricing";
+import { Prijsoverzicht } from "@/components/prijsoverzicht";
 import Link from "next/link";
 import { useGuardedRouter, useUnsavedChanges } from "@/lib/unsaved-changes";
 import { ArrowLeft } from "lucide-react";
@@ -74,6 +77,7 @@ export function OrderCreatePage({ klant }: { klant: KlantItem }) {
   const router = useGuardedRouter();
   const [form, setForm] = useState<OrderCreateFormState>(() => initialFormState(klant));
   const [lijnen, setLijnen] = useState<LocalLijn[]>([]);
+  const [korting, setKorting] = useState(0);
   const [saving, setSaving] = useState(false);
   const [addingLine, setAddingLine] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -85,13 +89,13 @@ export function OrderCreatePage({ klant }: { klant: KlantItem }) {
     value: OrderCreateFormState[K]
   ) => setForm((prev) => ({ ...prev, [key]: value }));
 
-  const bedrag = useMemo(
-    () =>
-      lijnen
-        .filter((lijn) => !lijn.subtotaal && !lijn.kolomtitel && !lijn.infolijn)
-        .reduce((sum, lijn) => sum + lijn.bedrag, 0),
-    [lijnen]
-  );
+  const context: PrijsContext = { document: "bon", klnr: klant.klnr, korting };
+  const regels = lijnen.map((lijn) => ({
+    ...lijn, vprijs: lijn.vprijs,
+    titel: !lijn.artnr && !lijn.subtotaal,
+
+  }));
+  const pricing = useFormPricing(context, regels, lijnen.length > 0);
 
   async function handleSave() {
     if (addingLine) return;
@@ -103,6 +107,7 @@ export function OrderCreatePage({ klant }: { klant: KlantItem }) {
     setSaving(true);
     setError(null);
     try {
+      const resultaat = lijnen.length ? pricing?.result ?? await berekenFormulier(context, regels) : undefined;
       const payload: CreateBonPayload = {
         klnr: klant.klnr,
         type: "ORDERBEVESTIGING",
@@ -118,22 +123,26 @@ export function OrderCreatePage({ klant }: { klant: KlantItem }) {
         opm: form.opm,
         geparkeerd: form.geparkeerd,
         verzonden: form.verzonden,
-        bedrag,
-        btw: 0,
+        bedrag: resultaat?.inclBtw ?? 0,
+        btw: resultaat?.btw ?? 0,
+        korting,
       };
       const created = await createBon(payload);
 
       const failed: { omschrijving: string; error: string }[] = [];
-      for (const lijn of lijnen) {
+      for (const [index, lijn] of lijnen.entries()) {
+        const priced = resultaat?.regels[index];
         // eslint-disable-next-line @typescript-eslint/no-unused-vars -- destructured only to strip clientId from the payload
         const { clientId, levDatum, ...rest } = lijn;
+        const prijslijn = priced ? { ...rest, vprijs: priced.vprijs, aprijs: priced.aprijs,
+          korting: priced.korting, btwKode: priced.btwKode, bedrag: priced.bedrag } : rest;
         try {
           const date = /^(?!0000)\d{4}-\d{2}-\d{2}$/.test(levDatum) ? new Date(levDatum) : null;
           await createBonLijn(
             created.bonnr,
             date && Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === levDatum
-              ? { ...rest, levDatum }
-              : rest
+              ? { ...prijslijn, levDatum }
+              : prijslijn
           );
         } catch (e) {
           failed.push({
@@ -239,13 +248,20 @@ export function OrderCreatePage({ klant }: { klant: KlantItem }) {
         </CardContent>
       </Card>
 
+      <div className="mb-4 max-w-xs">
+        <EditField label="Algemene korting (%)" type="number" value={String(korting)} onChange={(v) => setKorting(Number(v))} />
+      </div>
       <h2 className="mb-3 text-[16px] font-semibold text-foreground">Lijnen</h2>
       <Card className="mb-6">
         <CardContent>
-          <OrderLijnenEditor lijnen={lijnen} onChange={setLijnen} onAddPendingChange={setAddingLine} />
+          <OrderLijnenEditor lijnen={lijnen} pricingContext={context}
+            pricingBedragen={pricing?.result?.regels.map((regel) => regel.bedrag)}
+            onChange={setLijnen} onAddPendingChange={setAddingLine} />
         </CardContent>
       </Card>
 
+      {pricing?.result && <Prijsoverzicht resultaat={pricing.result} />}
+      {pricing?.error && <p role="alert" className="mb-4 text-sm text-destructive">{pricing.error}</p>}
       {error && <p className="mb-4 text-sm text-destructive">{error}</p>}
 
       <div className="flex justify-end gap-2">

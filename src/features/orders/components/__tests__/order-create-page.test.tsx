@@ -51,6 +51,10 @@ beforeEach(() => {
   sessionStorage.clear();
 });
 
+vi.mock("@/lib/api/pricing", async () => ({
+  berekenFormulier: (await import("@/lib/api/__tests__/pricing-fixture")).pricingFixture,
+}));
+
 describe("OrderCreatePage", () => {
   it("waits for a submitted line before allowing the document to save", async () => {
     const user = userEvent.setup();

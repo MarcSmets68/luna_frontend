@@ -31,7 +31,9 @@ import {
 } from "@/lib/api-client";
 import { ArtikelLookupDropdown } from "./artikel-lookup-dropdown";
 import { artikelPrefillPatch } from "../lib/artikel-prefill";
-import { calculateLineAmount } from "@/lib/line-amount";
+import { berekenRegel } from "@/lib/form-price-line";
+import type { PrijsContext } from "@/lib/api/pricing";
+import { useFormPricing } from "@/components/form-pricing";
 
 async function lookupArtikel(artnr: string) {
   if (!artnr.trim()) return null;
@@ -44,9 +46,12 @@ async function lookupArtikel(artnr: string) {
 }
 
 function linePatch(fields: LineFields, patch: Partial<LineFields>): Partial<LineFields> {
-  if (!("aantal" in patch || "verkoopprijs" in patch || "korting" in patch)) return patch;
-  const next = { ...fields, ...patch };
-  return { ...patch, bedrag: calculateLineAmount(next.aantal, next.verkoopprijs, next.korting) };
+  return {
+    ...patch,
+    ...("verkoopprijs" in patch && !("artnr" in patch) ? { handmatigePrijs: true } : {}),
+    ...("korting" in patch && !("artnr" in patch) ? { handmatigeKorting: true } : {}),
+    ...(fields.artnr !== patch.artnr && "artnr" in patch ? { handmatigePrijs: false, handmatigeKorting: false } : {}),
+  };
 }
 import type { ArtikelLookupItem } from "../lib/actions";
 
@@ -70,11 +75,15 @@ export type LocalLijn = {
   subtotaal: boolean;
   kolomtitel: boolean;
   infolijn: boolean;
+  handmatigePrijs?: boolean;
+  handmatigeKorting?: boolean;
+  recupel?: number;
+  meerMin?: number;
 };
 
 export type LineFields = Omit<LocalLijn, "clientId">;
 
-type OfferteLijnenEditorProps =
+type OfferteLijnenEditorProps = { pricingContext?: PrijsContext; pricingBedragen?: readonly number[] } & (
   | { mode: "local"; lijnen: LocalLijn[]; onChange: (lijnen: LocalLijn[]) => void; onAddPendingChange?: (pending: boolean) => void }
   | {
       mode: "persisted";
@@ -82,7 +91,7 @@ type OfferteLijnenEditorProps =
       versie: number;
       lijnen: OfflijnItem[];
       onLijnenChange: (update: (lijnen: OfflijnItem[]) => OfflijnItem[]) => void;
-    };
+    });
 
 const NEW_LINE_TYPE_OPTIONS: { value: LineKind; label: string }[] = [
   { value: "artikel", label: "Artikellijn" },
@@ -449,6 +458,10 @@ export function OfferteLijnenEditor(props: OfferteLijnenEditorProps) {
   }
   const [newLineKind, setNewLineKind] = useState<LineKind>("artikel");
   const [newLineFields, setNewLineFields] = useState<LineFields>(emptyLineFields());
+  const pricingContext = props.pricingContext ?? { document: "offerte" };
+  const newPrice = useFormPricing(pricingContext, [{
+    ...newLineFields, vprijs: newLineFields.verkoopprijs, aprijs: newLineFields.aankoopprijs,
+  }], newLineKind === "artikel" && newLineFields.artnr !== "");
   const pendingNewArticle = useRef<ReturnType<typeof lookupArtikel> | null>(null);
   const addingLocal = useRef(false);
   const addingPersisted = useRef(false);
@@ -497,6 +510,9 @@ export function OfferteLijnenEditor(props: OfferteLijnenEditorProps) {
       const artikel = pending && newLineKind === "artikel" ? await pending : null;
       const fields = artikel ? { ...newLineFields, ...linePatch(newLineFields, artikelPrefillPatch(artikel)) } : newLineFields;
       const flags = flagsForLineKind(newLineKind);
+      const priced = newLineKind === "artikel" && fields.artnr
+        ? await berekenRegel(pricingContext, { ...fields, vprijs: fields.verkoopprijs, aprijs: fields.aankoopprijs })
+        : undefined;
       const newLijn: LocalLijn = {
         clientId:
           typeof crypto !== "undefined" && "randomUUID" in crypto
@@ -505,11 +521,14 @@ export function OfferteLijnenEditor(props: OfferteLijnenEditorProps) {
         ...emptyLineFields(),
         ...fields,
         ...flags,
+        ...(priced ? { bedrag: priced.bedrag } : {}),
         artnr: flags.artnr ?? fields.artnr,
       };
       props.onChange([...props.lijnen, newLijn]);
       setNewLineFields(emptyLineFields());
       setNewLineKind("artikel");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Prijsberekening mislukt.");
     } finally {
       addingLocal.current = false;
       props.onAddPendingChange?.(false);
@@ -526,7 +545,11 @@ export function OfferteLijnenEditor(props: OfferteLijnenEditorProps) {
       if (previous) await previous;
       try {
         const lijn = latestPersistedLines.current.get(lijnnr);
-        const updated = await updateOfflijn(props.offnr, props.versie, lijnnr, lijn ? linePatch(lijn, patch) : patch);
+        const next = lijn ? { ...lijn, ...patch } : undefined;
+        const priced = next && ("aantal" in patch || "verkoopprijs" in patch || "korting" in patch || "btwKode" in patch)
+          ? await berekenRegel(pricingContext, { ...next, vprijs: next.verkoopprijs, aprijs: next.aankoopprijs, totaalRecupel: undefined })
+          : undefined;
+        const updated = await updateOfflijn(props.offnr, props.versie, lijnnr, priced ? { ...patch, bedrag: priced.bedrag } : patch);
         latestPersistedLines.current.set(lijnnr, updated);
         props.onLijnenChange((latest) => latest.map((l) => (l.lijnnr === lijnnr ? updated : l)));
         markLineSaved(lijnnr);
@@ -601,7 +624,10 @@ export function OfferteLijnenEditor(props: OfferteLijnenEditorProps) {
         ...flags,
         artnr: flags.artnr ?? fields.artnr,
       };
-      const created = await createOfflijn(props.offnr, props.versie, payload);
+      const priced = newLineKind === "artikel" && payload.artnr
+        ? await berekenRegel(pricingContext, { ...payload, vprijs: payload.verkoopprijs, aprijs: payload.aankoopprijs })
+        : undefined;
+      const created = await createOfflijn(props.offnr, props.versie, priced ? { ...payload, bedrag: priced.bedrag } : payload);
       props.onLijnenChange((latest) => [...latest, created]);
       markLineSaved(created.lijnnr);
       setNewLineFields(emptyLineFields());
@@ -846,7 +872,7 @@ export function OfferteLijnenEditor(props: OfferteLijnenEditorProps) {
                       mode={mode}
                       fieldKey="bedrag"
                       numeric
-                      value={row.fields.bedrag}
+                      value={props.pricingBedragen?.[row.displayLijnnr / 10 - 1] ?? row.fields.bedrag}
                       onFieldChange={row.onFieldChange}
                       ariaLabel={`Bedrag lijn ${row.displayLijnnr}`}
                       disabled={row.busy}
@@ -1085,7 +1111,7 @@ export function OfferteLijnenEditor(props: OfferteLijnenEditorProps) {
                 <TableCell>
                   <Input
                     type="number"
-                    value={newLineFields.bedrag}
+                    value={newPrice?.result?.regels[0]?.bedrag ?? newLineFields.bedrag}
                     onChange={(e) =>
                       setNewLineFields((prev) => ({ ...prev, bedrag: Number(e.target.value) }))
                     }

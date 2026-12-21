@@ -4,6 +4,7 @@ import { Fragment, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { withOverviewContext } from "@/lib/overview-navigation";
 import { useRouter, useSearchParams } from "next/navigation";
+import { ExistingFormPricing } from "@/components/form-pricing";
 import { ArrowLeft, ChevronDown, ChevronRight } from "lucide-react";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import {
@@ -648,6 +649,9 @@ export function BonDetailPage({
 
         <TabsContent value="lijnen">
           <BonLijnFoutBanner bonnr={bon.bonnr} />
+          <ExistingFormPricing context={{
+            document: "bon", klnr: bon.klnr, korting: bon.korting, btwReg: bon.btwReg, kortKont: bon.kortKont,
+          }} regels={rows.map((lijn) => ({ ...lijn, vastBedrag: true }))} />
 
           <div className="mb-3 flex items-center justify-between">
             <h2 className="text-[16px] font-semibold text-foreground">Lijnen</h2>

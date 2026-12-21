@@ -26,6 +26,10 @@ function makeLocalLijn(overrides: Partial<LocalLijn> = {}): LocalLijn {
   };
 }
 
+vi.mock("@/lib/api/pricing", async () => ({
+  berekenFormulier: (await import("@/lib/api/__tests__/pricing-fixture")).pricingFixture,
+}));
+
 describe("OrderLijnenEditor", () => {
   it("fills the article on Tab and calculates an editable discounted amount", async () => {
     const user = userEvent.setup();
@@ -40,7 +44,7 @@ describe("OrderLijnenEditor", () => {
     await user.type(screen.getByLabelText("Aantal nieuwe lijn"), "2");
     await user.type(screen.getByLabelText("Korting nieuwe lijn"), "10");
     const amount = screen.getByLabelText("Bedrag nieuwe lijn");
-    expect(amount).toHaveValue(45);
+    await waitFor(() => expect(amount).toHaveValue(45));
     await user.clear(amount);
     await user.type(amount, "47");
     expect(amount).toHaveValue(47);

@@ -13,6 +13,9 @@ export type BonItem = {
   munt: string;
   bedrag: number;
   btw: number;
+  korting?: number;
+  kortKont?: number;
+  btwReg?: number;
   uRef: string;
   besteldatum: string | null;
   levDatum: string | null;
@@ -70,6 +73,10 @@ export type BonLijnItem = {
   besteld: number;
   vprijs: number;
   aprijs: number;
+  recupel?: number;
+  totaalRecupel?: number;
+  meerMin?: number;
+  afgehaald?: number;
   korting: number;
   btwKode: string;
   bedrag: number;
