@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { BarChart3, CalendarClock, ChevronRight, ClipboardList, Printer, Users } from "lucide-react";
+import { BarChart3, CalendarClock, ChevronRight, ClipboardList, Printer, Recycle, Users } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
 
@@ -49,6 +49,13 @@ const REPORTS = [
     description: "Factuurregels, omzet en marge volgens de V12-statistieklijst, filterbaar en exporteerbaar naar CSV.",
     href: "/rapportage/omzet-marge",
     icon: BarChart3,
+  },
+  {
+    key: "recupel-aangifte",
+    label: "Recupel-aangifte",
+    description: "Te storten en terug te vorderen Recupel per categorie met exacte totalen en CSV-export.",
+    href: "/rapportage/recupel-aangifte",
+    icon: Recycle,
   },
 ];
 
