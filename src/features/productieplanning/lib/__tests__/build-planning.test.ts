@@ -91,12 +91,12 @@ describe("fromKantoorplanning", () => {
           stempel: "O",
           datum: "2026-10-28",
           datumSoort: "leverdatum",
-          leverdatum: "2026-10-28",
+          levDatum: "2026-10-28",
           gewensteDeadline: "2026-10-24",
           tekeningStatus: "Tekening verstuurd",
           tekeningAkkoord: false,
-          plaatsingWijze: "Te plaatsen",
-          geblokkeerd: false,
+          tekeningVerstuurd: "2026-10-10",
+          overtijdInkoopRegels: 1,
         },
         {
           bonnr: 500,
@@ -107,12 +107,12 @@ describe("fromKantoorplanning", () => {
           stempel: "O",
           datum: "2026-10-24",
           datumSoort: "gewenste-deadline",
-          leverdatum: "2026-10-28",
+          levDatum: "2026-10-28",
           gewensteDeadline: "2026-10-24",
           tekeningStatus: "Tekening akkoord",
           tekeningAkkoord: true,
-          plaatsingWijze: null,
-          geblokkeerd: false,
+          tekeningVerstuurd: "2026-10-10",
+          overtijdInkoopRegels: 0,
         },
       ],
       inkoop: [
@@ -123,32 +123,36 @@ describe("fromKantoorplanning", () => {
           leverancier: "Alu NV",
           artnr: "PROF-1",
           omschrijving: "Profiel",
-          aantal: 12,
+          teLeveren: 12,
           datum: "2026-10-15",
           datumSoort: "inkoop-leverdatum",
-          teLaat: true,
+          gewijzigd: false,
+          overtijd: true,
           bonnr: 500,
           bonLijnnr: 1,
-          bonLeverdatum: "2026-10-28",
           klant: "Klant A",
-          impactOpOrder: true,
-          impactOpLak: true,
-          lakStatus: "Gevlagd lak",
+          projectDatum: "2026-10-12",
+          overschrijdtProject: true,
+          ambigueKoppeling: false,
+          lakImpact: true,
+          lakBehandeling: "RAL 9005",
         },
       ],
       productie: [
         {
           bonnr: 500,
           lijnnr: 3,
+          groepnr: null,
           klnr: 10,
           klant: "Klant A",
           artnr: "SAM-1",
           omschrijving: "Armatuur",
-          aantal: 5,
-          gereserveerd: 1,
+          teLeveren: 5,
           datum: "2026-10-28",
           datumSoort: "productie-leverdatum",
           stempel: "O",
+          lockId: "",
+          voorbewerking: true,
         },
       ],
       leveringen: [
@@ -163,8 +167,11 @@ describe("fromKantoorplanning", () => {
           datum: "2026-10-29",
           datumSoort: "verzending-datum",
           stempel: "O",
-          gevalideerd: true,
+          validatie: true,
           afgehaald: false,
+          compleet: true,
+          plaatsingWijze: null,
+          opm: "",
         },
       ],
       plaatsingen: [
@@ -177,8 +184,10 @@ describe("fromKantoorplanning", () => {
           referentie: "Project X",
           datum: "2026-11-03",
           datumSoort: "plaatsingsdatum",
+          plaatsingswijze: "Te plaatsen",
+          vrtgw: "",
+          medewerker: "",
           afgesloten: false,
-          plaatsingWijze: "Te plaatsen",
         },
       ],
     };
@@ -195,13 +204,15 @@ describe("fromKantoorplanning", () => {
 
     expect(inkoop.href).toBe("/bestellingen/9001");
     expect(inkoop.secondaryLink).toEqual({ label: "Bon 500", href: "/orders/500" });
+    expect(inkoop.aantal).toBe(12);
     expect(inkoop.labels?.map((l) => l.text)).toEqual([
       "Te laat",
       "Impact op order",
-      "Impact op lak (Gevlagd lak)",
+      "Impact op lak (RAL 9005)",
     ]);
 
     expect(prod.href).toBe("/orders/500");
+    expect(prod.aantal).toBe(5);
     expect(lev.href).toBe("/pakbonnen/700");
     expect(plaats.href).toBe("/plaatsingen/300");
   });

@@ -39,8 +39,8 @@ function formatDate(iso: string | null): string {
   return `${d}/${m}/${y}`;
 }
 
-function formatQty(value: number | null): string {
-  if (value === null) return DASH;
+function formatQty(value: number | null | undefined): string {
+  if (value === null || value === undefined) return DASH;
   return value.toLocaleString("nl-BE", { minimumFractionDigits: 0, maximumFractionDigits: 2 });
 }
 

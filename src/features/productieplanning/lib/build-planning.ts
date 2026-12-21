@@ -178,11 +178,11 @@ function mapKlantorder(item: KantoorplanningKlantorderItem): PlanningEntry {
       tone: item.tekeningAkkoord ? "default" : "warning",
     });
   }
-  if (item.plaatsingWijze) {
-    labels.push({ text: item.plaatsingWijze, tone: "muted" });
-  }
-  if (item.geblokkeerd) {
-    labels.push({ text: "Geblokkeerd", tone: "warning" });
+  if (item.overtijdInkoopRegels > 0) {
+    labels.push({
+      text: `${item.overtijdInkoopRegels} inkoop te laat`,
+      tone: "warning",
+    });
   }
   return {
     key: `klantorder|${item.bonnr}|${item.groepnr ?? ""}|${item.datumSoort}`,
@@ -192,8 +192,8 @@ function mapKlantorder(item: KantoorplanningKlantorderItem): PlanningEntry {
     klant: item.klant,
     artnr: item.referentie || `Bon ${item.bonnr}`,
     omschrijving:
-      item.datumSoort === "gewenste-deadline" && item.leverdatum
-        ? `Beloofde leverdatum: ${item.leverdatum}`
+      item.datumSoort === "gewenste-deadline" && item.levDatum
+        ? `Beloofde leverdatum: ${item.levDatum}`
         : item.gewensteDeadline && item.gewensteDeadline !== item.datum
           ? `Gewenste deadline: ${item.gewensteDeadline}`
           : "",
@@ -210,17 +210,20 @@ function mapKlantorder(item: KantoorplanningKlantorderItem): PlanningEntry {
 
 function mapInkoop(item: KantoorplanningInkoopItem): PlanningEntry {
   const labels: PlanningLabel[] = [];
-  if (item.teLaat) {
+  if (item.overtijd) {
     labels.push({ text: "Te laat", tone: "warning" });
   }
-  if (item.impactOpOrder) {
+  if (item.overschrijdtProject) {
     labels.push({ text: "Impact op order", tone: "warning" });
   }
-  if (item.impactOpLak) {
+  if (item.lakImpact) {
     labels.push({
-      text: item.lakStatus ? `Impact op lak (${item.lakStatus})` : "Impact op lak",
+      text: item.lakBehandeling ? `Impact op lak (${item.lakBehandeling})` : "Impact op lak",
       tone: "warning",
     });
+  }
+  if (item.ambigueKoppeling) {
+    labels.push({ text: "Ambigue koppeling", tone: "muted" });
   }
   return {
     key: `inkoop|${item.ordnr}|${item.lijnnr}`,
@@ -230,7 +233,7 @@ function mapInkoop(item: KantoorplanningInkoopItem): PlanningEntry {
     klant: item.leverancier || item.klant,
     artnr: item.artnr,
     omschrijving: item.klant ? `${item.omschrijving} · Klant: ${item.klant}` : item.omschrijving,
-    aantal: item.aantal,
+    aantal: item.teLeveren ?? null,
     datum: item.datum,
     datumSoort: item.datumSoort,
     href: `/bestellingen/${item.ordnr}`,
@@ -244,18 +247,21 @@ function mapInkoop(item: KantoorplanningInkoopItem): PlanningEntry {
 
 function mapProductie(item: KantoorplanningProductieItem): PlanningEntry {
   const labels: PlanningLabel[] = [];
-  if (item.gereserveerd !== null && item.gereserveerd > 0) {
-    labels.push({ text: `Gereserveerd: ${item.gereserveerd}`, tone: "muted" });
+  if (item.voorbewerking) {
+    labels.push({ text: "Voorbewerking", tone: "muted" });
+  }
+  if (item.lockId) {
+    labels.push({ text: `Lock: ${item.lockId}`, tone: "warning" });
   }
   return {
     key: `productie|${item.bonnr}|${item.lijnnr}`,
     afdeling: "productie",
     bonnr: item.bonnr,
-    groepnr: null,
+    groepnr: item.groepnr ?? null,
     klant: item.klant,
     artnr: item.artnr,
     omschrijving: item.omschrijving,
-    aantal: item.aantal,
+    aantal: item.teLeveren ?? null,
     datum: item.datum,
     datumSoort: item.datumSoort,
     href: `/orders/${item.bonnr}`,
@@ -272,8 +278,9 @@ function mapLevering(item: KantoorplanningLeveringItem): PlanningEntry {
     text: item.subBron === "pakbon" ? "Pakbon" : "Afleveringsnota",
     tone: "muted",
   });
-  if (item.gevalideerd) labels.push({ text: "Gevalideerd", tone: "default" });
+  if (item.validatie) labels.push({ text: "Gevalideerd", tone: "default" });
   if (item.afgehaald) labels.push({ text: "Afgehaald", tone: "default" });
+  if (item.compleet) labels.push({ text: "Compleet", tone: "muted" });
 
   const href =
     item.subBron === "pakbon" && item.paknr
@@ -343,7 +350,7 @@ function mapPlaatsing(item: KantoorplanningPlaatsingItem): PlanningEntry {
     groepnr: null,
     klant: item.klant,
     artnr: item.referentie || referentieLabel,
-    omschrijving: item.plaatsingWijze ?? "",
+    omschrijving: item.plaatsingswijze ?? "",
     aantal: null,
     datum: item.datum,
     datumSoort: item.datumSoort,

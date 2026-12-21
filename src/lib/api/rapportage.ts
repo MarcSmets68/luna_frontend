@@ -494,12 +494,12 @@ export type KantoorplanningKlantorderItem = {
   stempel: string;
   datum: string | null;
   datumSoort: "leverdatum" | "gewenste-deadline" | string;
-  leverdatum: string | null;
+  levDatum: string | null;
   gewensteDeadline: string | null;
   tekeningStatus: string | null;
   tekeningAkkoord: boolean;
-  plaatsingWijze: string | null;
-  geblokkeerd: boolean;
+  tekeningVerstuurd: string | null;
+  overtijdInkoopRegels: number;
 };
 
 export type KantoorplanningInkoopItem = {
@@ -509,31 +509,35 @@ export type KantoorplanningInkoopItem = {
   leverancier: string;
   artnr: string;
   omschrijving: string;
-  aantal: number | null;
+  teLeveren: number | null;
   datum: string | null;
   datumSoort: "inkoop-leverdatum" | string;
-  teLaat: boolean;
+  gewijzigd: boolean;
+  overtijd: boolean;
   bonnr: number | null;
   bonLijnnr: number | null;
-  bonLeverdatum: string | null;
   klant: string;
-  impactOpOrder: boolean;
-  impactOpLak: boolean;
-  lakStatus: string | null;
+  projectDatum: string | null;
+  overschrijdtProject: boolean;
+  ambigueKoppeling: boolean;
+  lakImpact: boolean;
+  lakBehandeling: string | null;
 };
 
 export type KantoorplanningProductieItem = {
   bonnr: number;
   lijnnr: number;
+  groepnr: number | null;
   klnr: number | null;
   klant: string;
   artnr: string;
   omschrijving: string;
-  aantal: number | null;
-  gereserveerd: number | null;
+  teLeveren: number | null;
   datum: string | null;
   datumSoort: "productie-leverdatum" | string;
   stempel: string;
+  lockId: string;
+  voorbewerking: boolean;
 };
 
 export type KantoorplanningLeveringItem = {
@@ -547,8 +551,11 @@ export type KantoorplanningLeveringItem = {
   datum: string | null;
   datumSoort: "verzending-datum" | "pakbon-datum" | "afleveringsnota-datum" | string;
   stempel: string;
-  gevalideerd: boolean;
+  validatie: boolean;
   afgehaald: boolean;
+  compleet: boolean;
+  plaatsingWijze: string | null;
+  opm: string;
 };
 
 export type KantoorplanningPlaatsingItem = {
@@ -560,8 +567,10 @@ export type KantoorplanningPlaatsingItem = {
   referentie: string;
   datum: string | null;
   datumSoort: "plaatsingsdatum" | "plaatsing-dossierdatum" | "te-plaatsen-bondatum" | string;
+  plaatsingswijze: string | null;
+  vrtgw: string;
+  medewerker: string;
   afgesloten: boolean;
-  plaatsingWijze: string | null;
 };
 
 export type KantoorplanningOverzicht = {
