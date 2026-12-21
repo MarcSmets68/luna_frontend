@@ -551,7 +551,7 @@ export function OfferteLijnenEditor(props: OfferteLijnenEditorProps) {
       try {
         const lijn = latestPersistedLines.current.get(lijnnr);
         const next = lijn ? { ...lijn, ...patch } : undefined;
-        const priced = next && ("aantal" in patch || "verkoopprijs" in patch || "korting" in patch || "btwKode" in patch)
+        const priced = next && ("aantal" in patch || "verkoopprijs" in patch || "korting" in patch)
           ? await berekenRegel(pricingContext, { ...next, vprijs: next.verkoopprijs, aprijs: next.aankoopprijs, totaalRecupel: undefined, handmatigeKorting: true })
           : undefined;
         const updated = await updateOfflijn(props.offnr, props.versie, lijnnr, priced ? {

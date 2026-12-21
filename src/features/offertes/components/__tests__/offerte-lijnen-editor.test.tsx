@@ -203,6 +203,19 @@ describe("OfferteLijnenEditor - local mode", () => {
 });
 
 describe("OfferteLijnenEditor - persisted mode", () => {
+  it("does not overwrite a stored manual amount when only the VAT code changes", async () => {
+    const user = userEvent.setup();
+    const lijn = makeOfflijn({ aantal: 2, verkoopprijs: 25, korting: 0, bedrag: 47, btwKode: "3" });
+    updateOfflijnMock.mockResolvedValue({ ...lijn, btwKode: "1" });
+    render(<PersistedHarness lijn={lijn} />);
+    await user.click(screen.getByRole("button", { expanded: false }));
+    const vat = screen.getByLabelText("BTW-kode");
+    await user.clear(vat);
+    await user.type(vat, "1");
+    await user.tab();
+    await waitFor(() => expect(updateOfflijnMock).toHaveBeenCalledWith(100, 1, lijn.lijnnr, { btwKode: "1" }));
+  });
+
   it("highlights column-title rows including their sticky actions cell", () => {
     const columnTitle = makeOfflijn({ kolomtitel: true });
     const title = makeOfflijn({ lijnnr: 20, artnr: "K00" });
