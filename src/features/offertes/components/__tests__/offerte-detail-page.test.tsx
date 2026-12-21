@@ -6,6 +6,9 @@ import type { OfferteItem, OfflijnItem } from "@/lib/api-client";
 import { confirmNavigation } from "@/lib/unsaved-changes";
 
 const refreshMock = vi.fn();
+vi.mock("@/lib/api/pricing", async () => ({
+  berekenFormulier: (await import("@/lib/api/__tests__/pricing-fixture")).pricingFixture,
+}));
 const searchParamsMock = vi.fn(() => new URLSearchParams());
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh: refreshMock, push: pushMock }),
@@ -399,7 +402,7 @@ describe("OfferteDetailPage", () => {
       } else {
         await userEvent.click(screen.getAllByRole("button", { name: "Omhoog" })[1]);
       }
-      expect(updateOfflijnMock).toHaveBeenCalledTimes(mutation === "update" ? 2 : 1);
+      await waitFor(() => expect(updateOfflijnMock).toHaveBeenCalledTimes(mutation === "update" ? 2 : 1));
       if (mutation === "add") expect(createOfflijnMock).toHaveBeenCalledTimes(1);
       if (mutation === "delete") expect(deleteOfflijnMock).toHaveBeenCalledTimes(1);
       if (mutation === "reorder") expect(reorderOfflijnMock).toHaveBeenCalledTimes(1);

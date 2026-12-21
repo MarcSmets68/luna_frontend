@@ -1,8 +1,9 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { OfferteCreatePage } from "../offerte-create-page";
 import type { KlantItem } from "@/lib/api-client";
+import { berekenFormulier } from "@/lib/api/pricing";
 
 const pushMock = vi.fn();
 vi.mock("next/navigation", () => ({
@@ -51,7 +52,90 @@ beforeEach(() => {
   sessionStorage.clear();
 });
 
+vi.mock("@/lib/api/pricing", async () => ({
+  berekenFormulier: vi.fn((await import("@/lib/api/__tests__/pricing-fixture")).pricingFixture),
+}));
+
 describe("OfferteCreatePage", () => {
+  it("saves the optional K3 line returned by the pricing service", async () => {
+    const user = userEvent.setup();
+    createOfferteMock.mockResolvedValue({ offnr: 999, versie: 1 });
+    createOfflijnMock.mockResolvedValue({ lijnnr: 10 });
+    render(<OfferteCreatePage klant={mockKlant} />);
+
+    await user.selectOptions(screen.getByLabelText("Kortingstype"), "K3");
+    await user.type(screen.getByLabelText("Korting bedrag"), "25");
+    await user.click(screen.getByRole("button", { name: "+ Kortingsregel" }));
+    expect(await screen.findByText("Kortingsregel KORTING: -25")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Opslaan" }));
+
+    await waitFor(() => expect(createOfflijnMock).toHaveBeenCalledWith(999, 1, expect.objectContaining({
+      artnr: "KORTING", aantal: -1, teLeveren: -1, verkoopprijs: 25, bedrag: -25, btwKode: "3",
+    })));
+  });
+
+  it("includes a manual quote amount in both the totals and the saved line", async () => {
+    const user = userEvent.setup();
+    createOfferteMock.mockResolvedValue({ offnr: 999, versie: 1 });
+    createOfflijnMock.mockResolvedValue({ lijnnr: 10 });
+    render(<OfferteCreatePage klant={mockKlant} />);
+
+    await user.type(screen.getByLabelText("Artnr nieuwe lijn"), "ABC");
+    await user.clear(screen.getByLabelText("Aantal nieuwe lijn"));
+    await user.type(screen.getByLabelText("Aantal nieuwe lijn"), "2");
+    await user.clear(screen.getByLabelText("Vprijs nieuwe lijn"));
+    await user.type(screen.getByLabelText("Vprijs nieuwe lijn"), "25");
+    const amount = screen.getByLabelText("Bedrag nieuwe lijn");
+    await user.clear(amount);
+    await user.type(amount, "47");
+    await user.click(screen.getByRole("button", { name: "Lijn toevoegen" }));
+    expect(await screen.findByLabelText("Bedrag lijn 10")).toHaveValue(47);
+    await user.click(screen.getByRole("button", { name: "Opslaan" }));
+
+    await waitFor(() => expect(createOfflijnMock).toHaveBeenCalledWith(999, 1, expect.objectContaining({ bedrag: 47 })));
+    expect(createOfferteMock).toHaveBeenCalledWith(expect.objectContaining({ bedrag: 47 }));
+  });
+
+  it("keeps the amount typed while the new article lookup is pending", async () => {
+    const user = userEvent.setup();
+    const article = { artnr: "ABC", verkoopprijs: 25, aankoopprijs: 15, omschrijvingNl: "Article", omschrijvingFr: "" };
+    let resolveLookup!: (value: typeof article) => void;
+    getArtikelMock.mockReturnValue(new Promise((resolve) => { resolveLookup = resolve; }));
+    render(<OfferteCreatePage klant={mockKlant} />);
+
+    await user.type(screen.getByLabelText("Artnr nieuwe lijn"), "abc");
+    const amount = screen.getByLabelText("Bedrag nieuwe lijn");
+    await user.clear(amount);
+    await user.type(amount, "47");
+    await act(async () => resolveLookup(article));
+    expect(amount).toHaveValue(47);
+    await user.click(screen.getByRole("button", { name: "Lijn toevoegen" }));
+    expect(await screen.findByLabelText("Bedrag lijn 10")).toHaveValue(47);
+  });
+
+  it("does not restore a deleted quote line when a pending add is priced", async () => {
+    const user = userEvent.setup();
+    render(<OfferteCreatePage klant={mockKlant} />);
+    const artnr = screen.getByLabelText("Artnr nieuwe lijn");
+    const add = screen.getByRole("button", { name: "Lijn toevoegen" });
+    await user.type(artnr, "FIRST");
+    await user.click(add);
+    await screen.findByLabelText("Artnr lijn 10");
+    await user.type(artnr, "SECOND");
+    const pricing = vi.mocked(berekenFormulier);
+    const fixture = pricing.getMockImplementation()!;
+    let finishPricing!: () => void;
+    pricing.mockImplementationOnce((...args) => new Promise((resolve) => {
+      finishPricing = () => resolve(fixture(...args));
+    }));
+    await user.click(add);
+    await waitFor(() => expect(finishPricing).toBeDefined());
+    await user.click(screen.getByRole("button", { name: "Verwijder lijn 10" }));
+    finishPricing();
+    await waitFor(() => expect(screen.getByLabelText("Artnr lijn 10")).toHaveValue("SECOND"));
+    expect(screen.queryByDisplayValue("FIRST")).not.toBeInTheDocument();
+  });
+
   it("waits for a submitted line before allowing the document to save", async () => {
     const user = userEvent.setup();
     let resolveLookup!: (value: null) => void;

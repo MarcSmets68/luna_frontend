@@ -1,4 +1,5 @@
 import { request, pathSegment } from "./http";
+import type { Kortingstype } from "./pricing";
 
 export type OfferteItem = {
   offnr: number;
@@ -14,6 +15,12 @@ export type OfferteItem = {
   btw: number;
   offgroep: string;
   soort: string;
+  typeKorting?: Kortingstype;
+  korting?: number;
+  kortBedrag?: number;
+  kortKont?: number;
+  btwReg?: number;
+  creatieDatum?: string | null;
   // Raw offerte status code (e.g. "O" = open/overdraagbaar, "D" = omgezet
   // naar order) - drives whether "Omzetten naar Order" is enabled. See
   // docs/backend/offerte-conversie.md.
@@ -83,6 +90,10 @@ export type OfflijnItem = {
   bedrag: number;
   bruto: number;
   aankoopprijs: number;
+  recupel?: number;
+  totaalRecupel?: number;
+  meerMin?: number;
+  variante?: boolean;
   opm: string;
   bestellen: boolean;
   blokkeren: boolean;
@@ -189,8 +200,9 @@ export type OmzettenNaarOrderResult = {
 export async function omzettenNaarOrder(
   offnr: number,
   versie: number,
+  herprijs?: boolean,
 ): Promise<OmzettenNaarOrderResult> {
-  return request<OmzettenNaarOrderResult>("POST", `/offerte/${pathSegment(offnr)}/${pathSegment(versie)}/omzetten-naar-order`, { body: {} });
+  return request<OmzettenNaarOrderResult>("POST", `/offerte/${pathSegment(offnr)}/${pathSegment(versie)}/omzetten-naar-order`, { body: { herprijs } });
 }
 
 export type CreateOfflijnPayload = Partial<

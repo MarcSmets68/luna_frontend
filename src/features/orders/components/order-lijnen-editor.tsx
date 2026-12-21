@@ -15,7 +15,9 @@ import {
 import { cn } from "@/lib/utils";
 import { useUnsavedChanges } from "@/lib/unsaved-changes";
 import { getArtikel } from "@/lib/api-client";
-import { calculateLineAmount } from "@/lib/line-amount";
+import { berekenRegel } from "@/lib/form-price-line";
+import type { PrijsContext } from "@/lib/api/pricing";
+import { useFormPricing } from "@/components/form-pricing";
 import {
   TITLE_LINE_TEXT_CLASS,
   classifyLineKind,
@@ -38,16 +40,21 @@ export type LocalLijn = {
   subtotaal: boolean;
   kolomtitel: boolean;
   infolijn: boolean;
+  aprijs?: number;
+  prijsInclusiefBtw?: boolean;
+  handmatigePrijs?: boolean;
+  vastBedrag?: boolean;
 };
 
 type LineFields = Omit<LocalLijn, "clientId">;
 
 function applyLinePatch<T extends LineFields>(line: T, patch: Partial<LineFields>): T {
-  const next = { ...line, ...patch };
-  if ("aantal" in patch || "vprijs" in patch || "korting" in patch) {
-    next.bedrag = calculateLineAmount(next.aantal, next.vprijs, next.korting);
-  }
-  return next;
+  return {
+    ...line,
+    ...patch,
+    ...("bedrag" in patch ? { vastBedrag: true } :
+      ("aantal" in patch || "vprijs" in patch || "korting" in patch || "artnr" in patch) ? { vastBedrag: false } : {}),
+  };
 }
 
 const NEW_LINE_TYPE_OPTIONS: { value: LineKind; label: string }[] = [
@@ -96,13 +103,20 @@ export function OrderLijnenEditor({
   lijnen,
   onChange,
   onAddPendingChange,
+  pricingContext = { document: "bon" },
+  pricingBedragen,
 }: {
   lijnen: LocalLijn[];
-  onChange: (lijnen: LocalLijn[]) => void;
+  onChange: React.Dispatch<React.SetStateAction<LocalLijn[]>>;
   onAddPendingChange?: (pending: boolean) => void;
+  pricingContext?: PrijsContext;
+  pricingBedragen?: readonly number[];
 }) {
   const [newLineKind, setNewLineKind] = useState<LineKind>("artikel");
   const [newLineFields, setNewLineFields] = useState<LineFields>(emptyLineFields());
+  const [priceError, setPriceError] = useState<string>();
+  const newPrice = useFormPricing(pricingContext, [newLineFields],
+    newLineKind === "artikel" && newLineFields.artnr !== "");
   const lineIdPrefix = useId();
   const nextLineId = useRef(0);
   const pendingNewArticle = useRef<Promise<Partial<LineFields> | null> | null>(null);
@@ -168,16 +182,23 @@ export function OrderLijnenEditor({
       const patch = pending && newLineKind === "artikel" ? await pending : null;
       const fields = patch ? applyLinePatch(newLineFields, patch) : newLineFields;
       const flags = flagsForLineKind(newLineKind);
+      const priced = newLineKind === "artikel" && fields.artnr
+        ? await berekenRegel(pricingContext, fields)
+        : undefined;
       const newLijn: LocalLijn = {
         clientId: `${lineIdPrefix}-${++nextLineId.current}`,
         ...emptyLineFields(),
         ...fields,
         ...flags,
+        ...(priced ? { bedrag: priced.bedrag, vprijs: priced.vprijs, prijsInclusiefBtw: false } : {}),
         artnr: flags.artnr ?? fields.artnr,
       };
-      onChange([...lijnen, newLijn]);
+      onChange((latest) => [...latest, newLijn]);
       setNewLineFields(emptyLineFields());
       setNewLineKind("artikel");
+      setPriceError(undefined);
+    } catch (e) {
+      setPriceError(e instanceof Error ? e.message : "Prijsberekening mislukt.");
     } finally {
       addingLine.current = false;
       onAddPendingChange?.(false);
@@ -214,6 +235,7 @@ export function OrderLijnenEditor({
 
   return (
     <div>
+      {priceError && <p role="alert" className="mb-3 text-sm text-destructive">{priceError}</p>}
       <Table density="compact" className="md:[&_input]:h-8 md:[&_input]:text-[13px] md:[&_select]:text-[13px]">
         <TableHeader>
           <TableRow>
@@ -372,7 +394,7 @@ export function OrderLijnenEditor({
                 <TableCell>
                   <Input
                     type="number"
-                    value={row.fields.bedrag}
+                    value={row.fields.vastBedrag ? row.fields.bedrag : pricingBedragen?.[row.displayLijnnr / 10 - 1] ?? row.fields.bedrag}
                     onChange={(e) => row.onFieldChange({ bedrag: Number(e.target.value) })}
                     aria-label={`Bedrag lijn ${row.displayLijnnr}`}
                     className="w-24"
@@ -473,6 +495,8 @@ export function OrderLijnenEditor({
                     aria-label="Vprijs nieuwe lijn"
                     className="w-24"
                   />
+                  <label className="whitespace-nowrap"><input type="checkbox" checked={!!newLineFields.prijsInclusiefBtw}
+                    onChange={(e) => setNewLineFields((prev) => ({ ...prev, prijsInclusiefBtw: e.target.checked }))} /> Inclusief BTW</label>
                 </TableCell>
                 <TableCell>
                   <Input
@@ -498,9 +522,9 @@ export function OrderLijnenEditor({
                 <TableCell>
                   <Input
                     type="number"
-                    value={newLineFields.bedrag}
+                    value={newLineFields.vastBedrag ? newLineFields.bedrag : newPrice?.result?.regels[0]?.bedrag ?? newLineFields.bedrag}
                     onChange={(e) =>
-                      setNewLineFields((prev) => ({ ...prev, bedrag: Number(e.target.value) }))
+                      setNewLineFields((prev) => applyLinePatch(prev, { bedrag: Number(e.target.value) }))
                     }
                     aria-label="Bedrag nieuwe lijn"
                     className="w-24"
