@@ -210,12 +210,12 @@ function WeekSection({ group, overviewHref }: { group: PlanningWeekGroup; overvi
       <Table className="min-w-[960px] table-fixed">
         <TableHeader>
           <TableRow>
-            <TableHead className="w-[130px]">Datum / soort</TableHead>
-            <TableHead className="w-[115px]">Bron</TableHead>
+            <TableHead className="w-[125px]">Datum / soort</TableHead>
+            <TableHead className="w-[135px]">Bron</TableHead>
             <TableHead className="w-[155px]">Document</TableHead>
-            <TableHead className="w-[18%]">Relatie</TableHead>
+            <TableHead className="w-[17%]">Relatie</TableHead>
             <TableHead>Artikel / omschrijving</TableHead>
-            <TableHead className="w-[80px] text-right">Aantal</TableHead>
+            <TableHead className="w-[75px] text-right">Aantal</TableHead>
             <TableHead className="w-[21%]">Labels / status</TableHead>
           </TableRow>
         </TableHeader>
