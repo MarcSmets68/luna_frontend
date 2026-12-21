@@ -180,7 +180,7 @@ export type RecupelSectie = {
 export type RecupelAangifteResponse =
   | {
       exactTotaal: true;
-      waarschuwingen: [];
+      waarschuwingen: string[];
       munt: string;
       storten: RecupelSectie;
       vorderen: RecupelSectie;

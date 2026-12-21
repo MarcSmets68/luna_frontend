@@ -153,6 +153,25 @@ describe("Recupel-aangifte", () => {
     expect(() => csv.buildRecupelAangifteCsv(blocked)).toThrow(/onvolledig/);
   });
 
+  it("shows non-blocking missing-voorzetsel warnings while keeping totals and CSV export enabled", async () => {
+    const withSkipped: api.RecupelAangifteResponse = {
+      ...exact,
+      waarschuwingen: [
+        "Voorzetsel niet gevonden voor artikel blanco (document 2280077, regel 10) - artikel niet verwerkt (zoals V12).",
+        "Voorzetsel niet gevonden voor artikel REC.LAMPEN (document 2280191, regel 20) - artikel niet verwerkt (zoals V12).",
+      ],
+    };
+    vi.spyOn(api, "getRecupelAangifte").mockResolvedValue(withSkipped);
+    render(<RecupelAangiftePage />);
+    submitPeriod();
+
+    expect(await screen.findByText("0,20 EUR")).toBeVisible();
+    const note = screen.getByRole("note", { name: "Overgeslagen regels zonder voorzetsel" });
+    expect(note).toHaveTextContent("document 2280077, regel 10");
+    expect(note).toHaveTextContent("REC.LAMPEN");
+    expect(screen.getByRole("button", { name: "Exporteren (CSV)" })).toBeEnabled();
+  });
+
   it("exports signed creditnota rows, category subtotals and netto without formula injection", () => {
     const output = csv.buildRecupelAangifteCsv(exact);
     expect(output).toContain('Te storten;1.1;Verlichtingstoestellen;IMP/100;"LED; ""armatuur""";Creditnota;2280324;2026-12-02;BE;42;\'=Klant BE;EUR;-1.0000000000;-0.2000000000');
