@@ -166,8 +166,8 @@ export function OfferteCreatePage({ klant }: { klant: KlantItem }) {
           }
           continue;
         }
-        // eslint-disable-next-line @typescript-eslint/no-unused-vars -- destructured only to strip clientId from the payload
-        const { clientId, ...rest } = lijn;
+        // eslint-disable-next-line @typescript-eslint/no-unused-vars -- strip draft-only fields from the payload
+        const { clientId, vastBedrag, ...rest } = lijn;
         try {
           await createOfflijn(created.offnr, created.versie, priced ? {
             ...rest, verkoopprijs: priced.vprijs, aankoopprijs: priced.aprijs,

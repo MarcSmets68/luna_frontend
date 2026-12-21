@@ -73,6 +73,28 @@ describe("OfferteCreatePage", () => {
     })));
   });
 
+  it("includes a manual quote amount in both the totals and the saved line", async () => {
+    const user = userEvent.setup();
+    createOfferteMock.mockResolvedValue({ offnr: 999, versie: 1 });
+    createOfflijnMock.mockResolvedValue({ lijnnr: 10 });
+    render(<OfferteCreatePage klant={mockKlant} />);
+
+    await user.type(screen.getByLabelText("Artnr nieuwe lijn"), "ABC");
+    await user.clear(screen.getByLabelText("Aantal nieuwe lijn"));
+    await user.type(screen.getByLabelText("Aantal nieuwe lijn"), "2");
+    await user.clear(screen.getByLabelText("Vprijs nieuwe lijn"));
+    await user.type(screen.getByLabelText("Vprijs nieuwe lijn"), "25");
+    const amount = screen.getByLabelText("Bedrag nieuwe lijn");
+    await user.clear(amount);
+    await user.type(amount, "47");
+    await user.click(screen.getByRole("button", { name: "Lijn toevoegen" }));
+    expect(await screen.findByLabelText("Bedrag lijn 10")).toHaveValue(47);
+    await user.click(screen.getByRole("button", { name: "Opslaan" }));
+
+    await waitFor(() => expect(createOfflijnMock).toHaveBeenCalledWith(999, 1, expect.objectContaining({ bedrag: 47 })));
+    expect(createOfferteMock).toHaveBeenCalledWith(expect.objectContaining({ bedrag: 47 }));
+  });
+
   it("waits for a submitted line before allowing the document to save", async () => {
     const user = userEvent.setup();
     let resolveLookup!: (value: null) => void;
