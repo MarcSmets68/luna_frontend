@@ -78,6 +78,10 @@ export async function getLakproductieItems(): Promise<LakproductieItem[]> {
   return data.items;
 }
 
+export function getLakproductieExport(): Promise<Blob> {
+  return request("GET", "/lakproduktie/export", { responseType: "csv" });
+}
+
 export type LakorderOpvolgingBron = {
   bonnr: number;
   blijnnr: number;

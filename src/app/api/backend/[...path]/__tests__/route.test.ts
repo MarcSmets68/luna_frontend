@@ -96,6 +96,25 @@ describe("/api/backend proxy route", () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
+  it("forwards lakexport as a private CSV attachment and blocks writes", async () => {
+    const path = "/lakproduktie/export";
+    const headers = { cookie: "luna.auth.token=abc", accept: "text/csv" };
+    const csv = Uint8Array.from('"Bonnr";"PréProductie"\r\n', (c) => c.charCodeAt(0));
+    fetchMock.mockResolvedValueOnce(new Response(csv, { headers: {
+      "content-type": "text/csv; charset=iso-8859-15",
+      "content-disposition": "attachment; filename=LakProductie.csv",
+    } }));
+    const response = await GET(request(path, { headers }));
+    expect(response.headers.get("content-type")).toBe("text/csv; charset=iso-8859-15");
+    expect(response.headers.get("content-disposition")).toBe("attachment; filename=LakProductie.csv");
+    expect(response.headers.get("cache-control")).toBe("private, no-store");
+    expect(new Uint8Array(await response.arrayBuffer())).toEqual(csv);
+    expect(sent()[0]).toBe(`${BACKEND}${path}`);
+    expect(sent()[1].headers).toEqual({ accept: "text/csv", "X-Auth-Token": "abc" });
+    await expect(POST(request(path, { method: "POST", headers }))).resolves.toHaveProperty("status", 405);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
   it("forwards only the exact same-origin finalisation POST for an order confirmation", async () => {
     const path = "/documenten/orderbevestiging/123/definitief";
     const headers = { cookie: "luna.auth.token=abc", origin: "http://localhost:3000" };
