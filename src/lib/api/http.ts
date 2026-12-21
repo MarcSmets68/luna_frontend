@@ -62,7 +62,7 @@ export type RequestOptions = {
 export async function request(
   method: "GET",
   path: string,
-  options: RequestOptions & { responseType: "zip" },
+  options: RequestOptions & { responseType: "zip" | "csv" },
 ): Promise<Blob>;
 export async function request<T>(
   method: HttpMethod,
@@ -77,7 +77,7 @@ export async function request<T>(
 export async function request<T>(
   method: HttpMethod,
   path: string,
-  options: RequestOptions & { responseType?: "zip" } = {},
+  options: RequestOptions & { responseType?: "zip" | "csv" } = {},
 ): Promise<T | Blob | null> {
   const hasBody = method === "POST" || method === "PUT";
 
@@ -93,7 +93,8 @@ export async function request<T>(
   const init: RequestInit & { next?: RequestOptions["next"] } = {
     method,
     headers: {
-      Accept: options.responseType === "zip" ? "application/zip" : "application/json",
+      Accept: options.responseType === "zip" ? "application/zip"
+        : options.responseType === "csv" ? "text/csv" : "application/json",
       ...(hasBody ? { "Content-Type": "application/json" } : {}),
       ...(cookieToken ? { [AUTH_HEADER]: cookieToken } : {}),
       ...options.headers,
@@ -127,6 +128,12 @@ export async function request<T>(
   if (options.responseType === "zip") {
     if (response.headers.get("content-type")?.split(";")[0].trim() !== "application/zip") {
       throw new ApiError(response.status, "De server gaf geen ZIP-bestand terug.");
+    }
+    return response.blob();
+  }
+  if (options.responseType === "csv") {
+    if (response.headers.get("content-type")?.split(";")[0].trim() !== "text/csv") {
+      throw new ApiError(response.status, "De server gaf geen CSV-bestand terug.");
     }
     return response.blob();
   }

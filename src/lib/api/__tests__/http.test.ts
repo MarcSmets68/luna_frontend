@@ -32,6 +32,24 @@ describe("request", () => {
     vi.unstubAllEnvs();
   });
 
+  it("returns the original CSV blob and requests text/csv", async () => {
+    const csv = Uint8Array.from('"Artnr";"Omschrijving"\r\n"TEST";"Échantillon; ""blanc"""\r\n', (c) => c.charCodeAt(0));
+    const fetchMock = mockFetch(new Response(csv, { headers: { "content-type": "text/csv; charset=iso-8859-15" } }));
+    const result = await request("GET", "/lakproduktie/export", { responseType: "csv" });
+    expect(new Uint8Array(await result.arrayBuffer())).toEqual(csv);
+    expect(fetchMock).toHaveBeenCalledWith(`${BASE}/lakproduktie/export`, {
+      method: "GET",
+      headers: { Accept: "text/csv" },
+      cache: "no-store",
+    });
+  });
+
+  it("rejects a successful response with the wrong content type for CSV", async () => {
+    mockFetch(new Response("{}", { headers: { "content-type": "application/json" } }));
+    await expect(request("GET", "/lakproduktie/export", { responseType: "csv" }))
+      .rejects.toThrow("De server gaf geen CSV-bestand terug.");
+  });
+
   it("GET sends Accept and cache no-store, without body or Content-Type", async () => {
     const fetchMock = mockFetch(json({ ok: true }));
     await expect(request("GET", "/x")).resolves.toEqual({ ok: true });

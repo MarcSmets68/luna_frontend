@@ -97,6 +97,8 @@ async function forward(request: NextRequest): Promise<NextResponse> {
   }
 
   const isRead = request.method === "GET" || request.method === "HEAD";
+  const isLakexport = path === "/lakproduktie/export";
+  if (!isRead && isLakexport) return json(405, "Gebruik GET voor de lakexport.");
   const isDocumentAction = request.method === "POST" &&
     (/^\/documenten\/(orderbevestiging|verzendnota|factuur)\/[1-9]\d{0,9}\/definitief$/.test(path) ||
       /^\/documenten\/afkeurrapport\/[1-9]\d{0,9}\/boeken$/.test(path) ||
@@ -122,12 +124,14 @@ async function forward(request: NextRequest): Promise<NextResponse> {
     body: isRead ? undefined : await request.text(),
     cache: "no-store",
   });
+  const attachment = isLakexport ? upstream.headers.get("content-disposition") : null;
 
   const response = new NextResponse(upstream.body, {
     status: upstream.status,
     headers: {
       "content-type": upstream.headers.get("content-type") ?? "application/json",
-      ...(path.startsWith("/documenten/") || path === "/factuur/boekhoudexport"
+      ...(attachment ? { "content-disposition": attachment } : {}),
+      ...(path.startsWith("/documenten/") || path === "/factuur/boekhoudexport" || isLakexport
         ? { "cache-control": "private, no-store" } : {}),
     },
   });
