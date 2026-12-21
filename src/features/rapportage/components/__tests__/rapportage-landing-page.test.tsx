@@ -42,6 +42,14 @@ describe("RapportageLandingPage", () => {
       .toHaveAttribute("href", "/rapportage/omzet-marge");
   });
 
+  it("links to Reservaties and Inventarisverschillen", () => {
+    render(<RapportageLandingPage />);
+    expect(screen.getByRole("link", { name: /^Reservaties/ }))
+      .toHaveAttribute("href", "/rapportage/reservaties");
+    expect(screen.getByRole("link", { name: /^Inventarisverschillen/ }))
+      .toHaveAttribute("href", "/rapportage/inventarisverschillen");
+  });
+
   it("links to Recupel-aangifte", () => {
     render(<RapportageLandingPage />);
     expect(screen.getByRole("link", { name: /Recupel-aangifte/ }))

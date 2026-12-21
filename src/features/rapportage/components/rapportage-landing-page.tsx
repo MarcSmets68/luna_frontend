@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { BarChart3, CalendarClock, ChevronRight, ClipboardList, Printer, Recycle, Users } from "lucide-react";
+import { BarChart3, CalendarClock, ChevronRight, ClipboardList, Package, Printer, Recycle, Scale, Users } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
 
@@ -49,6 +49,20 @@ const REPORTS = [
     description: "Factuurregels, omzet en marge volgens de V12-statistieklijst, filterbaar en exporteerbaar naar CSV.",
     href: "/rapportage/omzet-marge",
     icon: BarChart3,
+  },
+  {
+    key: "reservaties",
+    label: "Reservaties",
+    description: "Artikelreservaties en bijbehorende klantorderregels bekijken en exporteren naar CSV.",
+    href: "/rapportage/reservaties",
+    icon: Package,
+  },
+  {
+    key: "inventarisverschillen",
+    label: "Inventarisverschillen",
+    description: "Geboekte voorraad met tellingen vergelijken, verschillen filteren en exporteren naar CSV.",
+    href: "/rapportage/inventarisverschillen",
+    icon: Scale,
   },
   {
     key: "recupel-aangifte",

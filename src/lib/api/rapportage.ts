@@ -45,6 +45,93 @@ export function getOmzetMarge(filters: OmzetMargeFilters): Promise<OmzetMargeRes
   return request<OmzetMargeResponse>("GET", `/rapportage/omzet-marge?${query}`);
 }
 
+export type ReservatiesFilters = {
+  artnr?: string;
+  groep?: string;
+  klnr?: string;
+  bonnr?: string;
+};
+
+type DecimalText = string | null;
+
+export type ReservatieRegel = {
+  bonnr: number | null;
+  lijnnr: number | null;
+  bonDatum: string | null;
+  klnr: number | null;
+  klantNaam: string | null;
+  gereserveerd: DecimalText;
+};
+
+export type ReservatieArtikel = {
+  artnr: string | null;
+  omschrijving: string | null;
+  groep: string | null;
+  voorraad: DecimalText;
+  gereserveerd: DecimalText;
+  bonlijnGereserveerd: DecimalText;
+  verschil: DecimalText;
+  aantalRegels: number;
+  regels: ReservatieRegel[];
+};
+
+export type ReservatiesResponse = {
+  aantalArtikels: number;
+  aantalRegels: number;
+  totalen: { artikelGereserveerd: DecimalText; bonlijnGereserveerd: DecimalText; verschil: DecimalText };
+  artikels: ReservatieArtikel[];
+};
+
+export function getReservaties(filters: ReservatiesFilters): Promise<ReservatiesResponse> {
+  const query = new URLSearchParams();
+  for (const key of ["artnr", "groep", "klnr", "bonnr"] as const) {
+    const value = filters[key]?.trim();
+    if (value) query.set(key, value);
+  }
+  return request<ReservatiesResponse>("GET", `/rapportage/reservaties${query.size ? `?${query}` : ""}`);
+}
+
+export type InventarisverschillenFilters = {
+  artnr?: string;
+  groep?: string;
+  minPercAantal?: string;
+  minPercWaarde?: string;
+  alleenVerschillen?: boolean;
+};
+
+export type InventarisverschillenTotalen = {
+  voorraad: DecimalText;
+  geteld: DecimalText;
+  verschil: DecimalText;
+  waardeVerschil: DecimalText;
+};
+
+export type InventarisverschilRegel = InventarisverschillenTotalen & {
+  groep: string | null;
+  artnr: string | null;
+  omschrijving: string | null;
+  aprijs: DecimalText;
+  percAantal: DecimalText;
+  percWaarde: DecimalText;
+  tellers: string | null;
+};
+
+export type InventarisverschillenResponse = {
+  aantalLijnen: number;
+  totalen: InventarisverschillenTotalen;
+  regels: InventarisverschilRegel[];
+};
+
+export function getInventarisverschillen(filters: InventarisverschillenFilters): Promise<InventarisverschillenResponse> {
+  const query = new URLSearchParams();
+  for (const key of ["artnr", "groep", "minPercAantal", "minPercWaarde"] as const) {
+    const value = filters[key]?.trim();
+    if (value) query.set(key, value);
+  }
+  if (filters.alleenVerschillen) query.set("alleenVerschillen", "true");
+  return request<InventarisverschillenResponse>("GET", `/rapportage/inventarisverschillen${query.size ? `?${query}` : ""}`);
+}
+
 export type RecupelRichting = "alle" | "storten" | "vorderen";
 
 export type RecupelAangifteFilters = {
