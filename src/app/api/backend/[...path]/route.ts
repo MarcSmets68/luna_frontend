@@ -55,6 +55,7 @@ function isSafeSegment(raw: string): boolean {
 }
 
 function isAllowedPath(path: string): boolean {
+  if (path === "/pricing/formulier") return true;
   if (!path.startsWith("/")) return false;
   const segments = path.slice(1).split("/");
   if (!segments.every(isSafeSegment) || !RESOURCES.has(segments[0])) return false;
@@ -86,6 +87,9 @@ function expireSession(response: NextResponse): NextResponse {
 async function forward(request: NextRequest): Promise<NextResponse> {
   const path = request.nextUrl.pathname.slice(PREFIX.length);
   if (!isAllowedPath(path)) return json(404, "Niet gevonden");
+  if (path === "/pricing/formulier" && request.method !== "POST") {
+    return json(405, "Deze methode is niet toegestaan voor dit prijspad.");
+  }
 
   const session = parseBackendSession(request.cookies.get(AUTH_TOKEN_COOKIE)?.value);
   if (session === null) return expireSession(json(401, "Ongeldige of verlopen sessie"));

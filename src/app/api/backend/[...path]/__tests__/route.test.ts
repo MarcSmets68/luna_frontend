@@ -47,6 +47,21 @@ describe("/api/backend proxy route", () => {
     expect(sent()[0]).toBe(`${BACKEND}/artikel/a%20b%25`);
   });
 
+  it("forwards only the authenticated same-origin form pricing POST", async () => {
+    const path = "/pricing/formulier";
+    const body = '{"document":"bon","regels":[]}';
+    const headers = { cookie: "luna.auth.token=v1:test:abc", origin: "http://localhost:3000" };
+    await expect(POST(request(path, { method: "POST", headers, body }))).resolves.toHaveProperty("status", 200);
+    expect(sent()[0]).toBe(`${BACKEND}${path}`);
+    expect(sent()[1]).toMatchObject({ method: "POST", body, headers: { "X-Auth-Token": "abc" } });
+    await expect(POST(request(path, { method: "POST", body }))).resolves.toHaveProperty("status", 401);
+    await expect(POST(request(path, { method: "POST", headers: { ...headers, origin: "https://elsewhere.example" }, body })))
+      .resolves.toHaveProperty("status", 403);
+    await expect(DELETE(request(path, { method: "DELETE", headers }))).resolves.toHaveProperty("status", 405);
+    await expect(POST(request("/pricing/bereken", { method: "POST", headers, body }))).resolves.toHaveProperty("status", 404);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
   it("routes a production session to production with its original token", async () => {
     vi.stubEnv("API_BASE_URL_PRODUCTION", "http://production-fixture/web");
     await expect(GET(request("/klant", { headers: { cookie: "luna.auth.token=v1:production:abc", "X-Luna-Environment": "production" } })))
