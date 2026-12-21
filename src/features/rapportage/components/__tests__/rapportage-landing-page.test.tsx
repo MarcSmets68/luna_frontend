@@ -41,4 +41,12 @@ describe("RapportageLandingPage", () => {
     expect(screen.getByRole("link", { name: /Omzet en marge/ }))
       .toHaveAttribute("href", "/rapportage/omzet-marge");
   });
+
+  it("links to Reservaties and Inventarisverschillen", () => {
+    render(<RapportageLandingPage />);
+    expect(screen.getByRole("link", { name: /^Reservaties/ }))
+      .toHaveAttribute("href", "/rapportage/reservaties");
+    expect(screen.getByRole("link", { name: /^Inventarisverschillen/ }))
+      .toHaveAttribute("href", "/rapportage/inventarisverschillen");
+  });
 });
