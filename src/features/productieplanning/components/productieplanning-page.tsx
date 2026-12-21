@@ -210,12 +210,12 @@ function WeekSection({ group, overviewHref }: { group: PlanningWeekGroup; overvi
       <Table className="table-fixed">
         <TableHeader>
           <TableRow>
-            <TableHead className="w-[140px]">Datum / soort</TableHead>
+            <TableHead className="w-[130px]">Datum / soort</TableHead>
             <TableHead className="w-[115px]">Bron</TableHead>
-            <TableHead className="w-[125px]">Document</TableHead>
-            <TableHead className="w-[20%]">Relatie</TableHead>
+            <TableHead className="w-[145px]">Document</TableHead>
+            <TableHead className="w-[18%]">Relatie</TableHead>
             <TableHead>Artikel / omschrijving</TableHead>
-            <TableHead className="w-[75px] text-right">Aantal</TableHead>
+            <TableHead className="w-[70px] text-right">Aantal</TableHead>
             <TableHead className="w-[22%]">Labels / status</TableHead>
           </TableRow>
         </TableHeader>
@@ -227,7 +227,7 @@ function WeekSection({ group, overviewHref }: { group: PlanningWeekGroup; overvi
 
             return (
               <TableRow key={entry.key}>
-                <TableCell>
+                <TableCell className="align-top">
                   <div className="flex flex-col">
                     <span>{formatDate(entry.datum)}</span>
                     {soort && (
@@ -235,12 +235,12 @@ function WeekSection({ group, overviewHref }: { group: PlanningWeekGroup; overvi
                     )}
                   </div>
                 </TableCell>
-                <TableCell>
+                <TableCell className="align-top">
                   <Badge variant={entry.afdeling === "lak" ? "secondary" : "outline"}>
                     {AFDELING_LABELS[entry.afdeling]}
                   </Badge>
                 </TableCell>
-                <TableCell>
+                <TableCell className="align-top whitespace-normal break-words">
                   <div className="flex flex-col gap-0.5">
                     {href ? (
                       <Link href={href} className="font-semibold text-primary hover:underline">
@@ -259,8 +259,10 @@ function WeekSection({ group, overviewHref }: { group: PlanningWeekGroup; overvi
                     )}
                   </div>
                 </TableCell>
-                <TableCell>{entry.klant || DASH}</TableCell>
-                <TableCell>
+                <TableCell className="align-top whitespace-normal break-words">
+                  {entry.klant || DASH}
+                </TableCell>
+                <TableCell className="align-top whitespace-normal break-words">
                   <div className="flex flex-col">
                     <span className="font-medium">{entry.artnr || DASH}</span>
                     {entry.omschrijving && (
@@ -268,8 +270,10 @@ function WeekSection({ group, overviewHref }: { group: PlanningWeekGroup; overvi
                     )}
                   </div>
                 </TableCell>
-                <TableCell className="text-right">{formatQty(entry.aantal)}</TableCell>
-                <TableCell>
+                <TableCell className="align-top text-right tabular-nums">
+                  {formatQty(entry.aantal)}
+                </TableCell>
+                <TableCell className="align-top whitespace-normal">
                   {entry.afdeling === "lak" ? (
                     <div className="flex flex-col gap-1">
                       {entry.kleur && <span className="text-xs">{entry.kleur}</span>}
