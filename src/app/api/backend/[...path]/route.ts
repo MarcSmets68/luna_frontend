@@ -127,7 +127,8 @@ async function forward(request: NextRequest): Promise<NextResponse> {
     status: upstream.status,
     headers: {
       "content-type": upstream.headers.get("content-type") ?? "application/json",
-      ...(path.startsWith("/documenten/") ? { "cache-control": "private, no-store" } : {}),
+      ...(path.startsWith("/documenten/") || path === "/factuur/boekhoudexport"
+        ? { "cache-control": "private, no-store" } : {}),
     },
   });
   return upstream.status === 401 ? expireSession(response) : response;

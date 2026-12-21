@@ -59,6 +59,11 @@ export type RequestOptions = {
   backendErrorMessages?: boolean;
 };
 
+export async function request(
+  method: "GET",
+  path: string,
+  options: RequestOptions & { responseType: "zip" },
+): Promise<Blob>;
 export async function request<T>(
   method: HttpMethod,
   path: string,
@@ -72,8 +77,8 @@ export async function request<T>(
 export async function request<T>(
   method: HttpMethod,
   path: string,
-  options: RequestOptions = {},
-): Promise<T | null> {
+  options: RequestOptions & { responseType?: "zip" } = {},
+): Promise<T | Blob | null> {
   const hasBody = method === "POST" || method === "PUT";
 
   // On the server the token comes from the httpOnly cookie and is sent on
@@ -88,7 +93,7 @@ export async function request<T>(
   const init: RequestInit & { next?: RequestOptions["next"] } = {
     method,
     headers: {
-      Accept: "application/json",
+      Accept: options.responseType === "zip" ? "application/zip" : "application/json",
       ...(hasBody ? { "Content-Type": "application/json" } : {}),
       ...(cookieToken ? { [AUTH_HEADER]: cookieToken } : {}),
       ...options.headers,
@@ -119,6 +124,12 @@ export async function request<T>(
     throw new ApiError(response.status, backendMessage ?? genericMessage, backendMessage);
   }
 
+  if (options.responseType === "zip") {
+    if (response.headers.get("content-type")?.split(";")[0].trim() !== "application/zip") {
+      throw new ApiError(response.status, "De server gaf geen ZIP-bestand terug.");
+    }
+    return response.blob();
+  }
   if (response.status === 204) return undefined as T;
   return response.json() as Promise<T>;
 }
