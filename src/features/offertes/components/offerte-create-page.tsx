@@ -87,19 +87,21 @@ export function OfferteCreatePage({ klant }: { klant: KlantItem }) {
   const [lijnen, setLijnen] = useState<LocalLijn[]>([]);
   const [korting, setKorting] = useState(0);
   const [kortBedrag, setKortBedrag] = useState(0);
+  const [kortingsregel, setKortingsregel] = useState(false);
   const [typeKorting, setTypeKorting] = useState<Kortingstype>("K1");
   const [saving, setSaving] = useState(false);
   const [addingLine, setAddingLine] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [initialForm] = useState(form);
-  const markSaved = useUnsavedChanges(JSON.stringify(form) !== JSON.stringify(initialForm) || lijnen.length > 0);
+  const markSaved = useUnsavedChanges(JSON.stringify(form) !== JSON.stringify(initialForm) || lijnen.length > 0 ||
+    typeKorting !== "K1" || korting !== 0 || kortBedrag !== 0 || kortingsregel);
 
   const setField = <K extends keyof OfferteCreateFormState>(
     key: K,
     value: OfferteCreateFormState[K]
   ) => setForm((prev) => ({ ...prev, [key]: value }));
 
-  const context: PrijsContext = { document: "offerte", klnr: klant.klnr, typeKorting, soort: form.soort, korting, kortBedrag };
+  const context: PrijsContext = { document: "offerte", klnr: klant.klnr, typeKorting, soort: form.soort, korting, kortBedrag, kortingsregel };
   const regels = lijnen.map((lijn) => ({
     ...lijn, vprijs: lijn.verkoopprijs, aprijs: lijn.aankoopprijs,
     titel: !lijn.artnr && !lijn.subtotaal,
@@ -107,7 +109,9 @@ export function OfferteCreatePage({ klant }: { klant: KlantItem }) {
     korting: typeKorting === "K3" || typeKorting === "K5" ? 0
       : typeKorting === "K4" && !lijn.handmatigeKorting ? korting : lijn.korting,
   }));
-  const pricing = useFormPricing(context, regels, lijnen.length > 0);
+  const hasPricing = lijnen.length > 0 || kortingsregel;
+  const pricing = useFormPricing(context, regels, hasPricing);
+  const kortinglijn = pricing?.result?.regels.find((regel) => regel.kortingsregel);
 
   async function handleSave() {
     if (addingLine) return;
@@ -119,7 +123,7 @@ export function OfferteCreatePage({ klant }: { klant: KlantItem }) {
     setSaving(true);
     setError(null);
     try {
-      const resultaat = lijnen.length ? pricing?.result ?? await berekenFormulier(context, regels) : undefined;
+      const resultaat = hasPricing ? pricing?.result ?? await berekenFormulier(context, regels) : undefined;
       const payload: CreateOffertePayload = {
         klnr: klant.klnr,
         datum: form.datum,
@@ -147,8 +151,21 @@ export function OfferteCreatePage({ klant }: { klant: KlantItem }) {
       const created = await createOfferte(payload);
 
       const failed: { omschrijving: string; error: string }[] = [];
-      for (const [index, lijn] of lijnen.entries()) {
+      for (let index = 0; index < (resultaat?.regels.length ?? lijnen.length); index++) {
+        const lijn = lijnen[index];
         const priced = resultaat?.regels[index];
+        if (priced?.kortingsregel) {
+          try {
+            await createOfflijn(created.offnr, created.versie, {
+              artnr: priced.artnr, omschrijving: "Korting", aantal: -1, teLeveren: -1,
+              verkoopprijs: priced.vprijs, aankoopprijs: 0, btwKode: priced.btwKode, korting: 0,
+              bedrag: priced.bedrag, bruto: 0, recupel: 0, totaalRecupel: 0,
+            });
+          } catch (e) {
+            failed.push({ omschrijving: "Korting", error: e instanceof Error ? e.message : "Onbekende fout" });
+          }
+          continue;
+        }
         // eslint-disable-next-line @typescript-eslint/no-unused-vars -- destructured only to strip clientId from the payload
         const { clientId, ...rest } = lijn;
         try {
@@ -293,6 +310,7 @@ export function OfferteCreatePage({ klant }: { klant: KlantItem }) {
               setTypeKorting(event.target.value as Kortingstype);
               setKorting(0);
               setKortBedrag(0);
+              setKortingsregel(false);
               setField("soort", "");
             }}>
             <option value="K1">K1 – Soort 1</option>
@@ -303,8 +321,11 @@ export function OfferteCreatePage({ klant }: { klant: KlantItem }) {
           </select>
         </label>
         {typeKorting === "K3" && <EditField label="Korting bedrag" type="number" value={String(kortBedrag)} onChange={(v) => setKortBedrag(Number(v))} />}
+        {typeKorting === "K3" && <Button type="button" variant="outline" aria-pressed={kortingsregel}
+          onClick={() => setKortingsregel(!kortingsregel)}>{kortingsregel ? "Kortingsregel verwijderen" : "+ Kortingsregel"}</Button>}
         {(typeKorting === "K4" || typeKorting === "K5") && <EditField label="Korting (%)" type="number" value={String(korting)} onChange={(v) => setKorting(Number(v))} />}
       </div>
+      {kortinglijn && <p className="mb-3 text-sm">Kortingsregel {kortinglijn.artnr}: {kortinglijn.bedrag}</p>}
       <h2 className="mb-3 text-[16px] font-semibold text-foreground">Lijnen</h2>
       <Card className="mb-6">
         <CardContent>

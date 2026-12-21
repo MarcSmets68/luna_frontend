@@ -56,6 +56,23 @@ vi.mock("@/lib/api/pricing", async () => ({
 }));
 
 describe("OfferteCreatePage", () => {
+  it("saves the optional K3 line returned by the pricing service", async () => {
+    const user = userEvent.setup();
+    createOfferteMock.mockResolvedValue({ offnr: 999, versie: 1 });
+    createOfflijnMock.mockResolvedValue({ lijnnr: 10 });
+    render(<OfferteCreatePage klant={mockKlant} />);
+
+    await user.selectOptions(screen.getByLabelText("Kortingstype"), "K3");
+    await user.type(screen.getByLabelText("Korting bedrag"), "25");
+    await user.click(screen.getByRole("button", { name: "+ Kortingsregel" }));
+    expect(await screen.findByText("Kortingsregel KORTING: -25")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Opslaan" }));
+
+    await waitFor(() => expect(createOfflijnMock).toHaveBeenCalledWith(999, 1, expect.objectContaining({
+      artnr: "KORTING", aantal: -1, teLeveren: -1, verkoopprijs: 25, bedrag: -25, btwKode: "3",
+    })));
+  });
+
   it("waits for a submitted line before allowing the document to save", async () => {
     const user = userEvent.setup();
     let resolveLookup!: (value: null) => void;

@@ -11,6 +11,7 @@ export type PrijsContext = {
   soort?: string;
   btwReg?: number;
   kortKont?: number;
+  kortingsregel?: boolean;
 };
 
 export type Prijsregel = {
@@ -28,6 +29,9 @@ export type Prijsregel = {
   herprijs?: boolean;
   groep?: boolean;
   groepLid?: boolean;
+  groepnr?: number;
+  subtotaal?: boolean;
+  handmatigeKorting?: boolean;
   kolomtitel?: boolean;
   infolijn?: boolean;
   titel?: boolean;
@@ -36,6 +40,9 @@ export type Prijsregel = {
 
 export type Prijsresultaat = {
   regels: (Required<Pick<Prijsregel, "vprijs" | "aprijs" | "korting" | "btwKode" | "bedrag" | "recupel" | "totaalRecupel">> & {
+    artnr?: string;
+    aantal?: number;
+    kortingsregel?: boolean;
     bedragRecupel: number;
   })[];
   btwGroepen: { btwKode: string; percentage: number; basis: number; btwBedrag: number }[];
