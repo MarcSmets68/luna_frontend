@@ -458,6 +458,7 @@ export function OfferteLijnenEditor(props: OfferteLijnenEditorProps) {
   }
   const [newLineKind, setNewLineKind] = useState<LineKind>("artikel");
   const [newLineFields, setNewLineFields] = useState<LineFields>(emptyLineFields());
+  const [newPriceIncludesVat, setNewPriceIncludesVat] = useState(false);
   const pricingContext = props.pricingContext ?? { document: "offerte" };
   const newPrice = useFormPricing(pricingContext, [{
     ...newLineFields, vprijs: newLineFields.verkoopprijs, aprijs: newLineFields.aankoopprijs,
@@ -511,7 +512,7 @@ export function OfferteLijnenEditor(props: OfferteLijnenEditorProps) {
       const fields = artikel ? { ...newLineFields, ...linePatch(newLineFields, artikelPrefillPatch(artikel)) } : newLineFields;
       const flags = flagsForLineKind(newLineKind);
       const priced = newLineKind === "artikel" && fields.artnr
-        ? await berekenRegel(pricingContext, { ...fields, vprijs: fields.verkoopprijs, aprijs: fields.aankoopprijs })
+        ? await berekenRegel(pricingContext, { ...fields, vprijs: fields.verkoopprijs, aprijs: fields.aankoopprijs, prijsInclusiefBtw: newPriceIncludesVat })
         : undefined;
       const newLijn: LocalLijn = {
         clientId:
@@ -521,11 +522,12 @@ export function OfferteLijnenEditor(props: OfferteLijnenEditorProps) {
         ...emptyLineFields(),
         ...fields,
         ...flags,
-        ...(priced ? { bedrag: priced.bedrag } : {}),
+        ...(priced ? { bedrag: priced.bedrag, verkoopprijs: priced.vprijs } : {}),
         artnr: flags.artnr ?? fields.artnr,
       };
       props.onChange([...props.lijnen, newLijn]);
       setNewLineFields(emptyLineFields());
+      setNewPriceIncludesVat(false);
       setNewLineKind("artikel");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Prijsberekening mislukt.");
@@ -547,9 +549,12 @@ export function OfferteLijnenEditor(props: OfferteLijnenEditorProps) {
         const lijn = latestPersistedLines.current.get(lijnnr);
         const next = lijn ? { ...lijn, ...patch } : undefined;
         const priced = next && ("aantal" in patch || "verkoopprijs" in patch || "korting" in patch || "btwKode" in patch)
-          ? await berekenRegel(pricingContext, { ...next, vprijs: next.verkoopprijs, aprijs: next.aankoopprijs, totaalRecupel: undefined })
+          ? await berekenRegel(pricingContext, { ...next, vprijs: next.verkoopprijs, aprijs: next.aankoopprijs, totaalRecupel: undefined, handmatigeKorting: true })
           : undefined;
-        const updated = await updateOfflijn(props.offnr, props.versie, lijnnr, priced ? { ...patch, bedrag: priced.bedrag } : patch);
+        const updated = await updateOfflijn(props.offnr, props.versie, lijnnr, priced ? {
+          ...patch, bedrag: priced.bedrag,
+          ...("aantal" in patch && next?.recupel !== undefined ? { totaalRecupel: priced.totaalRecupel } : {}),
+        } : patch);
         latestPersistedLines.current.set(lijnnr, updated);
         props.onLijnenChange((latest) => latest.map((l) => (l.lijnnr === lijnnr ? updated : l)));
         markLineSaved(lijnnr);
@@ -625,12 +630,13 @@ export function OfferteLijnenEditor(props: OfferteLijnenEditorProps) {
         artnr: flags.artnr ?? fields.artnr,
       };
       const priced = newLineKind === "artikel" && payload.artnr
-        ? await berekenRegel(pricingContext, { ...payload, vprijs: payload.verkoopprijs, aprijs: payload.aankoopprijs })
+        ? await berekenRegel(pricingContext, { ...payload, vprijs: payload.verkoopprijs, aprijs: payload.aankoopprijs, prijsInclusiefBtw: newPriceIncludesVat })
         : undefined;
-      const created = await createOfflijn(props.offnr, props.versie, priced ? { ...payload, bedrag: priced.bedrag } : payload);
+      const created = await createOfflijn(props.offnr, props.versie, priced ? { ...payload, bedrag: priced.bedrag, verkoopprijs: priced.vprijs } : payload);
       props.onLijnenChange((latest) => [...latest, created]);
       markLineSaved(created.lijnnr);
       setNewLineFields(emptyLineFields());
+      setNewPriceIncludesVat(false);
       setNewLineKind("artikel");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Er ging iets mis bij het toevoegen van de lijn.");
@@ -1096,6 +1102,8 @@ export function OfferteLijnenEditor(props: OfferteLijnenEditorProps) {
                     aria-label="Vprijs nieuwe lijn"
                     className="w-24"
                   />
+                  <label className="whitespace-nowrap"><input type="checkbox" checked={newPriceIncludesVat}
+                    onChange={(e) => setNewPriceIncludesVat(e.target.checked)} /> Inclusief BTW</label>
                 </TableCell>
                 <TableCell>
                   <Input

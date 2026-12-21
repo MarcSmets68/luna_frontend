@@ -89,7 +89,7 @@ export function OrderCreatePage({ klant }: { klant: KlantItem }) {
     value: OrderCreateFormState[K]
   ) => setForm((prev) => ({ ...prev, [key]: value }));
 
-  const context: PrijsContext = { document: "bon", klnr: klant.klnr, korting };
+  const context: PrijsContext = { document: "bon", klnr: klant.klnr, korting, munt: form.munt };
   const regels = lijnen.map((lijn) => ({
     ...lijn, vprijs: lijn.vprijs,
     titel: !lijn.artnr && !lijn.subtotaal,

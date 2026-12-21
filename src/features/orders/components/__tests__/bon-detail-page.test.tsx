@@ -9,6 +9,7 @@ import { ApiError, type BonItem, type BonLijnItem } from "@/lib/api-client";
 const pushMock = vi.fn();
 const refreshMock = vi.fn();
 const updateBonMock = vi.fn();
+const updateBonLijnMock = vi.fn();
 const annuleerBonMock = vi.fn();
 const getBonMock = vi.fn();
 const getBonLijnenMock = vi.fn();
@@ -17,11 +18,15 @@ vi.mock("@/lib/api-client", async () => {
   return {
     ...actual,
     updateBon: (...args: unknown[]) => updateBonMock(...args),
+    updateBonLijn: (...args: unknown[]) => updateBonLijnMock(...args),
     annuleerBon: (...args: unknown[]) => annuleerBonMock(...args),
     getBon: (...args: unknown[]) => getBonMock(...args),
     getBonLijnen: (...args: unknown[]) => getBonLijnenMock(...args),
   };
 });
+vi.mock("@/lib/api/pricing", async () => ({
+  berekenFormulier: (await import("@/lib/api/__tests__/pricing-fixture")).pricingFixture,
+}));
 
 const searchParamsMock = vi.fn(() => new URLSearchParams());
 vi.mock("next/navigation", () => ({
@@ -161,6 +166,26 @@ const mockTitleLijn: BonLijnItem = {
 };
 
 describe("BonDetailPage", () => {
+  it("saves a manually entered inclusive order price as a net price", async () => {
+    stubFetch();
+    const user = userEvent.setup();
+    const lijn = { ...mockLijnen[0], aantal: 2, groepnr: 0 };
+    updateBonLijnMock.mockResolvedValue({ ...lijn, vprijs: 100, korting: 10, bedrag: 180 });
+    render(<BonDetailPage bon={{ ...mockBon, stempel: "O" }} lijnen={[lijn]} />);
+    await user.click(screen.getByRole("button", { name: "Prijs wijzigen" }));
+    const price = screen.getByLabelText("Verkoopprijs");
+    await user.clear(price);
+    await user.type(price, "121");
+    const discount = screen.getByLabelText("Regelkorting");
+    await user.clear(discount);
+    await user.type(discount, "10");
+    await user.click(screen.getByLabelText("Inclusief BTW"));
+    await user.click(screen.getByRole("button", { name: "Prijs opslaan" }));
+    await waitFor(() => expect(updateBonLijnMock).toHaveBeenCalledWith(mockBon.bonnr, lijn.lijnnr, {
+      vprijs: 100, korting: 10, bedrag: 180,
+    }));
+  });
+
   it("opens placements for the customer without claiming an unsupported order filter", async () => {
     stubFetch();
     render(<BonDetailPage bon={mockBon} lijnen={[]} />);

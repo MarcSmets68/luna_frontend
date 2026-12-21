@@ -41,6 +41,7 @@ export type LocalLijn = {
   kolomtitel: boolean;
   infolijn: boolean;
   aprijs?: number;
+  prijsInclusiefBtw?: boolean;
   handmatigePrijs?: boolean;
   vastBedrag?: boolean;
 };
@@ -189,7 +190,7 @@ export function OrderLijnenEditor({
         ...emptyLineFields(),
         ...fields,
         ...flags,
-        ...(priced ? { bedrag: priced.bedrag } : {}),
+        ...(priced ? { bedrag: priced.bedrag, vprijs: priced.vprijs, prijsInclusiefBtw: false } : {}),
         artnr: flags.artnr ?? fields.artnr,
       };
       onChange([...lijnen, newLijn]);
@@ -494,6 +495,8 @@ export function OrderLijnenEditor({
                     aria-label="Vprijs nieuwe lijn"
                     className="w-24"
                   />
+                  <label className="whitespace-nowrap"><input type="checkbox" checked={!!newLineFields.prijsInclusiefBtw}
+                    onChange={(e) => setNewLineFields((prev) => ({ ...prev, prijsInclusiefBtw: e.target.checked }))} /> Inclusief BTW</label>
                 </TableCell>
                 <TableCell>
                   <Input

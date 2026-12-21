@@ -159,6 +159,10 @@ export async function createBonLijn(
   return request<BonLijnItem>("POST", `/bon/${pathSegment(bonnr)}/lijn`, { body: payload });
 }
 
+export async function updateBonLijn(bonnr: number, lijnnr: number, payload: CreateBonLijnPayload): Promise<BonLijnItem> {
+  return request<BonLijnItem>("PUT", `/bon/${pathSegment(bonnr)}/lijn/${pathSegment(lijnnr)}`, { body: payload });
+}
+
 /**
  * Reserves (positive delta) or releases (negative delta) stock against a
  * bonlijn. Returns the full, updated bonlijn - callers should use the

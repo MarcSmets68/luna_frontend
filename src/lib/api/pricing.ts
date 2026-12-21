@@ -12,6 +12,7 @@ export type PrijsContext = {
   btwReg?: number;
   kortKont?: number;
   kortingsregel?: boolean;
+  munt?: string;
 };
 
 export type Prijsregel = {
@@ -36,6 +37,7 @@ export type Prijsregel = {
   infolijn?: boolean;
   titel?: boolean;
   variante?: boolean;
+  prijsInclusiefBtw?: boolean;
 };
 
 export type Prijsresultaat = {
@@ -55,6 +57,7 @@ export type Prijsresultaat = {
   aankoop: number;
   marge: number | null;
   margeKleur: 0 | 9 | 12;
+  besteldInBasismunt?: number;
 };
 
 export function berekenFormulier(context: PrijsContext, regels: Prijsregel[]) {
