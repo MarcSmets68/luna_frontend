@@ -68,9 +68,9 @@ describe("ArtikelDetailPage", () => {
     expect(screen.getByText("LED-01")).toBeVisible();
   });
 
-  it("does not present an unknown Sikta quantity as buildable stock", () => {
+  it.each([null, 999999])("does not present an unknown Sikta quantity (%s) as buildable stock", (bouwbareEenheden) => {
     render(<ArtikelDetailPage artikel={mockArtikel} beschikbaarheid={{
-      ...beschikbaarheid, bouwbareEenheden: null, siktaUitzonderingToegepast: true, componenten: [],
+      ...beschikbaarheid, bouwbareEenheden, siktaUitzonderingToegepast: true, componenten: [],
     }} />);
     expect(screen.getByText("Geen bouwbaar aantal beschikbaar.")).toBeVisible();
     expect(screen.queryByRole("table")).not.toBeInTheDocument();

@@ -26,6 +26,8 @@ function Bouwbaarheid({ beschikbaarheid }: { beschikbaarheid: ArtikelBeschikbaar
   if (beschikbaarheid && !beschikbaarheid.isSamengesteld) return null;
 
   const bottlenecks = beschikbaarheid?.componenten.filter((component) => component.isBottleneck) ?? [];
+  const legeSiktaBerekening = beschikbaarheid?.siktaUitzonderingToegepast
+    && beschikbaarheid.bouwbareEenheden === 999999 && beschikbaarheid.componenten.length === 0;
   return (
     <Card className="mt-6">
       <CardHeader>
@@ -37,7 +39,7 @@ function Bouwbaarheid({ beschikbaarheid }: { beschikbaarheid: ArtikelBeschikbaar
         ) : (
           <>
             <p className="text-sm">
-              {beschikbaarheid.bouwbareEenheden === null
+              {beschikbaarheid.bouwbareEenheden === null || legeSiktaBerekening
                 ? "Geen bouwbaar aantal beschikbaar."
                 : <><strong>{aantalFormat.format(beschikbaarheid.bouwbareEenheden)}</strong> bouwbaar uit vrije componentvoorraad</>}
             </p>
