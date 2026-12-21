@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { BarChart3, CalendarClock, ChevronRight, ClipboardList, Package, Printer, Scale, Users } from "lucide-react";
+import { BarChart3, CalendarClock, ChevronRight, ClipboardList, Package, Printer, Recycle, Scale, Users } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
 
@@ -63,6 +63,13 @@ const REPORTS = [
     description: "Geboekte voorraad met tellingen vergelijken, verschillen filteren en exporteren naar CSV.",
     href: "/rapportage/inventarisverschillen",
     icon: Scale,
+  },
+  {
+    key: "recupel-aangifte",
+    label: "Recupel-aangifte",
+    description: "Te storten en terug te vorderen Recupel per categorie met exacte totalen en CSV-export.",
+    href: "/rapportage/recupel-aangifte",
+    icon: Recycle,
   },
 ];
 

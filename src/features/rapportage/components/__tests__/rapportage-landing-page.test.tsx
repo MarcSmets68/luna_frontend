@@ -49,4 +49,10 @@ describe("RapportageLandingPage", () => {
     expect(screen.getByRole("link", { name: /^Inventarisverschillen/ }))
       .toHaveAttribute("href", "/rapportage/inventarisverschillen");
   });
+
+  it("links to Recupel-aangifte", () => {
+    render(<RapportageLandingPage />);
+    expect(screen.getByRole("link", { name: /Recupel-aangifte/ }))
+      .toHaveAttribute("href", "/rapportage/recupel-aangifte");
+  });
 });
