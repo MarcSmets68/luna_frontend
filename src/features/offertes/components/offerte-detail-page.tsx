@@ -14,6 +14,8 @@ import { FlagGrid } from "@/components/ui/flag-grid";
 import { cn } from "@/lib/utils";
 import { formatBedrag, formatDatum, statusLabel } from "@/lib/format";
 import { OfferteLijnenEditor } from "./offerte-lijnen-editor";
+import { ExistingFormPricing } from "@/components/form-pricing";
+import type { PrijsContext } from "@/lib/api/pricing";
 import {
   updateOfferte,
   omzettenNaarOrder,
@@ -122,6 +124,10 @@ export function OfferteDetailPage({
   const [converting, setConverting] = useState(false);
   const [convertError, setConvertError] = useState<string | null>(null);
   const [currentLijnen, setCurrentLijnen] = useState<OfflijnItem[]>(lijnen);
+  const prijsContext: PrijsContext = {
+    document: "offerte", klnr: offerte.klnr, typeKorting: offerte.typeKorting, soort: offerte.soort,
+    korting: offerte.korting, kortBedrag: offerte.kortBedrag, btwReg: offerte.btwReg, kortKont: offerte.kortKont,
+  };
   const [lastLijnen, setLastLijnen] = useState(lijnen);
   if (lastLijnen !== lijnen) {
     setLastLijnen(lijnen);
@@ -218,7 +224,10 @@ export function OfferteDetailPage({
     setConverting(true);
     setConvertError(null);
     try {
-      const result = await omzettenNaarOrder(offerte.offnr, offerte.versie);
+      const oldPriceChoice = offerte.creatieDatum && offerte.creatieDatum <= "2021-09-15";
+      const result = oldPriceChoice
+        ? await omzettenNaarOrder(offerte.offnr, offerte.versie, window.confirm("Prijzen herberekenen? Annuleren behoudt de oude prijzen."))
+        : await omzettenNaarOrder(offerte.offnr, offerte.versie);
       router.push(`/orders/${result.bonnr}?edit=1`);
     } catch (e) {
       setConvertError(
@@ -462,11 +471,15 @@ export function OfferteDetailPage({
         offnr={offerte.offnr}
         versie={offerte.versie}
         lijnen={currentLijnen}
+        pricingContext={prijsContext}
         onLijnenChange={(updatedLijnen) => {
           setCurrentLijnen(updatedLijnen);
           router.refresh();
         }}
       />
+      <ExistingFormPricing context={prijsContext} regels={currentLijnen.map((lijn) => ({
+        ...lijn, vprijs: lijn.verkoopprijs, aprijs: lijn.aankoopprijs, vastBedrag: true,
+      }))} />
     </div>
   );
 }

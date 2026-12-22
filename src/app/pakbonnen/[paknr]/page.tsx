@@ -40,7 +40,7 @@ export default async function PakbonDetail({
     <AppShell>
       <PakbonDetailPage
         pakbon={pakbon} paklijnen={paklijnen} pickEnabled={pickEnabled} startPick={query?.pick === "1"}
-        backHref={overviewReturnHref(query?.returnTo, "/pakbonnen", [/^\/orders\/[1-9]\d*$/])}
+        backHref={overviewReturnHref(query?.returnTo, "/pakbonnen", [/^\/orders\/[1-9]\d*$/, /^\/planning$/])}
       />
     </AppShell>
   );

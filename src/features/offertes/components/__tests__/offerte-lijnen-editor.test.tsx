@@ -96,6 +96,10 @@ function makeOfflijn(overrides: Partial<OfflijnItem> = {}): OfflijnItem {
   };
 }
 
+vi.mock("@/lib/api/pricing", async () => ({
+  berekenFormulier: (await import("@/lib/api/__tests__/pricing-fixture")).pricingFixture,
+}));
+
 describe("OfferteLijnenEditor - local mode", () => {
   it("leaves column-title rows unhighlighted when creating a quote", () => {
     render(<LocalHarness initial={[makeLocalLijn({ kolomtitel: true })]} />);
@@ -152,7 +156,7 @@ describe("OfferteLijnenEditor - local mode", () => {
 
     expect(createOfflijnMock).not.toHaveBeenCalled();
     expect(onChange).toHaveBeenCalledTimes(1);
-    const [added] = onChange.mock.calls[0][0] as LocalLijn[];
+    const [added] = (onChange.mock.calls[0][0] as (latest: LocalLijn[]) => LocalLijn[])([]);
     expect(added.artnr).toBe("NEW1");
   });
 
@@ -192,13 +196,26 @@ describe("OfferteLijnenEditor - local mode", () => {
     await user.type(screen.getByRole("textbox", { name: "Omschrijving nieuwe lijn" }), "SECTIE A");
     await user.click(screen.getByRole("button", { name: /lijn toevoegen/i }));
 
-    const [added] = onChange.mock.calls[0][0] as LocalLijn[];
+    const [added] = (onChange.mock.calls[0][0] as (latest: LocalLijn[]) => LocalLijn[])([]);
     expect(added.artnr).toBe("K00");
     expect(added.omschrijvingOfferte).toBe("SECTIE A");
   });
 });
 
 describe("OfferteLijnenEditor - persisted mode", () => {
+  it("does not overwrite a stored manual amount when only the VAT code changes", async () => {
+    const user = userEvent.setup();
+    const lijn = makeOfflijn({ aantal: 2, verkoopprijs: 25, korting: 0, bedrag: 47, btwKode: "3" });
+    updateOfflijnMock.mockResolvedValue({ ...lijn, btwKode: "1" });
+    render(<PersistedHarness lijn={lijn} />);
+    await user.click(screen.getByRole("button", { expanded: false }));
+    const vat = screen.getByLabelText("BTW-kode");
+    await user.clear(vat);
+    await user.type(vat, "1");
+    await user.tab();
+    await waitFor(() => expect(updateOfflijnMock).toHaveBeenCalledWith(100, 1, lijn.lijnnr, { btwKode: "1" }));
+  });
+
   it("highlights column-title rows including their sticky actions cell", () => {
     const columnTitle = makeOfflijn({ kolomtitel: true });
     const title = makeOfflijn({ lijnnr: 20, artnr: "K00" });
@@ -667,8 +684,9 @@ function LocalHarness({
       mode="local"
       lijnen={lijnen}
       onChange={(next) => {
-        spy?.(next);
-        setLijnen(next);
+        const updated = typeof next === "function" ? next(lijnen) : next;
+        spy?.(updated);
+        setLijnen(updated);
       }}
     />
   );
@@ -730,6 +748,7 @@ describe("OfferteLijnenEditor - artikel lookup", () => {
     fireEvent.blur(artnr);
     fireEvent.change(aantal, { target: { value: "3" } });
     fireEvent.blur(aantal);
+    await advance(0);
     expect(updateOfflijnMock).toHaveBeenCalledTimes(1);
     await act(async () => resolveLookup(SPOT));
     expect(updateOfflijnMock).toHaveBeenCalledTimes(1);
@@ -748,6 +767,7 @@ describe("OfferteLijnenEditor - artikel lookup", () => {
     expect(val("Vprijs nieuwe lijn")).toBe("40");
     await user.type(screen.getByLabelText("Aantal nieuwe lijn"), "2");
     await user.type(screen.getByLabelText("Korting nieuwe lijn"), "10");
+    await advance();
     expect(val("Bedrag nieuwe lijn")).toBe("72");
   });
 
@@ -861,6 +881,7 @@ describe("OfferteLijnenEditor - artikel lookup", () => {
     expect(val("Vprijs nieuwe lijn")).toBe("25");
     expect(val("Aankoopprijs nieuwe lijn")).toBe("12");
     expect(Number(val("Aantal nieuwe lijn"))).toBe(3);
+    await advance();
     expect(val("Bedrag nieuwe lijn")).toBe("75");
     expect(val("Korting nieuwe lijn")).toBe("0");
     expect(screen.queryByRole("listbox")).not.toBeInTheDocument();

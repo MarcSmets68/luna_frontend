@@ -4,6 +4,9 @@ import { Fragment, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { withOverviewContext } from "@/lib/overview-navigation";
 import { useRouter, useSearchParams } from "next/navigation";
+import { ExistingFormPricing } from "@/components/form-pricing";
+import { berekenRegel } from "@/lib/form-price-line";
+import type { PrijsContext } from "@/lib/api/pricing";
 import { ArrowLeft, ChevronDown, ChevronRight } from "lucide-react";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import {
@@ -29,6 +32,7 @@ import {
   getBon,
   getBonLijnen,
   updateBon,
+  updateBonLijn,
   type BonItem,
   type BonLijnItem,
   type UpdateBonPayload,
@@ -187,6 +191,38 @@ export function BonDetailPage({
   // refresh a single row without a full page re-fetch.
   const [bon, setBon] = useState<BonItem>(initialBon);
   const [rows, setRows] = useState<BonLijnItem[]>(lijnen);
+  const [priceEdit, setPriceEdit] = useState<{ lijnnr: number; price: string; discount: string; incl: boolean } | null>(null);
+  const [priceSaving, setPriceSaving] = useState(false);
+  const [priceError, setPriceError] = useState<string | null>(null);
+  const prijsContext: PrijsContext = {
+    document: "bon", klnr: bon.klnr, korting: bon.korting, btwReg: bon.btwReg, kortKont: bon.kortKont, munt: bon.munt,
+  };
+
+  async function saveLinePrice(lijn: BonLijnItem) {
+    if (!priceEdit || priceSaving) return;
+    if (!priceEdit.price.trim()) {
+      setPriceError("Verkoopprijs is verplicht.");
+      return;
+    }
+    const vprijs = Number(priceEdit.price);
+    const korting = Number(priceEdit.discount);
+    if (!Number.isFinite(vprijs) || !Number.isFinite(korting)) return;
+    setPriceSaving(true);
+    setPriceError(null);
+    try {
+      const priced = await berekenRegel(prijsContext, { ...lijn, vprijs, korting, prijsInclusiefBtw: priceEdit.incl });
+      const updated = await updateBonLijn(bon.bonnr, lijn.lijnnr, {
+        vprijs: priced.vprijs, korting: priced.korting, bedrag: priced.bedrag,
+      });
+      setRows((latest) => latest.map((item) => item.lijnnr === updated.lijnnr ? updated : item));
+      setPriceEdit(null);
+      router.refresh();
+    } catch (error) {
+      setPriceError(error instanceof Error ? error.message : "Prijs opslaan mislukt.");
+    } finally {
+      setPriceSaving(false);
+    }
+  }
   const [checkPickable] = useState(createPickableLookup);
   const heeftLeverbareLijnen = leverbareLijnen(rows).length > 0;
   const [expandedLijnnr, setExpandedLijnnr] = useState<number | null>(null);
@@ -648,6 +684,8 @@ export function BonDetailPage({
 
         <TabsContent value="lijnen">
           <BonLijnFoutBanner bonnr={bon.bonnr} />
+          <ExistingFormPricing context={prijsContext} regels={rows.map((lijn) => ({ ...lijn, vastBedrag: true }))} />
+          {priceError && <p role="alert">{priceError}</p>}
 
           <div className="mb-3 flex items-center justify-between">
             <h2 className="text-[16px] font-semibold text-foreground">Lijnen</h2>
@@ -758,6 +796,15 @@ export function BonDetailPage({
                         <TableCell>{formatBedrag(lijn.bedrag)}</TableCell>
                         <TableCell>{formatDatum(lijn.levDatum)}</TableCell>
                         <TableCell>
+                          {bon.stempel === "O" && lijn.stempel !== "D" && (
+                            <Button type="button" variant="outline" size="sm" disabled={priceSaving}
+                              onClick={() => {
+                                setPriceError(null);
+                                setPriceEdit({ lijnnr: lijn.lijnnr, price: String(lijn.vprijs), discount: String(lijn.korting), incl: false });
+                              }}>
+                              Prijs wijzigen
+                            </Button>
+                          )}
                           <Button
                             type="button"
                             variant="outline"
@@ -768,6 +815,20 @@ export function BonDetailPage({
                           </Button>
                         </TableCell>
                       </TableRow>
+                      {priceEdit?.lijnnr === lijn.lijnnr && (
+                        <TableRow><TableCell colSpan={LIJNEN_TABLE_COLUMN_COUNT}>
+                          <div className="flex flex-wrap items-end gap-2">
+                            <EditField label="Verkoopprijs" type="number" value={priceEdit.price}
+                              onChange={(price) => setPriceEdit({ ...priceEdit, price })} />
+                            <EditField label="Regelkorting" type="number" value={priceEdit.discount}
+                              onChange={(discount) => setPriceEdit({ ...priceEdit, discount })} />
+                            <label><input type="checkbox" checked={priceEdit.incl}
+                              onChange={(e) => setPriceEdit({ ...priceEdit, incl: e.target.checked })} /> Inclusief BTW</label>
+                            <Button type="button" disabled={priceSaving} onClick={() => void saveLinePrice(lijn)}>Prijs opslaan</Button>
+                            <Button type="button" variant="outline" disabled={priceSaving} onClick={() => setPriceEdit(null)}>Annuleren</Button>
+                          </div>
+                        </TableCell></TableRow>
+                      )}
                       {isExpanded && (
                         <TableRow>
                           <TableCell colSpan={LIJNEN_TABLE_COLUMN_COUNT} className="bg-muted/20">

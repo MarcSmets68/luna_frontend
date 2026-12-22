@@ -68,6 +68,12 @@ describe("Sidebar", () => {
     expect(link).toHaveAttribute("aria-current", "page");
   });
 
+  it("offers Export lak productie under Speciaal", () => {
+    render(<Sidebar />);
+    fireEvent.click(screen.getByRole("button", { name: "Speciaal" }));
+    expect(screen.getByRole("link", { name: "Export lak productie" })).toHaveAttribute("href", "/speciaal/lakexport");
+  });
+
   it("hides the 'Users (dev)' nav item when NODE_ENV=production", () => {
     vi.stubEnv("NODE_ENV", "production");
     render(<Sidebar />);
