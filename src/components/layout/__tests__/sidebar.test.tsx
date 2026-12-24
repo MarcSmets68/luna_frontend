@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
-import { Sidebar } from "../sidebar";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { lakorderProefBeschikbaar } from "@/features/lakproductie/lakorder-proef";
+import { Sidebar, SidebarAvailabilityProvider } from "../sidebar";
 
 const pathname = vi.hoisted(() => vi.fn(() => "/"));
 vi.mock("next/navigation", () => ({
@@ -8,6 +9,8 @@ vi.mock("next/navigation", () => ({
 }));
 
 describe("Sidebar", () => {
+  afterEach(() => vi.unstubAllEnvs());
+
   it("renders 'Offertes' collapsed by default with its submenu hidden", () => {
     render(<Sidebar />);
     expect(screen.getByRole("button", { name: /offertes/i })).toHaveAttribute("aria-expanded", "false");
@@ -41,7 +44,63 @@ describe("Sidebar", () => {
 
     expect(screen.getByRole("button", { name: /orders & productie/i })).toHaveAttribute("aria-expanded", "true");
     expect(screen.getByRole("link", { name: /alle orders/i })).toHaveAttribute("href", "/orders/alle");
-    expect(screen.getByRole("link", { name: /lakproduktie/i })).toHaveAttribute("href", "/lakproduktie");
+    expect(screen.getByRole("link", { name: /^lakproduktie$/i })).toHaveAttribute("href", "/lakproduktie");
+  });
+
+  it.each([
+    ["/voorraad/inventaris", "Voorraad", "Inventaris"],
+    ["/bestellingen/open-inkoop", "Bestellingen", "Open inkoop"],
+    ["/voorraad/123", "Voorraad", "Stocklijst"],
+  ])("marks only the most specific link as current on %s", (route, section, activeLink) => {
+    pathname.mockReturnValueOnce(route);
+    render(<Sidebar />);
+
+    expect(screen.getByRole("button", { name: section })).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByRole("link", { current: "page" })).toHaveAccessibleName(activeLink);
+  });
+
+  it.each([
+    ["development", "1", "Lakproduktie opvolging"],
+    ["development", undefined, "Lakproduktie"],
+    ["production", "1", "Lakproduktie"],
+  ])("uses the Lakproduktie route guard in %s with flag %s", (nodeEnv, flag, activeLink) => {
+    vi.stubEnv("NODE_ENV", nodeEnv);
+    vi.stubEnv("LAKORDER_OPVOLGING", flag);
+    pathname.mockReturnValueOnce("/lakproduktie/opvolging");
+    render(
+      <SidebarAvailabilityProvider lakorderOpvolgingEnabled={lakorderProefBeschikbaar()}>
+        <Sidebar />
+      </SidebarAvailabilityProvider>
+    );
+
+    expect(screen.getByRole("link", { current: "page" })).toHaveAccessibleName(activeLink);
+    const link = screen.queryByRole("link", { name: "Lakproduktie opvolging" });
+    if (activeLink === "Lakproduktie opvolging") {
+      expect(link).toHaveAttribute("href", "/lakproduktie/opvolging");
+    } else {
+      expect(link).not.toBeInTheDocument();
+    }
+  });
+
+  it.each(["true", "false", undefined])("filters the Factureren uit pakbon link with flag %s", (flag) => {
+    vi.stubEnv("NEXT_PUBLIC_PAKBON_FACTUUR_ENABLED", flag);
+    render(<Sidebar />);
+    fireEvent.click(screen.getByRole("button", { name: "Facturatie" }));
+
+    expect(screen.getByRole("link", { name: "Alle facturen" })).toHaveAttribute("href", "/facturatie/alle");
+    const link = screen.queryByRole("link", { name: "Factureren uit pakbon" });
+    if (flag === "true") {
+      expect(link).toHaveAttribute("href", "/facturatie/uit-pakbon");
+    } else {
+      expect(link).not.toBeInTheDocument();
+    }
+  });
+
+  it("does not mark a sibling with a partial path segment as current", () => {
+    pathname.mockReturnValueOnce("/voorraad/inventaris-archief");
+    render(<Sidebar />);
+
+    expect(screen.getByRole("link", { current: "page" })).toHaveAccessibleName("Stocklijst");
   });
 
   it("shows the 'Users (dev)' nav item outside production", () => {

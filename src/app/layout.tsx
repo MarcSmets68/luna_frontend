@@ -2,8 +2,10 @@ import type { Metadata } from "next";
 import { Geist } from "next/font/google";
 import "./globals.css";
 import { UnsavedChangesProvider } from "@/lib/unsaved-changes";
+import { SidebarAvailabilityProvider } from "@/components/layout/sidebar";
 import { BackendEnvironmentProvider } from "@/features/auth/components/backend-environment-provider";
 import { getBackendSession } from "@/features/auth/server/session-cookies";
+import { lakorderProefBeschikbaar } from "@/features/lakproductie/lakorder-proef";
 
 // A variable UI face keeps dense ERP data legible at every weight.
 const geist = Geist({
@@ -25,7 +27,9 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="nl" className={`${geist.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col" data-backend-environment={backend}>
         <BackendEnvironmentProvider backend={backend}>
-          <UnsavedChangesProvider>{children}</UnsavedChangesProvider>
+          <SidebarAvailabilityProvider lakorderOpvolgingEnabled={lakorderProefBeschikbaar()}>
+            <UnsavedChangesProvider>{children}</UnsavedChangesProvider>
+          </SidebarAvailabilityProvider>
         </BackendEnvironmentProvider>
       </body>
     </html>

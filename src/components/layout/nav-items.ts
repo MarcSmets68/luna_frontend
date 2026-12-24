@@ -19,6 +19,7 @@ export const navItems: NavItem[] = [
     available: true,
     children: [
       { key: "quotes-all", label: "Alle offertes", href: "/offertes/alle", available: true },
+      { key: "quotes-new", label: "Nieuwe offerte", href: "/offertes/nieuw", available: true },
     ],
   },
   {
@@ -28,15 +29,38 @@ export const navItems: NavItem[] = [
     available: true,
     children: [
       { key: "orders-all", label: "Alle orders", href: "/orders/alle", available: true },
+      { key: "orders-new", label: "Nieuwe order", href: "/orders/nieuw", available: true },
       { key: "herstel", label: "Herstel", href: "/herstel", available: true },
       { key: "lakproductie", label: "Lakproduktie", href: "/lakproduktie", available: true },
+      { key: "lakproductie-opvolging", label: "Lakproduktie opvolging", href: "/lakproduktie/opvolging", available: true },
       { key: "pakbonnen", label: "Pakbonnen", href: "/pakbonnen", available: true },
     ],
   },
   { key: "projecten", label: "Projecten", href: "/projecten", available: true },
   { key: "plaatsingen", label: "Plaatsingen", href: "/plaatsingen", available: true },
-  { key: "bestellingen", label: "Bestellingen", href: "/bestellingen", available: true },
-  { key: "inventory", label: "Voorraad", href: "/voorraad", available: true },
+  {
+    key: "bestellingen",
+    label: "Bestellingen",
+    href: "/bestellingen",
+    available: true,
+    children: [
+      { key: "bestellingen-all", label: "Alle bestellingen", href: "/bestellingen", available: true },
+      { key: "bestellingen-open-inkoop", label: "Open inkoop", href: "/bestellingen/open-inkoop", available: true },
+      { key: "bestellingen-verzending", label: "Artikelverzending", href: "/bestellingen/verzending", available: true },
+    ],
+  },
+  {
+    key: "inventory",
+    label: "Voorraad",
+    href: "/voorraad",
+    available: true,
+    children: [
+      { key: "inventory-overview", label: "Stocklijst", href: "/voorraad", available: true },
+      { key: "inventory-inventaris", label: "Inventaris", href: "/voorraad/inventaris", available: true },
+      { key: "inventory-correctie", label: "Voorraadcorrectie", href: "/voorraad/correctie", available: true },
+      { key: "inventory-leveranciersprijslijst", label: "Leveranciersprijslijst", href: "/voorraad/leveranciersprijslijst", available: true },
+    ],
+  },
   {
     key: "invoicing",
     label: "Facturatie",
@@ -44,6 +68,7 @@ export const navItems: NavItem[] = [
     available: true,
     children: [
       { key: "invoicing-all", label: "Alle facturen", href: "/facturatie/alle", available: true },
+      { key: "invoicing-from-pakbon", label: "Factureren uit pakbon", href: "/facturatie/uit-pakbon", available: true },
     ],
   },
   { key: "scheduling", label: "Planning", href: "/planning", available: true },
