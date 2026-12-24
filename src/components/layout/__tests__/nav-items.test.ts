@@ -5,14 +5,19 @@ describe("nav-items", () => {
   it.each([
     ["quotes", ["/offertes/alle", "/offertes/nieuw"]],
     ["orders", ["/orders/alle", "/orders/nieuw", "/herstel", "/lakproduktie", "/lakproduktie/opvolging", "/pakbonnen"]],
-    ["projecten", ["/projecten", "/projecten/nieuw"]],
-    ["bestellingen", ["/bestellingen", "/bestellingen/nieuw", "/bestellingen/open-inkoop", "/bestellingen/verzending"]],
-    ["inventory", ["/voorraad", "/voorraad/artikelbeheer/formulier?mode=nieuw", "/voorraad/inventaris", "/voorraad/correctie", "/voorraad/leveranciersprijslijst"]],
+    ["bestellingen", ["/bestellingen", "/bestellingen/open-inkoop", "/bestellingen/verzending"]],
+    ["inventory", ["/voorraad", "/voorraad/inventaris", "/voorraad/correctie", "/voorraad/leveranciersprijslijst"]],
     ["invoicing", ["/facturatie/alle", "/facturatie/uit-pakbon"]],
   ])("lists enabled routes under %s", (key, routes) => {
     expect(navItems.find((item) => item.key === key)?.children).toEqual(
       routes.map((href) => expect.objectContaining({ href, available: true })),
     );
+  });
+
+  it("links directly to Projecten", () => {
+    const projects = navItems.find((item) => item.key === "projecten");
+    expect(projects).toMatchObject({ href: "/projecten", available: true });
+    expect(projects?.children).toBeUndefined();
   });
 
   it("lists the report pages under Rapportage", () => {

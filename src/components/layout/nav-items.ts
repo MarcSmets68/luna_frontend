@@ -36,16 +36,7 @@ export const navItems: NavItem[] = [
       { key: "pakbonnen", label: "Pakbonnen", href: "/pakbonnen", available: true },
     ],
   },
-  {
-    key: "projecten",
-    label: "Projecten",
-    href: "/projecten",
-    available: true,
-    children: [
-      { key: "projecten-all", label: "Alle projecten", href: "/projecten", available: true },
-      { key: "projecten-new", label: "Nieuw project", href: "/projecten/nieuw", available: true },
-    ],
-  },
+  { key: "projecten", label: "Projecten", href: "/projecten", available: true },
   { key: "plaatsingen", label: "Plaatsingen", href: "/plaatsingen", available: true },
   {
     key: "bestellingen",
@@ -54,7 +45,6 @@ export const navItems: NavItem[] = [
     available: true,
     children: [
       { key: "bestellingen-all", label: "Alle bestellingen", href: "/bestellingen", available: true },
-      { key: "bestellingen-new", label: "Nieuwe bestelling", href: "/bestellingen/nieuw", available: true },
       { key: "bestellingen-open-inkoop", label: "Open inkoop", href: "/bestellingen/open-inkoop", available: true },
       { key: "bestellingen-verzending", label: "Artikelverzending", href: "/bestellingen/verzending", available: true },
     ],
@@ -66,7 +56,6 @@ export const navItems: NavItem[] = [
     available: true,
     children: [
       { key: "inventory-overview", label: "Stocklijst", href: "/voorraad", available: true },
-      { key: "inventory-artikelbeheer", label: "Artikelbeheer", href: "/voorraad/artikelbeheer/formulier?mode=nieuw", available: true },
       { key: "inventory-inventaris", label: "Inventaris", href: "/voorraad/inventaris", available: true },
       { key: "inventory-correctie", label: "Voorraadcorrectie", href: "/voorraad/correctie", available: true },
       { key: "inventory-leveranciersprijslijst", label: "Leveranciersprijslijst", href: "/voorraad/leveranciersprijslijst", available: true },

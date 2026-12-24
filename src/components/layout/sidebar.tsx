@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { createContext, useContext, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -11,12 +11,17 @@ import {
 import { cn } from "@/lib/utils";
 import { navItems, type NavItem } from "./nav-items";
 
-function itemPath(item: NavItem): string {
-  return item.href.split("?")[0];
+const LakorderOpvolgingContext = createContext(false);
+
+export function SidebarAvailabilityProvider({ lakorderOpvolgingEnabled, children }: {
+  lakorderOpvolgingEnabled: boolean;
+  children: ReactNode;
+}) {
+  return <LakorderOpvolgingContext.Provider value={lakorderOpvolgingEnabled}>{children}</LakorderOpvolgingContext.Provider>;
 }
 
 function isItemActive(item: NavItem, pathname: string): boolean {
-  const href = itemPath(item);
+  const { href } = item;
   return pathname === href || (href !== "/" && pathname.startsWith(`${href}/`)) ||
     (item.children?.some((child) => isItemActive(child, pathname)) ?? false);
 }
@@ -40,6 +45,7 @@ const icons: Record<string, LucideIcon> = {
 
 export function Sidebar({ className, onNavigate }: { className?: string; onNavigate?: () => void }) {
   const pathname = usePathname();
+  const lakorderOpvolgingEnabled = useContext(LakorderOpvolgingContext);
   const [openKeys, setOpenKeys] = useState<string[]>(() =>
     navItems.filter((item) => isItemActive(item, pathname)).map((item) => item.key)
   );
@@ -67,7 +73,10 @@ export function Sidebar({ className, onNavigate }: { className?: string; onNavig
           // rather than adding a devOnly field to the shared NavItem type.
           .filter((item) => item.key !== "dev-users" || process.env.NODE_ENV !== "production")
           .map((item) => {
-          const children = item.children;
+          const children = item.children?.filter((child) =>
+            (child.key !== "lakproductie-opvolging" || lakorderOpvolgingEnabled) &&
+            (child.key !== "invoicing-from-pakbon" || process.env.NEXT_PUBLIC_PAKBON_FACTUUR_ENABLED === "true")
+          );
           const isActive = isItemActive(item, pathname);
           const isOpen = openKeys.includes(item.key);
           const Icon = icons[item.key] ?? FileText;
@@ -97,7 +106,7 @@ export function Sidebar({ className, onNavigate }: { className?: string; onNavig
                   <div className="my-1 ml-5 border-l border-sidebar-border pl-3">
                     {children.map((child) => {
                       const isChildActive = isItemActive(child, pathname) &&
-                        !children.some((sibling) => itemPath(sibling).length > itemPath(child).length && isItemActive(sibling, pathname));
+                        !children.some((sibling) => sibling.href.length > child.href.length && isItemActive(sibling, pathname));
                       return (
                         <Link
                           key={child.key}
