@@ -78,6 +78,30 @@ export const navItems: NavItem[] = [
         href: "/rapportage/documenten",
         available: true,
       },
+      {
+        key: "reports-omzet-marge",
+        label: "Omzet en marge",
+        href: "/rapportage/omzet-marge",
+        available: true,
+      },
+      {
+        key: "reports-reservaties",
+        label: "Reservaties",
+        href: "/rapportage/reservaties",
+        available: true,
+      },
+      {
+        key: "reports-inventarisverschillen",
+        label: "Inventarisverschillen",
+        href: "/rapportage/inventarisverschillen",
+        available: true,
+      },
+      {
+        key: "reports-recupel-aangifte",
+        label: "Recupel-aangifte",
+        href: "/rapportage/recupel-aangifte",
+        available: true,
+      },
     ],
   },
   {

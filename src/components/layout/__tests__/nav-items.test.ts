@@ -10,6 +10,10 @@ describe("nav-items", () => {
       "/rapportage/verkoop-fur",
       "/rapportage/omzetanalyse-dealers",
       "/rapportage/documenten",
+      "/rapportage/omzet-marge",
+      "/rapportage/reservaties",
+      "/rapportage/inventarisverschillen",
+      "/rapportage/recupel-aangifte",
     ]);
     const omzet = reports?.children?.find((c) => c.key === "reports-omzetanalyse-dealers");
     expect(omzet).toMatchObject({ label: "Omzetanalyse dealers", available: true });
