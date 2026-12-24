@@ -23,6 +23,28 @@ export type ArtikelItem = {
   datum: string | null;
 };
 
+export type ArtikelBeschikbaarheid = {
+  artnr: string;
+  isSamengesteld: boolean;
+  bouwbareEenheden: number | null;
+  siktaUitzonderingToegepast: boolean;
+  componenten: {
+    componentArtnr: string;
+    componentOmschrijving: string | null;
+    benodigdPerEenheid: number;
+    componentVoorraad: number;
+    bouwbaarUitDitComponent: number;
+    isBottleneck: boolean;
+  }[];
+};
+
+export function getArtikelBeschikbaarheid(artnr: string) {
+  return request<ArtikelBeschikbaarheid>(
+    "GET",
+    `/artikel?mode=beschikbaarheid&artnr=${encodeURIComponent(artnr)}`,
+  );
+}
+
 type ArtikelenResponse = {
   items: ArtikelItem[];
   page: number;

@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { ArtikelDetailPage } from "../artikel-detail-page";
-import type { ArtikelItem } from "@/lib/api-client";
+import type { ArtikelBeschikbaarheid, ArtikelItem } from "@/lib/api-client";
 
 const mockArtikel: ArtikelItem = {
   artnr: "AB123",
@@ -26,7 +26,69 @@ const mockArtikel: ArtikelItem = {
   datum: "2026-01-01",
 };
 
+const component = {
+  componentArtnr: "LED-01",
+  componentOmschrijving: "Ledmodule",
+  benodigdPerEenheid: 3,
+  componentVoorraad: 10,
+  bouwbaarUitDitComponent: 3.333,
+  isBottleneck: true,
+};
+
+const beschikbaarheid: ArtikelBeschikbaarheid = {
+  artnr: mockArtikel.artnr,
+  isSamengesteld: true,
+  bouwbareEenheden: 3.333,
+  siktaUitzonderingToegepast: false,
+  componenten: [
+    component,
+    { ...component, componentArtnr: "DRV-01", componentOmschrijving: "Driver" },
+    { ...component, componentArtnr: "BEH-01", isBottleneck: false },
+  ],
+};
+
 describe("ArtikelDetailPage", () => {
+  it("shows the fractional quantity and every flagged bottleneck, not other components", () => {
+    render(<ArtikelDetailPage artikel={mockArtikel} beschikbaarheid={beschikbaarheid} />);
+    expect(screen.getByText("3,333")).toBeVisible();
+    expect(screen.getByRole("table", { name: "Beperkende componenten" })).toBeVisible();
+    expect(screen.getByText("LED-01")).toBeVisible();
+    expect(screen.getByText("DRV-01")).toBeVisible();
+    expect(screen.queryByText("BEH-01")).not.toBeInTheDocument();
+    expect(screen.queryByText(/montageonderdelen/)).not.toBeInTheDocument();
+  });
+
+  it("shows a zero-stock bottleneck and the Sikta Spot exception", () => {
+    render(<ArtikelDetailPage artikel={mockArtikel} beschikbaarheid={{
+      ...beschikbaarheid, bouwbareEenheden: 0, siktaUitzonderingToegepast: true,
+      componenten: [{ ...component, componentVoorraad: 0, bouwbaarUitDitComponent: 0 }],
+    }} />);
+    expect(screen.getByText(/bouwbaar uit vrije componentvoorraad/)).toHaveTextContent("0 bouwbaar");
+    expect(screen.getByText(/montageonderdelen tellen niet mee/)).toBeVisible();
+    expect(screen.getByText("LED-01")).toBeVisible();
+  });
+
+  it.each([null, 999999])("does not present an unknown Sikta quantity (%s) as buildable stock", (bouwbareEenheden) => {
+    render(<ArtikelDetailPage artikel={mockArtikel} beschikbaarheid={{
+      ...beschikbaarheid, bouwbareEenheden, siktaUitzonderingToegepast: true, componenten: [],
+    }} />);
+    expect(screen.getByText("Geen bouwbaar aantal beschikbaar.")).toBeVisible();
+    expect(screen.queryByRole("table")).not.toBeInTheDocument();
+  });
+
+  it("hides buildability for articles outside both calculation paths", () => {
+    render(<ArtikelDetailPage artikel={mockArtikel} beschikbaarheid={{
+      ...beschikbaarheid, isSamengesteld: false, bouwbareEenheden: null, componenten: [],
+    }} />);
+    expect(screen.queryByText("Bouwbaarheid")).not.toBeInTheDocument();
+  });
+
+  it("shows availability failure without hiding the article", () => {
+    render(<ArtikelDetailPage artikel={mockArtikel} beschikbaarheid={null} />);
+    expect(screen.getByRole("alert")).toHaveTextContent("De bouwbaarheid kon niet worden geladen.");
+    expect(screen.getByRole("heading", { name: "Testartikel" })).toBeVisible();
+  });
+
   it("keeps the view link available but hides the copy action by default", () => {
     render(<ArtikelDetailPage artikel={mockArtikel} />);
     expect(screen.getByRole("link", { name: "Stamdata bekijken" })).toBeVisible();

@@ -10,6 +10,7 @@ import {
   createOfferte,
   createOfflijn,
   deleteOfflijn,
+  getArtikelBeschikbaarheid,
   getArtikelScan,
   getArtikelen,
   getBonnen,
@@ -1020,6 +1021,17 @@ describe("offlijn CRUD", () => {
 describe("getArtikelen artnr/omschrijving filters", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
+  });
+
+  it("gets buildability via query mode for article numbers containing reserved URL characters", async () => {
+    const response = { artnr: "100%.A B+", isSamengesteld: false, bouwbareEenheden: null, componenten: [] };
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => response });
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(getArtikelBeschikbaarheid(response.artnr)).resolves.toEqual(response);
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(String(url)).toMatch(/\/artikel\?mode=beschikbaarheid&artnr=100%25\.A%20B%2B$/);
+    expect(init.method).toBe("GET");
   });
 
   it("encodes spaces and % as %20/%25 (never '+') and skips blank filters", async () => {
