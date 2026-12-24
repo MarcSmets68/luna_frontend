@@ -494,8 +494,8 @@ export type KantoorplanningKlantorderItem = {
   stempel: string;
   datum: string | null;
   datumSoort: "leverdatum" | "gewenste-deadline" | string;
-  levDatum: string | null;
-  gewensteDeadline: string | null;
+  leverdatum: string | null;
+  gewensteDatum: string | null;
   tekeningStatus: string | null;
   tekeningAkkoord: boolean;
   tekeningVerstuurd: string | null;
@@ -515,7 +515,7 @@ export type KantoorplanningInkoopItem = {
   gewijzigd: boolean;
   overtijd: boolean;
   bonnr: number | null;
-  bonLijnnr: number | null;
+  blijnnr: number | null;
   klant: string;
   projectDatum: string | null;
   overschrijdtProject: boolean;
@@ -553,6 +553,7 @@ export type KantoorplanningLeveringItem = {
   stempel: string;
   validatie: boolean;
   afgehaald: boolean;
+  afgehaaldDatum: string | null;
   compleet: boolean;
   plaatsingWijze: string | null;
   opm: string;

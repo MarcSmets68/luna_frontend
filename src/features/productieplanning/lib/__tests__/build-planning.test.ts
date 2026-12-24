@@ -79,8 +79,8 @@ describe("fromLedMontage", () => {
 describe("fromKantoorplanning", () => {
   it("maps all 5 Week 3 sources with distinct date kinds, read-only labels and direct links", () => {
     const payload: KantoorplanningOverzicht = {
-      datumVan: "2026-10-01",
-      datumTot: "2026-11-30",
+      datumVan: "2024-10-01",
+      datumTot: "2026-12-31",
       klantorders: [
         {
           bonnr: 500,
@@ -89,10 +89,10 @@ describe("fromKantoorplanning", () => {
           klant: "Klant A",
           referentie: "Project X",
           stempel: "O",
-          datum: "2026-10-28",
+          datum: "2024-10-11",
           datumSoort: "leverdatum",
-          levDatum: "2026-10-28",
-          gewensteDeadline: "2026-10-24",
+          leverdatum: "2024-10-11",
+          gewensteDatum: "2026-12-25",
           tekeningStatus: "Tekening verstuurd",
           tekeningAkkoord: false,
           tekeningVerstuurd: "2026-10-10",
@@ -105,10 +105,10 @@ describe("fromKantoorplanning", () => {
           klant: "Klant A",
           referentie: "Project X",
           stempel: "O",
-          datum: "2026-10-24",
+          datum: "2026-12-25",
           datumSoort: "gewenste-deadline",
-          levDatum: "2026-10-28",
-          gewensteDeadline: "2026-10-24",
+          leverdatum: "2024-10-11",
+          gewensteDatum: "2026-12-25",
           tekeningStatus: "Tekening akkoord",
           tekeningAkkoord: true,
           tekeningVerstuurd: "2026-10-10",
@@ -129,7 +129,7 @@ describe("fromKantoorplanning", () => {
           gewijzigd: false,
           overtijd: true,
           bonnr: 500,
-          bonLijnnr: 1,
+          blijnnr: 1,
           klant: "Klant A",
           projectDatum: "2026-10-12",
           overschrijdtProject: true,
@@ -169,10 +169,29 @@ describe("fromKantoorplanning", () => {
           stempel: "O",
           validatie: true,
           afgehaald: false,
+          afgehaaldDatum: null,
           compleet: true,
-          plaatsingWijze: null,
+          plaatsingWijze: "",
           opm: "",
         },
+        ...[701, 702].map((leveringNr) => ({
+          subBron: "afleveringsnota",
+          paknr: 700,
+          leveringNr,
+          bonnr: null,
+          klnr: 10,
+          klant: "Klant A",
+          referentie: "",
+          datum: "2026-10-29",
+          datumSoort: "afleveringsnota-datum",
+          stempel: "V",
+          validatie: true,
+          afgehaald: false,
+          afgehaaldDatum: null,
+          compleet: false,
+          plaatsingWijze: "",
+          opm: "",
+        })),
       ],
       plaatsingen: [
         {
@@ -193,9 +212,9 @@ describe("fromKantoorplanning", () => {
     };
 
     const result = fromKantoorplanning(payload);
-    expect(result).toHaveLength(6);
+    expect(result).toHaveLength(8);
 
-    const [koLev, koGew, inkoop, prod, lev, plaats] = result;
+    const [koLev, koGew, inkoop, prod, lev, nota1, nota2, plaats] = result;
     expect(koLev.datumSoort).toBe("leverdatum");
     expect(koGew.datumSoort).toBe("gewenste-deadline");
     expect(datumSoortLabel(koGew.datumSoort)).toBe("Gewenste deadline");
@@ -215,6 +234,17 @@ describe("fromKantoorplanning", () => {
     expect(prod.aantal).toBe(5);
     expect(lev.href).toBe("/pakbonnen/700");
     expect(plaats.href).toBe("/plaatsingen/300");
+
+    expect.soft(koLev.omschrijving).toBe("Gewenste deadline: 2026-12-25");
+    expect.soft(koGew.omschrijving).toBe("Beloofde leverdatum: 2024-10-11");
+    expect.soft(nota1.key).not.toBe(nota2.key);
+
+    const withoutCrossDate = [
+      { ...payload.klantorders[0], gewensteDatum: null },
+      { ...payload.klantorders[1], leverdatum: null },
+    ];
+    const withoutCrossDateRows = fromKantoorplanning({ ...payload, klantorders: withoutCrossDate });
+    expect(withoutCrossDateRows.slice(0, 2).map((row) => row.omschrijving)).toEqual(["", ""]);
   });
 });
 
