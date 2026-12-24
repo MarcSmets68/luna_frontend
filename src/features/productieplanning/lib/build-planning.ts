@@ -192,10 +192,10 @@ function mapKlantorder(item: KantoorplanningKlantorderItem): PlanningEntry {
     klant: item.klant,
     artnr: item.referentie || `Bon ${item.bonnr}`,
     omschrijving:
-      item.datumSoort === "gewenste-deadline" && item.levDatum
-        ? `Beloofde leverdatum: ${item.levDatum}`
-        : item.gewensteDeadline && item.gewensteDeadline !== item.datum
-          ? `Gewenste deadline: ${item.gewensteDeadline}`
+      item.datumSoort === "gewenste-deadline" && item.leverdatum
+        ? `Beloofde leverdatum: ${item.leverdatum}`
+        : item.gewensteDatum && item.gewensteDatum !== item.datum
+          ? `Gewenste deadline: ${item.gewensteDatum}`
           : "",
     aantal: null,
     datum: item.datum,
@@ -298,7 +298,7 @@ function mapLevering(item: KantoorplanningLeveringItem): PlanningEntry {
           : "Levering";
 
   return {
-    key: `levering|${item.subBron}|${item.paknr ?? item.leveringNr ?? item.bonnr ?? ""}`,
+    key: `levering|${item.subBron}|${item.leveringNr ?? item.paknr ?? item.bonnr ?? ""}`,
     afdeling: "levering",
     bonnr: item.bonnr,
     groepnr: null,
