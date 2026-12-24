@@ -68,6 +68,22 @@ describe("Sidebar", () => {
     expect(link).toHaveAttribute("aria-current", "page");
   });
 
+  it.each([
+    ["Omzet en marge", "/rapportage/omzet-marge"],
+    ["Reservaties", "/rapportage/reservaties"],
+    ["Inventarisverschillen", "/rapportage/inventarisverschillen"],
+    ["Recupel-aangifte", "/rapportage/recupel-aangifte"],
+  ])("opens Rapportage and marks %s as the current report", (label, route) => {
+    pathname.mockReturnValueOnce(route);
+    render(<Sidebar />);
+
+    expect(screen.getByRole("button", { name: "Rapportage" })).toHaveAttribute("aria-expanded", "true");
+    const link = screen.getByRole("link", { name: label });
+    expect(link).toHaveAttribute("href", route);
+    expect(link).not.toHaveAttribute("aria-disabled", "true");
+    expect(screen.getByRole("link", { current: "page" })).toBe(link);
+  });
+
   it("offers Export lak productie under Speciaal", () => {
     render(<Sidebar />);
     fireEvent.click(screen.getByRole("button", { name: "Speciaal" }));
