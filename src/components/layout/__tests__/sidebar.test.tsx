@@ -41,7 +41,29 @@ describe("Sidebar", () => {
 
     expect(screen.getByRole("button", { name: /orders & productie/i })).toHaveAttribute("aria-expanded", "true");
     expect(screen.getByRole("link", { name: /alle orders/i })).toHaveAttribute("href", "/orders/alle");
-    expect(screen.getByRole("link", { name: /lakproduktie/i })).toHaveAttribute("href", "/lakproduktie");
+    expect(screen.getByRole("link", { name: /^lakproduktie$/i })).toHaveAttribute("href", "/lakproduktie");
+  });
+
+  it.each([
+    ["/voorraad/inventaris", "Voorraad", "Inventaris"],
+    ["/voorraad/artikelbeheer/formulier", "Voorraad", "Artikelbeheer"],
+    ["/projecten/nieuw", "Projecten", "Nieuw project"],
+    ["/bestellingen/open-inkoop", "Bestellingen", "Open inkoop"],
+    ["/lakproduktie/opvolging", "Orders & Productie", "Lakproduktie opvolging"],
+    ["/voorraad/123", "Voorraad", "Stocklijst"],
+  ])("marks only the most specific link as current on %s", (route, section, activeLink) => {
+    pathname.mockReturnValueOnce(route);
+    render(<Sidebar />);
+
+    expect(screen.getByRole("button", { name: section })).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByRole("link", { current: "page" })).toHaveAccessibleName(activeLink);
+  });
+
+  it("does not mark a sibling with a partial path segment as current", () => {
+    pathname.mockReturnValueOnce("/voorraad/inventaris-archief");
+    render(<Sidebar />);
+
+    expect(screen.getByRole("link", { current: "page" })).toHaveAccessibleName("Stocklijst");
   });
 
   it("shows the 'Users (dev)' nav item outside production", () => {

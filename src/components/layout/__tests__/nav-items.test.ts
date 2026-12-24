@@ -2,6 +2,19 @@ import { describe, expect, it } from "vitest";
 import { navItems } from "../nav-items";
 
 describe("nav-items", () => {
+  it.each([
+    ["quotes", ["/offertes/alle", "/offertes/nieuw"]],
+    ["orders", ["/orders/alle", "/orders/nieuw", "/herstel", "/lakproduktie", "/lakproduktie/opvolging", "/pakbonnen"]],
+    ["projecten", ["/projecten", "/projecten/nieuw"]],
+    ["bestellingen", ["/bestellingen", "/bestellingen/nieuw", "/bestellingen/open-inkoop", "/bestellingen/verzending"]],
+    ["inventory", ["/voorraad", "/voorraad/artikelbeheer/formulier?mode=nieuw", "/voorraad/inventaris", "/voorraad/correctie", "/voorraad/leveranciersprijslijst"]],
+    ["invoicing", ["/facturatie/alle", "/facturatie/uit-pakbon"]],
+  ])("lists enabled routes under %s", (key, routes) => {
+    expect(navItems.find((item) => item.key === key)?.children).toEqual(
+      routes.map((href) => expect.objectContaining({ href, available: true })),
+    );
+  });
+
   it("lists the report pages under Rapportage", () => {
     const reports = navItems.find((i) => i.key === "reports");
     expect(reports?.children?.map((c) => c.href)).toEqual([

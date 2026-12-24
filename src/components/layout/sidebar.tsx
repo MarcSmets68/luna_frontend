@@ -5,14 +5,19 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   BarChart3, CalendarDays, ChevronDown, ClipboardList, Factory,
-  FileText, LayoutDashboard, Package, ReceiptText, Settings2,
-  ShoppingCart, Truck, Users, type LucideIcon,
+  FileText, FolderKanban, LayoutDashboard, Package, ReceiptText, Settings2,
+  ShoppingCart, Truck, Users, Wrench, type LucideIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { navItems, type NavItem } from "./nav-items";
 
+function itemPath(item: NavItem): string {
+  return item.href.split("?")[0];
+}
+
 function isItemActive(item: NavItem, pathname: string): boolean {
-  return pathname === item.href || (item.href !== "/" && pathname.startsWith(`${item.href}/`)) ||
+  const href = itemPath(item);
+  return pathname === href || (href !== "/" && pathname.startsWith(`${href}/`)) ||
     (item.children?.some((child) => isItemActive(child, pathname)) ?? false);
 }
 
@@ -22,12 +27,14 @@ const icons: Record<string, LucideIcon> = {
   leveranciers: Truck,
   quotes: FileText,
   orders: Factory,
+  projecten: FolderKanban,
   plaatsingen: ClipboardList,
   bestellingen: ShoppingCart,
   inventory: Package,
   invoicing: ReceiptText,
   scheduling: CalendarDays,
   reports: BarChart3,
+  speciaal: Wrench,
   "dev-users": Settings2,
 };
 
@@ -60,12 +67,12 @@ export function Sidebar({ className, onNavigate }: { className?: string; onNavig
           // rather than adding a devOnly field to the shared NavItem type.
           .filter((item) => item.key !== "dev-users" || process.env.NODE_ENV !== "production")
           .map((item) => {
-          const hasChildren = !!item.children?.length;
+          const children = item.children;
           const isActive = isItemActive(item, pathname);
           const isOpen = openKeys.includes(item.key);
           const Icon = icons[item.key] ?? FileText;
 
-          if (hasChildren) {
+          if (children?.length) {
             return (
               <div key={item.key}>
                 <button
@@ -88,8 +95,9 @@ export function Sidebar({ className, onNavigate }: { className?: string; onNavig
                 </button>
                 {isOpen && (
                   <div className="my-1 ml-5 border-l border-sidebar-border pl-3">
-                    {item.children!.map((child) => {
-                      const isChildActive = isItemActive(child, pathname);
+                    {children.map((child) => {
+                      const isChildActive = isItemActive(child, pathname) &&
+                        !children.some((sibling) => itemPath(sibling).length > itemPath(child).length && isItemActive(sibling, pathname));
                       return (
                         <Link
                           key={child.key}
