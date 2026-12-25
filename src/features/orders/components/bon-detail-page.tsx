@@ -257,6 +257,15 @@ export function BonDetailPage({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // `?sikta=1` comes from the "nieuwe order" screen, which saves first.
+  useEffect(() => {
+    if (searchParams.get("sikta") !== "1") return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (bon.stempel === "O") setSikta({});
+    window.history.replaceState(null, "", window.location.pathname);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const isDirty = useMemo(() => {
     const original = toBonFormState(bon);
     return (Object.keys(original) as (keyof BonFormState)[]).some(

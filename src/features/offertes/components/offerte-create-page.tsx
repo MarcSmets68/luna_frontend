@@ -113,7 +113,7 @@ export function OfferteCreatePage({ klant }: { klant: KlantItem }) {
   const pricing = useFormPricing(context, regels, hasPricing);
   const kortinglijn = pricing?.result?.regels.find((regel) => regel.kortingsregel);
 
-  async function handleSave() {
+  async function handleSave(openSikta = false) {
     if (addingLine) return;
     if (!form.datum.trim()) {
       setError("Datum is verplicht.");
@@ -190,7 +190,7 @@ export function OfferteCreatePage({ klant }: { klant: KlantItem }) {
         );
         router.push(`/offertes/${created.offnr}/${created.versie}?lijnFout=1`);
       } else {
-        router.push(`/offertes/${created.offnr}/${created.versie}`);
+        router.push(`/offertes/${created.offnr}/${created.versie}${openSikta ? "?sikta=1" : ""}`);
       }
     } catch (e) {
       setError(e instanceof Error ? e.message : "Er ging iets mis bij het aanmaken van de offerte.");
@@ -326,7 +326,14 @@ export function OfferteCreatePage({ klant }: { klant: KlantItem }) {
         {(typeKorting === "K4" || typeKorting === "K5") && <EditField label="Korting (%)" type="number" value={String(korting)} onChange={(v) => setKorting(Number(v))} />}
       </div>
       {kortinglijn && <p className="mb-3 text-sm">Kortingsregel {kortinglijn.artnr}: {kortinglijn.bedrag}</p>}
-      <h2 className="mb-3 text-[16px] font-semibold text-foreground">Lijnen</h2>
+      <div className="mb-3 flex flex-wrap items-center gap-3">
+        <h2 className="text-[16px] font-semibold text-foreground">Lijnen</h2>
+        <Button type="button" variant="outline" size="sm" className="ml-auto" onClick={() => handleSave(true)}
+          disabled={saving || addingLine}>
+          Sikta-spot samenstellen
+        </Button>
+        <p className="w-full text-right text-xs text-muted-foreground">De offerte wordt eerst bewaard.</p>
+      </div>
       <Card className="mb-6">
         <CardContent>
           <OfferteLijnenEditor mode="local" lijnen={lijnen} pricingContext={context}
@@ -348,7 +355,7 @@ export function OfferteCreatePage({ klant }: { klant: KlantItem }) {
         >
           Annuleren
         </Button>
-        <Button type="button" onClick={handleSave} disabled={saving || addingLine}>
+        <Button type="button" onClick={() => handleSave()} disabled={saving || addingLine}>
           {saving ? "Bezig..." : "Opslaan"}
         </Button>
       </div>

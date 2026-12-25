@@ -487,4 +487,14 @@ describe("OfferteDetailPage Sikta configurator", () => {
 
     expect(screen.queryByRole("button", { name: /Sikta-spot/ })).not.toBeInTheDocument();
   });
+
+  it("opens straight away for ?sikta=1 and drops the parameter", () => {
+    searchParamsMock.mockReturnValue(new URLSearchParams("sikta=1"));
+    const replaceState = vi.spyOn(window.history, "replaceState");
+    render(<OfferteDetailPage offerte={mockOfferte} lijnen={[]} />);
+
+    expect(screen.getByRole("button", { name: "Sikta bewaren nieuw" })).toBeInTheDocument();
+    expect(replaceState).toHaveBeenCalledWith(null, "", window.location.pathname);
+    replaceState.mockRestore();
+  });
 });

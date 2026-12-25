@@ -271,4 +271,15 @@ describe("OrderCreatePage", () => {
     await user.click(screen.getByRole("button", { name: "Annuleren" }));
     expect(pushMock).toHaveBeenCalledWith("/klanten/14644");
   });
+
+  it("saves the new order first and opens the Sikta configurator on it", async () => {
+    const user = userEvent.setup();
+    createBonMock.mockResolvedValue({ bonnr: 999 });
+    render(<OrderCreatePage klant={mockKlant} />);
+
+    await user.click(screen.getByRole("button", { name: "Sikta-spot samenstellen" }));
+
+    await waitFor(() => expect(pushMock).toHaveBeenCalledWith("/orders/999?sikta=1"));
+    expect(createBonMock).toHaveBeenCalledTimes(1);
+  });
 });

@@ -97,7 +97,7 @@ export function OrderCreatePage({ klant }: { klant: KlantItem }) {
   }));
   const pricing = useFormPricing(context, regels, lijnen.length > 0);
 
-  async function handleSave() {
+  async function handleSave(openSikta = false) {
     if (addingLine) return;
     if (!form.datum.trim()) {
       setError("Datum is verplicht.");
@@ -160,7 +160,7 @@ export function OrderCreatePage({ klant }: { klant: KlantItem }) {
         );
         router.push(`/orders/${created.bonnr}?lijnFout=1`);
       } else {
-        router.push(`/orders/${created.bonnr}`);
+        router.push(`/orders/${created.bonnr}${openSikta ? "?sikta=1" : ""}`);
       }
     } catch (e) {
       setError(e instanceof Error ? e.message : "Er ging iets mis bij het aanmaken van de order.");
@@ -251,7 +251,14 @@ export function OrderCreatePage({ klant }: { klant: KlantItem }) {
       <div className="mb-4 max-w-xs">
         <EditField label="Algemene korting (%)" type="number" value={String(korting)} onChange={(v) => setKorting(Number(v))} />
       </div>
-      <h2 className="mb-3 text-[16px] font-semibold text-foreground">Lijnen</h2>
+      <div className="mb-3 flex flex-wrap items-center gap-3">
+        <h2 className="text-[16px] font-semibold text-foreground">Lijnen</h2>
+        <Button type="button" variant="outline" size="sm" className="ml-auto" onClick={() => handleSave(true)}
+          disabled={saving || addingLine}>
+          Sikta-spot samenstellen
+        </Button>
+        <p className="w-full text-right text-xs text-muted-foreground">De order wordt eerst bewaard.</p>
+      </div>
       <Card className="mb-6">
         <CardContent>
           <OrderLijnenEditor lijnen={lijnen} pricingContext={context}
@@ -273,7 +280,7 @@ export function OrderCreatePage({ klant }: { klant: KlantItem }) {
         >
           Annuleren
         </Button>
-        <Button type="button" onClick={handleSave} disabled={saving || addingLine}>
+        <Button type="button" onClick={() => handleSave()} disabled={saving || addingLine}>
           {saving ? "Bezig..." : "Opslaan"}
         </Button>
       </div>
