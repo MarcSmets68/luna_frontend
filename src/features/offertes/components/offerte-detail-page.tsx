@@ -14,6 +14,8 @@ import { FlagGrid } from "@/components/ui/flag-grid";
 import { cn } from "@/lib/utils";
 import { formatBedrag, formatDatum, statusLabel } from "@/lib/format";
 import { OfferteLijnenEditor } from "./offerte-lijnen-editor";
+import { SiktaConfigurator } from "@/features/sikta/components/sikta-configurator";
+import { getOfferteLijnen } from "@/lib/api/offertes";
 import { ExistingFormPricing } from "@/components/form-pricing";
 import type { PrijsContext } from "@/lib/api/pricing";
 import {
@@ -124,6 +126,9 @@ export function OfferteDetailPage({
   const [converting, setConverting] = useState(false);
   const [convertError, setConvertError] = useState<string | null>(null);
   const [currentLijnen, setCurrentLijnen] = useState<OfflijnItem[]>(lijnen);
+  const [sikta, setSikta] = useState<{ lijnnr?: number } | null>(null);
+  const [siktaError, setSiktaError] = useState<string | null>(null);
+  const canConfigureSikta = offerte.stempel === "O" && !editing;
   const prijsContext: PrijsContext = {
     document: "offerte", klnr: offerte.klnr, typeKorting: offerte.typeKorting, soort: offerte.soort,
     korting: offerte.korting, kortBedrag: offerte.kortBedrag, btwReg: offerte.btwReg, kortKont: offerte.kortKont,
@@ -163,6 +168,16 @@ export function OfferteDetailPage({
 
   const setField = <K extends keyof OfferteFormState>(key: K, value: OfferteFormState[K]) =>
     setForm((prev) => ({ ...prev, [key]: value }));
+
+  async function reloadAfterSikta() {
+    setSiktaError(null);
+    try {
+      setCurrentLijnen(await getOfferteLijnen(offerte.offnr, offerte.versie));
+      router.refresh();
+    } catch {
+      setSiktaError("De samenstelling is bewaard, maar de lijnen konden niet opnieuw geladen worden; ververs de pagina.");
+    }
+  }
 
   function startEditing() {
     setForm(toFormState(offerte));
@@ -466,8 +481,29 @@ export function OfferteDetailPage({
         </Card>
       )}
 
+      {canConfigureSikta && (
+        <div className="mb-2 flex justify-end">
+          <Button type="button" variant="outline" size="sm" onClick={() => setSikta({})}>
+            Sikta-spot samenstellen
+          </Button>
+        </div>
+      )}
+      {siktaError && <p role="alert" className="mb-2 text-sm text-destructive">{siktaError}</p>}
+      {sikta && (
+        <SiktaConfigurator
+          document={{ type: "offerte", offnr: offerte.offnr, versie: offerte.versie }}
+          lijnnr={sikta.lijnnr}
+          onClose={() => setSikta(null)}
+          onSaved={() => {
+            setSikta(null);
+            void reloadAfterSikta();
+          }}
+        />
+      )}
+
       <OfferteLijnenEditor
         mode="persisted"
+        onConfigureSikta={canConfigureSikta ? (lijnnr) => setSikta({ lijnnr }) : undefined}
         offnr={offerte.offnr}
         versie={offerte.versie}
         lijnen={currentLijnen}

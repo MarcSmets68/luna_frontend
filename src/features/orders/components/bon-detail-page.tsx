@@ -7,7 +7,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { ExistingFormPricing } from "@/components/form-pricing";
 import { berekenRegel } from "@/lib/form-price-line";
 import type { PrijsContext } from "@/lib/api/pricing";
-import { ArrowLeft, ChevronDown, ChevronRight } from "lucide-react";
+import { ArrowLeft, ChevronDown, ChevronRight, Settings2 } from "lucide-react";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import {
   Table,
@@ -28,6 +28,8 @@ import { cn } from "@/lib/utils";
 import { formatBedrag, formatDatum } from "@/lib/format";
 import { classifyLineKind, isTitleLine, TITLE_LINE_TEXT_CLASS } from "@/lib/line-classification";
 import { BonLijnFoutBanner } from "./bon-lijn-fout-banner";
+import { SiktaConfigurator } from "@/features/sikta/components/sikta-configurator";
+import { isSiktaSpot } from "@/features/sikta/lib/is-sikta-spot";
 import {
   getBon,
   getBonLijnen,
@@ -229,6 +231,7 @@ export function BonDetailPage({
   const [reserveringTarget, setReserveringTarget] = useState<BonLijnItem | null>(null);
   const [pakbonDialogOpen, setPakbonDialogOpen] = useState(false);
   const [editing, setEditing] = useState(false);
+  const [sikta, setSikta] = useState<{ lijnnr?: number } | null>(null);
   const [form, setForm] = useState<BonFormState>(() => toBonFormState(bon));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -336,6 +339,17 @@ export function BonDetailPage({
     } catch {
       setLijnenFout("De lijnen konden niet opnieuw geladen worden; ververs de pagina.");
     }
+  }
+
+  async function reloadAfterSikta() {
+    await reloadLijnen();
+    try {
+      const fresh = await getBon(bon.bonnr);
+      if (fresh) setBon(fresh);
+    } catch {
+      setLijnenFout("De bon kon niet opnieuw geladen worden; ververs de pagina.");
+    }
+    router.refresh();
   }
 
   function handleCancelled(updated: BonItem) {
@@ -687,8 +701,25 @@ export function BonDetailPage({
           <ExistingFormPricing context={prijsContext} regels={rows.map((lijn) => ({ ...lijn, vastBedrag: true }))} />
           {priceError && <p role="alert">{priceError}</p>}
 
+          {sikta && (
+            <SiktaConfigurator
+              document={{ type: "bon", bonnr: bon.bonnr }}
+              lijnnr={sikta.lijnnr}
+              onClose={() => setSikta(null)}
+              onSaved={() => {
+                setSikta(null);
+                void reloadAfterSikta();
+              }}
+            />
+          )}
+
           <div className="mb-3 flex items-center justify-between">
             <h2 className="text-[16px] font-semibold text-foreground">Lijnen</h2>
+            {bon.stempel === "O" && (
+              <Button type="button" variant="outline" size="sm" className="mr-2 ml-auto" onClick={() => setSikta({})}>
+                Sikta-spot samenstellen
+              </Button>
+            )}
             <span title={!heeftLeverbareLijnen ? "Niets meer te leveren" : undefined}>
               <Button
                 type="button"
@@ -770,7 +801,21 @@ export function BonDetailPage({
                           </Button>
                         </TableCell>
                         <TableCell className="font-semibold">{lijn.lijnnr}</TableCell>
-                        <TableCell>{lijn.artnr}</TableCell>
+                        <TableCell>
+                          {lijn.artnr}
+                          {bon.stempel === "O" && lijn.stempel !== "D" && isSiktaSpot(lijn.artnr) && (
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="icon-xs"
+                              aria-label={`Wijzig Sikta-spot van lijn ${lijn.lijnnr}`}
+                              title="Sikta-spot wijzigen"
+                              onClick={() => setSikta({ lijnnr: lijn.lijnnr })}
+                            >
+                              <Settings2 />
+                            </Button>
+                          )}
+                        </TableCell>
                         <TableCell className="whitespace-normal">
                           {lijn.omschrijving}
                           <BonlijnPakbonBadge bonnr={bon.bonnr} lijnnr={lijn.lijnnr} pickEnabled={pickEnabled} checkPickable={checkPickable} />

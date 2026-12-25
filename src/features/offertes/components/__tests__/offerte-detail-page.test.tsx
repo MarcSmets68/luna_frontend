@@ -9,6 +9,16 @@ const refreshMock = vi.fn();
 vi.mock("@/lib/api/pricing", async () => ({
   berekenFormulier: (await import("@/lib/api/__tests__/pricing-fixture")).pricingFixture,
 }));
+vi.mock("@/features/sikta/components/sikta-configurator", () => ({
+  SiktaConfigurator: ({ lijnnr, onSaved }: { lijnnr?: number; onSaved: () => void }) => (
+    <button type="button" onClick={onSaved}>Sikta bewaren {lijnnr ?? "nieuw"}</button>
+  ),
+}));
+const getOfferteLijnenMock = vi.fn();
+vi.mock("@/lib/api/offertes", async (original) => ({
+  ...(await original<object>()),
+  getOfferteLijnen: (...args: unknown[]) => getOfferteLijnenMock(...args),
+}));
 const searchParamsMock = vi.fn(() => new URLSearchParams());
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh: refreshMock, push: pushMock }),
@@ -453,5 +463,28 @@ describe("OfferteDetailPage", () => {
     expect(
       screen.getByRole("heading", { name: "Offerte 2167769/1" })
     ).toBeInTheDocument();
+  });
+});
+
+describe("OfferteDetailPage Sikta configurator", () => {
+  const spot = { ...mockLijnen[0], lijnnr: 10, artnr: "S50M.1702.21050501" };
+
+  it("opens from a spot line and reloads the lines after saving", async () => {
+    const user = userEvent.setup();
+    getOfferteLijnenMock.mockResolvedValue([spot]);
+    render(<OfferteDetailPage offerte={mockOfferte} lijnen={[spot]} />);
+
+    await user.click(screen.getByRole("button", { name: "Wijzig Sikta-spot van lijn 10" }));
+    await user.click(screen.getByRole("button", { name: "Sikta bewaren 10" }));
+
+    await waitFor(() => expect(refreshMock).toHaveBeenCalled());
+    expect(getOfferteLijnenMock).toHaveBeenCalledWith(mockOfferte.offnr, mockOfferte.versie);
+    expect(screen.queryByRole("button", { name: "Sikta bewaren 10" })).not.toBeInTheDocument();
+  });
+
+  it("is not offered on a closed offerte", () => {
+    render(<OfferteDetailPage offerte={{ ...mockOfferte, stempel: "D" }} lijnen={[spot]} />);
+
+    expect(screen.queryByRole("button", { name: /Sikta-spot/ })).not.toBeInTheDocument();
   });
 });
