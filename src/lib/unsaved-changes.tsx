@@ -16,6 +16,11 @@ export function confirmDiscardChanges(dirty: boolean): boolean {
   return !dirty || window.confirm(UNSAVED_CHANGES_MESSAGE);
 }
 
+// Ask before saving: `ownDirty` is the saving form itself, anything else is lost on redirect.
+export function confirmDiscardOtherChanges(ownDirty: boolean): boolean {
+  return confirmDiscardChanges(dirtyForms.size > Number(ownDirty));
+}
+
 export function useUnsavedChanges(dirty: boolean) {
   const [key] = useState(() => Symbol("form"));
 

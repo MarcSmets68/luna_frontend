@@ -282,4 +282,26 @@ describe("OrderCreatePage", () => {
     await waitFor(() => expect(pushMock).toHaveBeenCalledWith("/orders/999?sikta=1"));
     expect(createBonMock).toHaveBeenCalledTimes(1);
   });
+
+  it.each([
+    ["Sikta-spot samenstellen", "/orders/999?sikta=1"],
+    ["Opslaan", "/orders/999"],
+  ])("asks about an unadded line before %s creates anything", async (button, url) => {
+    const user = userEvent.setup();
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+    createBonMock.mockResolvedValue({ bonnr: 999 });
+    render(<OrderCreatePage klant={mockKlant} />);
+
+    await user.type(screen.getByLabelText("Artnr nieuwe lijn"), "ABC");
+    await user.click(screen.getByRole("button", { name: button }));
+    expect(createBonMock).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: button })).toBeEnabled();
+
+    confirm.mockClear().mockReturnValue(true);
+    await user.click(screen.getByRole("button", { name: button }));
+    await waitFor(() => expect(pushMock).toHaveBeenCalledWith(url));
+    expect(confirm).toHaveBeenCalledTimes(1);
+    expect(createBonMock).toHaveBeenCalledTimes(1);
+    confirm.mockRestore();
+  });
 });

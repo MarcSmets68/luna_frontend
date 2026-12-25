@@ -5,7 +5,8 @@ import { berekenFormulier, type PrijsContext, type Kortingstype } from "@/lib/ap
 import { useFormPricing } from "@/components/form-pricing";
 import { Prijsoverzicht } from "@/components/prijsoverzicht";
 import Link from "next/link";
-import { useGuardedRouter, useUnsavedChanges } from "@/lib/unsaved-changes";
+import { useRouter } from "next/navigation";
+import { confirmDiscardOtherChanges, useGuardedRouter, useUnsavedChanges } from "@/lib/unsaved-changes";
 import { ArrowLeft } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -83,6 +84,7 @@ function initialFormState(klant: KlantItem): OfferteCreateFormState {
 
 export function OfferteCreatePage({ klant }: { klant: KlantItem }) {
   const router = useGuardedRouter();
+  const savedRouter = useRouter();
   const [form, setForm] = useState<OfferteCreateFormState>(() => initialFormState(klant));
   const [lijnen, setLijnen] = useState<LocalLijn[]>([]);
   const [korting, setKorting] = useState(0);
@@ -93,8 +95,9 @@ export function OfferteCreatePage({ klant }: { klant: KlantItem }) {
   const [addingLine, setAddingLine] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [initialForm] = useState(form);
-  const markSaved = useUnsavedChanges(JSON.stringify(form) !== JSON.stringify(initialForm) || lijnen.length > 0 ||
-    typeKorting !== "K1" || korting !== 0 || kortBedrag !== 0 || kortingsregel);
+  const dirty = JSON.stringify(form) !== JSON.stringify(initialForm) || lijnen.length > 0 ||
+    typeKorting !== "K1" || korting !== 0 || kortBedrag !== 0 || kortingsregel;
+  const markSaved = useUnsavedChanges(dirty);
 
   const setField = <K extends keyof OfferteCreateFormState>(
     key: K,
@@ -119,6 +122,8 @@ export function OfferteCreatePage({ klant }: { klant: KlantItem }) {
       setError("Datum is verplicht.");
       return;
     }
+
+    if (!confirmDiscardOtherChanges(dirty)) return;
 
     setSaving(true);
     setError(null);
@@ -188,9 +193,9 @@ export function OfferteCreatePage({ klant }: { klant: KlantItem }) {
           `luna:offerte-lijn-fout:${created.offnr}:${created.versie}`,
           JSON.stringify({ failed })
         );
-        router.push(`/offertes/${created.offnr}/${created.versie}?lijnFout=1`);
+        savedRouter.push(`/offertes/${created.offnr}/${created.versie}?lijnFout=1`);
       } else {
-        router.push(`/offertes/${created.offnr}/${created.versie}${openSikta ? "?sikta=1" : ""}`);
+        savedRouter.push(`/offertes/${created.offnr}/${created.versie}${openSikta ? "?sikta=1" : ""}`);
       }
     } catch (e) {
       setError(e instanceof Error ? e.message : "Er ging iets mis bij het aanmaken van de offerte.");

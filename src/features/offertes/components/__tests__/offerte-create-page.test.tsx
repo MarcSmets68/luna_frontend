@@ -273,4 +273,26 @@ describe("OfferteCreatePage", () => {
 
     await waitFor(() => expect(pushMock).toHaveBeenCalledWith("/offertes/999/1?lijnFout=1"));
   });
+
+  it.each([
+    ["Sikta-spot samenstellen", "/offertes/999/1?sikta=1"],
+    ["Opslaan", "/offertes/999/1"],
+  ])("asks about an unadded line before %s creates anything", async (button, url) => {
+    const user = userEvent.setup();
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+    createOfferteMock.mockResolvedValue({ offnr: 999, versie: 1 });
+    render(<OfferteCreatePage klant={mockKlant} />);
+
+    await user.type(screen.getByRole("combobox", { name: "Artnr nieuwe lijn" }), "ABC");
+    await user.click(screen.getByRole("button", { name: button }));
+    expect(createOfferteMock).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: button })).toBeEnabled();
+
+    confirm.mockClear().mockReturnValue(true);
+    await user.click(screen.getByRole("button", { name: button }));
+    await waitFor(() => expect(pushMock).toHaveBeenCalledWith(url));
+    expect(confirm).toHaveBeenCalledTimes(1);
+    expect(createOfferteMock).toHaveBeenCalledTimes(1);
+    confirm.mockRestore();
+  });
 });

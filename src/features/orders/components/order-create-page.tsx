@@ -5,7 +5,8 @@ import { berekenFormulier, type PrijsContext } from "@/lib/api/pricing";
 import { useFormPricing } from "@/components/form-pricing";
 import { Prijsoverzicht } from "@/components/prijsoverzicht";
 import Link from "next/link";
-import { useGuardedRouter, useUnsavedChanges } from "@/lib/unsaved-changes";
+import { useRouter } from "next/navigation";
+import { confirmDiscardOtherChanges, useGuardedRouter, useUnsavedChanges } from "@/lib/unsaved-changes";
 import { ArrowLeft } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -75,6 +76,7 @@ function initialFormState(klant: KlantItem): OrderCreateFormState {
 
 export function OrderCreatePage({ klant }: { klant: KlantItem }) {
   const router = useGuardedRouter();
+  const savedRouter = useRouter();
   const [form, setForm] = useState<OrderCreateFormState>(() => initialFormState(klant));
   const [lijnen, setLijnen] = useState<LocalLijn[]>([]);
   const [korting, setKorting] = useState(0);
@@ -82,7 +84,8 @@ export function OrderCreatePage({ klant }: { klant: KlantItem }) {
   const [addingLine, setAddingLine] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [initialForm] = useState(form);
-  const markSaved = useUnsavedChanges(JSON.stringify(form) !== JSON.stringify(initialForm) || lijnen.length > 0);
+  const dirty = JSON.stringify(form) !== JSON.stringify(initialForm) || lijnen.length > 0;
+  const markSaved = useUnsavedChanges(dirty);
 
   const setField = <K extends keyof OrderCreateFormState>(
     key: K,
@@ -103,6 +106,8 @@ export function OrderCreatePage({ klant }: { klant: KlantItem }) {
       setError("Datum is verplicht.");
       return;
     }
+
+    if (!confirmDiscardOtherChanges(dirty)) return;
 
     setSaving(true);
     setError(null);
@@ -158,9 +163,9 @@ export function OrderCreatePage({ klant }: { klant: KlantItem }) {
           `luna:bon-lijn-fout:${created.bonnr}`,
           JSON.stringify({ failed })
         );
-        router.push(`/orders/${created.bonnr}?lijnFout=1`);
+        savedRouter.push(`/orders/${created.bonnr}?lijnFout=1`);
       } else {
-        router.push(`/orders/${created.bonnr}${openSikta ? "?sikta=1" : ""}`);
+        savedRouter.push(`/orders/${created.bonnr}${openSikta ? "?sikta=1" : ""}`);
       }
     } catch (e) {
       setError(e instanceof Error ? e.message : "Er ging iets mis bij het aanmaken van de order.");
