@@ -249,4 +249,50 @@ describe("OfferteCreatePage", () => {
     await user.click(screen.getByRole("button", { name: "Annuleren" }));
     expect(pushMock).toHaveBeenCalledWith("/klanten/14644");
   });
+
+  it("saves the new offerte first and opens the Sikta configurator on it", async () => {
+    const user = userEvent.setup();
+    createOfferteMock.mockResolvedValue({ offnr: 999, versie: 1 });
+    render(<OfferteCreatePage klant={mockKlant} />);
+
+    await user.click(screen.getByRole("button", { name: "Sikta-spot samenstellen" }));
+
+    await waitFor(() => expect(pushMock).toHaveBeenCalledWith("/offertes/999/1?sikta=1"));
+    expect(createOfferteMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows the line failures instead of opening the Sikta configurator", async () => {
+    const user = userEvent.setup();
+    createOfferteMock.mockResolvedValue({ offnr: 999, versie: 1 });
+    createOfflijnMock.mockRejectedValue(new Error("400 Bad Request"));
+    render(<OfferteCreatePage klant={mockKlant} />);
+
+    await user.type(screen.getByRole("combobox", { name: "Artnr nieuwe lijn" }), "ABC");
+    await user.click(screen.getByRole("button", { name: /lijn toevoegen/i }));
+    await user.click(screen.getByRole("button", { name: "Sikta-spot samenstellen" }));
+
+    await waitFor(() => expect(pushMock).toHaveBeenCalledWith("/offertes/999/1?lijnFout=1"));
+  });
+
+  it.each([
+    ["Sikta-spot samenstellen", "/offertes/999/1?sikta=1"],
+    ["Opslaan", "/offertes/999/1"],
+  ])("asks about an unadded line before %s creates anything", async (button, url) => {
+    const user = userEvent.setup();
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+    createOfferteMock.mockResolvedValue({ offnr: 999, versie: 1 });
+    render(<OfferteCreatePage klant={mockKlant} />);
+
+    await user.type(screen.getByRole("combobox", { name: "Artnr nieuwe lijn" }), "ABC");
+    await user.click(screen.getByRole("button", { name: button }));
+    expect(createOfferteMock).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: button })).toBeEnabled();
+
+    confirm.mockClear().mockReturnValue(true);
+    await user.click(screen.getByRole("button", { name: button }));
+    await waitFor(() => expect(pushMock).toHaveBeenCalledWith(url));
+    expect(confirm).toHaveBeenCalledTimes(1);
+    expect(createOfferteMock).toHaveBeenCalledTimes(1);
+    confirm.mockRestore();
+  });
 });
