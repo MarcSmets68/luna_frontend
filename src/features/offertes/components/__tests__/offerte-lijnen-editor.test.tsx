@@ -493,9 +493,31 @@ describe("OfferteLijnenEditor - persisted mode", () => {
     await user.click(upButtons[1]);
 
     expect(
-      await screen.findByText("Cannot move a subtotaal line upward above the lines it sums")
+      await screen.findByText("Een subtotaallijn kan niet boven de lijnen komen die ze optelt.")
     ).toBeInTheDocument();
     expect(onLijnenChange).not.toHaveBeenCalled();
+  });
+
+  it("disables only the moves that would put a subtotaal line above its lines", () => {
+    render(
+      <OfferteLijnenEditor
+        mode="persisted"
+        offnr={100}
+        versie={1}
+        lijnen={[
+          makeOfflijn({ lijnnr: 10 }),
+          makeOfflijn({ lijnnr: 20 }),
+          makeOfflijn({ lijnnr: 30, artnr: "", subtotaal: true }),
+          makeOfflijn({ lijnnr: 40 }),
+        ]}
+        onLijnenChange={vi.fn()}
+      />
+    );
+
+    const enabled = (name: string) =>
+      screen.getAllByRole("button", { name }).map((button) => !(button as HTMLButtonElement).disabled);
+    expect(enabled("Omhoog")).toEqual([false, true, false, true]);
+    expect(enabled("Omlaag")).toEqual([true, false, true, false]);
   });
 
   it("disables the up button on the first row and the down button on the last row", () => {

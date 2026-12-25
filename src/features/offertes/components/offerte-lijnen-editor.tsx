@@ -115,6 +115,14 @@ const KIND_LABELS: Record<LineKind, string> = {
   infolijn: "Infolijn",
 };
 
+const SUBTOTAAL_REORDER_ERROR = "Cannot move a subtotaal line upward above the lines it sums";
+const SUBTOTAAL_REORDER_UITLEG = "Een subtotaallijn kan niet boven de lijnen komen die ze optelt.";
+
+function reorderErrorMessage(e: unknown): string {
+  if (!(e instanceof Error)) return "Er ging iets mis bij het herordenen van de lijn.";
+  return e.message.includes(SUBTOTAAL_REORDER_ERROR) ? SUBTOTAAL_REORDER_UITLEG : e.message;
+}
+
 function emptyLineFields(): LineFields {
   return {
     artnr: "",
@@ -614,7 +622,7 @@ export function OfferteLijnenEditor(props: OfferteLijnenEditorProps) {
       });
       markLineSaved(lijnnr);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Er ging iets mis bij het herordenen van de lijn.");
+      setError(reorderErrorMessage(e));
     } finally {
       setBusy(`move-${lijnnr}`, false);
     }
@@ -660,6 +668,8 @@ export function OfferteLijnenEditor(props: OfferteLijnenEditorProps) {
     fields: LineFields;
     isFirst: boolean;
     isLast: boolean;
+    upBlocked: boolean;
+    downBlocked: boolean;
     onFieldChange: (patch: Partial<LineFields>) => boolean | Promise<boolean>;
     onDelete: () => void;
     onMoveUp: () => void;
@@ -676,6 +686,8 @@ export function OfferteLijnenEditor(props: OfferteLijnenEditorProps) {
           fields: lijn,
           isFirst: index === 0,
           isLast: index === props.lijnen.length - 1,
+          upBlocked: false,
+          downBlocked: false,
           onFieldChange: (patch) => updateLocal(lijn.clientId, patch),
           onDelete: () => deleteLocal(lijn.clientId),
           onMoveUp: () => moveLocal(index, "up"),
@@ -689,6 +701,8 @@ export function OfferteLijnenEditor(props: OfferteLijnenEditorProps) {
           fields: lijn,
           isFirst: index === 0,
           isLast: index === props.lijnen.length - 1,
+          upBlocked: index > 0 && lijn.subtotaal,
+          downBlocked: props.lijnen[index + 1]?.subtotaal ?? false,
           onFieldChange: (patch) => updatePersisted(lijn.lijnnr, patch),
           onDelete: () => deletePersisted(lijn.lijnnr),
           onMoveUp: () => movePersisted(lijn.lijnnr, "up"),
@@ -702,26 +716,30 @@ export function OfferteLijnenEditor(props: OfferteLijnenEditorProps) {
   const isSpecialKind = (kind: LineKind) => kind !== "artikel";
   const actions = (row: Row) => (
     <div className="flex items-center gap-1">
-      <Button
-        type="button"
-        variant="ghost"
-        size="icon-xs"
-        aria-label="Omhoog"
-        disabled={row.isFirst || row.busy || reordering}
-        onClick={row.onMoveUp}
-      >
-        <ArrowUp />
-      </Button>
-      <Button
-        type="button"
-        variant="ghost"
-        size="icon-xs"
-        aria-label="Omlaag"
-        disabled={row.isLast || row.busy || reordering}
-        onClick={row.onMoveDown}
-      >
-        <ArrowDown />
-      </Button>
+      <span title={row.upBlocked ? SUBTOTAAL_REORDER_UITLEG : undefined}>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon-xs"
+          aria-label="Omhoog"
+          disabled={row.isFirst || row.upBlocked || row.busy || reordering}
+          onClick={row.onMoveUp}
+        >
+          <ArrowUp />
+        </Button>
+      </span>
+      <span title={row.downBlocked ? SUBTOTAAL_REORDER_UITLEG : undefined}>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon-xs"
+          aria-label="Omlaag"
+          disabled={row.isLast || row.downBlocked || row.busy || reordering}
+          onClick={row.onMoveDown}
+        >
+          <ArrowDown />
+        </Button>
+      </span>
       <Button
         type="button"
         variant="ghost"
