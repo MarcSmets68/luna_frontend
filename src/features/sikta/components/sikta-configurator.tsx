@@ -20,7 +20,7 @@ import { ApiError } from "@/lib/api/http";
 import { formatBedrag } from "@/lib/format";
 import { finishSurface, SIKTA_SETS, siktaLook } from "../lib/appearance";
 import type { SiktaPart } from "../lib/scene-types";
-import { LichthuisLogo } from "./lichthuis-logo";
+import { NomaledLogo } from "./nomaled-logo";
 import { SiktaViewer } from "./sikta-viewer";
 import styles from "./sikta.module.css";
 
@@ -287,11 +287,11 @@ export function SiktaConfigurator({
 
   return (
     <Dialog open onOpenChange={(open) => { if (!open && !saving) onClose(); }}>
-      <DialogContent className="top-0 left-0 block h-dvh w-screen max-w-none translate-x-0 translate-y-0 gap-0 rounded-none p-0 sm:max-w-none [&>[data-slot=dialog-close]]:z-10 [&>[data-slot=dialog-close]]:text-white">
+      <DialogContent className="top-0 left-0 block h-dvh w-screen max-w-none translate-x-0 translate-y-0 gap-0 rounded-none p-0 sm:max-w-none [&>[data-slot=dialog-close]]:z-10">
         <div className={styles.root}>
           <div className={styles.stage}>
             <div className={styles.brand}>
-              <LichthuisLogo />
+              <NomaledLogo />
               <div>
                 <DialogTitle className={styles.title}>Sikta 50</DialogTitle>
                 <p className={styles.code}>{preview?.artnr}</p>
@@ -420,7 +420,7 @@ function Swatch({ part, title, option, checked, onSelect }: {
   const none = option.code === "00";
   const custom = !none && (option.code === "80" || option.code === "90");
   const surface = finishSurface(part, option.code);
-  const background = none ? "transparent" : custom ? "var(--field)"
+  const background = none ? "transparent" : custom ? "var(--muted)"
     : surface.t === "m"
       ? `linear-gradient(115deg,${surface.c},color-mix(in srgb,${surface.c},#fff 45%) 45%,${surface.c} 70%)`
       : surface.c;
