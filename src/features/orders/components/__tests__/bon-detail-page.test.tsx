@@ -28,6 +28,11 @@ vi.mock("@/lib/api/pricing", async () => ({
   berekenFormulier: (await import("@/lib/api/__tests__/pricing-fixture")).pricingFixture,
 }));
 
+vi.mock("@/features/sikta/components/sikta-configurator", () => ({
+  SiktaConfigurator: ({ lijnnr, onSaved }: { lijnnr?: number; onSaved: () => void }) => (
+    <button type="button" onClick={onSaved}>Sikta bewaren {lijnnr ?? "nieuw"}</button>
+  ),
+}));
 const searchParamsMock = vi.fn(() => new URLSearchParams());
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: pushMock, refresh: refreshMock }),
@@ -919,6 +924,36 @@ describe("BonDetailPage", () => {
       ).toBeInTheDocument();
       expect(screen.getByText("LED profiel 2m")).toBeInTheDocument();
     });
+  });
+});
+
+describe("BonDetailPage Sikta configurator", () => {
+  const spot = { ...mockLijnen[0], lijnnr: 10, stempel: "O", artnr: "S50M.1702.21050501" };
+
+  it("opens for a new spot and reloads bon and lines after saving", async () => {
+    const user = userEvent.setup();
+    stubFetch();
+    getBonLijnenMock.mockResolvedValue([spot]);
+    getBonMock.mockResolvedValue({ ...mockBon, stempel: "O" });
+    render(<BonDetailPage bon={{ ...mockBon, stempel: "O" }} lijnen={[]} />);
+
+    await user.click(screen.getByRole("button", { name: "Sikta-spot samenstellen" }));
+    await user.click(screen.getByRole("button", { name: "Sikta bewaren nieuw" }));
+
+    expect(await screen.findByRole("button", { name: "Wijzig Sikta-spot van lijn 10" })).toBeInTheDocument();
+    expect(getBonMock).toHaveBeenCalledWith(mockBon.bonnr);
+  });
+
+  it("is not offered for a delivered line or a closed bon", async () => {
+    stubFetch();
+    const { unmount } = render(<BonDetailPage bon={{ ...mockBon, stempel: "O" }} lijnen={[{ ...spot, stempel: "D" }]} />);
+    await flush();
+    expect(screen.queryByRole("button", { name: /Wijzig Sikta-spot/ })).not.toBeInTheDocument();
+    unmount();
+
+    render(<BonDetailPage bon={{ ...mockBon, stempel: "D" }} lijnen={[spot]} />);
+    await flush();
+    expect(screen.queryByRole("button", { name: /Sikta-spot/ })).not.toBeInTheDocument();
   });
 });
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { Fragment, useEffect, useId, useRef, useState } from "react";
-import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Plus, Trash2, Settings2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -34,6 +34,7 @@ import { artikelPrefillPatch } from "../lib/artikel-prefill";
 import { berekenRegel } from "@/lib/form-price-line";
 import type { PrijsContext } from "@/lib/api/pricing";
 import { useFormPricing } from "@/components/form-pricing";
+import { isSiktaSpot } from "@/features/sikta/lib/is-sikta-spot";
 
 async function lookupArtikel(artnr: string) {
   if (!artnr.trim()) return null;
@@ -97,6 +98,7 @@ type OfferteLijnenEditorProps = { pricingContext?: PrijsContext; pricingBedragen
       versie: number;
       lijnen: OfflijnItem[];
       onLijnenChange: (update: (lijnen: OfflijnItem[]) => OfflijnItem[]) => void;
+      onConfigureSikta?: (lijnnr: number) => void;
     });
 
 const NEW_LINE_TYPE_OPTIONS: { value: LineKind; label: string }[] = [
@@ -716,6 +718,19 @@ export function OfferteLijnenEditor(props: OfferteLijnenEditorProps) {
   const isSpecialKind = (kind: LineKind) => kind !== "artikel";
   const actions = (row: Row) => (
     <div className="flex items-center gap-1">
+      {mode === "persisted" && props.onConfigureSikta && isSiktaSpot(row.fields.artnr) && (
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon-xs"
+          aria-label={`Wijzig Sikta-spot van lijn ${row.displayLijnnr}`}
+          title="Sikta-spot wijzigen"
+          disabled={row.busy}
+          onClick={() => props.onConfigureSikta?.(row.displayLijnnr)}
+        >
+          <Settings2 />
+        </Button>
+      )}
       <span title={row.upBlocked ? SUBTOTAAL_REORDER_UITLEG : undefined}>
         <Button
           type="button"
