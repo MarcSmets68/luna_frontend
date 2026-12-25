@@ -68,8 +68,8 @@ function toFormState(item?: BonLedItem): FormState {
 }
 
 /**
- * Create/edit form for a LED-configuratielijn (bon_led). `siktaKleurKodes[1]`
- * (index 1, the 2nd kleurkode) is enforced required client-side to match
+ * Create/edit form for a LED-configuratielijn (bon_led). `siktaKleurKodes[0]`
+ * (the first kleurkode) is required client-side to match
  * the backend's 400 validation - but the server's exact error message is
  * always surfaced verbatim if it still occurs (e.g. race conditions).
  */
@@ -114,8 +114,8 @@ export function LedConfigForm({
   }
 
   async function handleSave() {
-    if (!form.siktaKleurKodes[1]) {
-      setError("Kleurkode 2 (siktaKleurKodes[1]) is verplicht.");
+    if (!form.siktaKleurKodes[0]?.trim()) {
+      setError("Kleurkode 1 is verplicht.");
       return;
     }
 
@@ -205,7 +205,7 @@ export function LedConfigForm({
 
         <div>
           <div className="mb-1 text-[11px] font-semibold tracking-[0.04em] text-muted-foreground uppercase">
-            Sikta kleurkodes (kleurkode 2 verplicht)
+            Sikta kleurkodes (kleurkode 1 verplicht)
           </div>
           <div className="grid grid-cols-5 gap-2">
             {form.siktaKleurKodes.map((code, index) => (
@@ -213,6 +213,7 @@ export function LedConfigForm({
                 key={index}
                 value={code}
                 aria-label={`Kleurkode ${index + 1}`}
+                aria-required={index === 0}
                 onChange={(e) => setKleurKode(index, e.target.value)}
               />
             ))}
