@@ -347,7 +347,7 @@ export async function getBonLedLijnen(bonnr: number): Promise<BonLedItem[]> {
 /**
  * Creation payload for a LED-configuratielijn - `bonnr`/`lijnnr` are
  * server-assigned (path param + generated), the read-only server-derived
- * fields are omitted. `siktaKleurKodes[1]` is required by the backend
+ * fields are omitted. The first color, `siktaKleurKodes[0]` in JS, is required by the backend
  * (400 if missing) - enforced client-side too for immediate UX feedback,
  * but the server's exact error message is always surfaced if it still
  * occurs.
@@ -384,7 +384,7 @@ export type UpdateBonLedPayload = Partial<CreateBonLedPayload>;
 
 /**
  * Backend: PUT /web/bon/{bonnr}/led/{groepnr}/{ledLijn}/{lijnnr} (Luna.Web.BonHandler).
- * Same 400 (siktaKleurKodes[1]) / 409 (stempel "D") rules as create.
+ * Same 400 (missing first color) / 409 (stempel "D") rules as create.
  */
 export async function updateBonLedLijn(
   bonnr: number,
