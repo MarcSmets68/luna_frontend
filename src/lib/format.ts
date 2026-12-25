@@ -22,5 +22,9 @@ export function statusLabel(item: OfferteItem): string {
   if (item.verkocht) return "Verkocht";
   if (item.verloren) return "Verloren";
   if (item.passief) return "Passief";
-  return "Open";
+  const stempel = item.stempel.trim().toUpperCase();
+  if (stempel === "O") return "Open";
+  if (stempel === "D") return "Omgezet naar order";
+  if (stempel === "B") return "Deels omgezet naar order";
+  return stempel ? `Niet open (${stempel})` : "Niet open";
 }
