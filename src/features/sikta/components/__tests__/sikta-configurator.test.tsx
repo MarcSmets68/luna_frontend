@@ -62,6 +62,11 @@ describe("SiktaConfigurator", () => {
     api.confirmSikta.mockResolvedValue({ artnr: "S50M.TEST", subgroepnr: 1, lijnnrs: [10] });
   });
 
+  it("carries the Nomaled wordmark", async () => {
+    render(<SiktaConfigurator document={document} onClose={vi.fn()} onSaved={vi.fn()} />);
+    expect(await screen.findByRole("img", { name: "Nomaled" })).toHaveTextContent("Nomaled");
+  });
+
   it("blocks confirming until the preview has no errors and sends its token", async () => {
     const user = userEvent.setup();
     const onSaved = vi.fn();
