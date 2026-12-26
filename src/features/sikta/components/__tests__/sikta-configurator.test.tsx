@@ -132,6 +132,29 @@ describe("SiktaConfigurator", () => {
     );
   });
 
+  it("offers the non-finish fields as dropdowns", async () => {
+    const user = userEvent.setup();
+    render(<SiktaConfigurator document={document} onClose={vi.fn()} onSaved={vi.fn()} />);
+
+    await user.selectOptions(await screen.findByRole("combobox", { name: "Bevestiging" }), "M10");
+
+    await waitFor(() => expect(api.previewSikta.mock.lastCall![1].choice).toMatchObject({ montage: "M10" }));
+    expect(screen.queryByRole("combobox", { name: "IP-waarde" })).not.toBeInTheDocument();
+  });
+
+  it("stays open on a click outside the popup", async () => {
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+    render(<SiktaConfigurator document={document} onClose={onClose} onSaved={vi.fn()} />);
+    await screen.findByRole("radio", { name: "Hinge: optie 01" });
+
+    await user.click(window.document.querySelector('[data-slot="dialog-overlay"]')!);
+    expect(onClose).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole("button", { name: "Annuleren" }));
+    expect(onClose).toHaveBeenCalledOnce();
+  });
+
   it("undoes the last choice", async () => {
     const user = userEvent.setup();
     render(<SiktaConfigurator document={document} onClose={vi.fn()} onSaved={vi.fn()} />);
