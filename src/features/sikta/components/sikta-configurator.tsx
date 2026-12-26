@@ -280,7 +280,7 @@ export function SiktaConfigurator({
 
   return (
     <Dialog open disablePointerDismissal onOpenChange={(open) => { if (!open && !saving) onClose(); }}>
-      <DialogContent className="block h-[min(720px,calc(100dvh-2rem))] max-w-[min(1080px,calc(100%-2rem))] overflow-hidden p-0 sm:max-w-[1080px] [&>[data-slot=dialog-close]]:z-10">
+      <DialogContent className="block h-[min(720px,calc(100dvh-2rem))] max-w-[min(1080px,calc(100%-2rem))] overflow-hidden p-0 sm:max-w-[min(1080px,calc(100%-2rem))] [&>[data-slot=dialog-close]]:z-10">
         <div className={styles.root}>
           <div className={styles.stage}>
             <div className={styles.brand}>
