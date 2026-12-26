@@ -227,7 +227,23 @@ export function SiktaConfigurator({
     }
   }
 
-  function optionGroup(field: SiktaField, title: string, swatchPart?: SiktaPart) {
+  function selectField(field: SiktaField, title: string) {
+    const options = preview?.options[field] ?? [];
+    if (options.length === 0) return null;
+    return (
+      <label key={field} className={styles.field}>
+        {title}
+        <select value={choice[field] ?? ""} disabled={saving} onChange={(event) => choose(field, event.target.value)}>
+          <option value="">Maak een keuze</option>
+          {options.map((option) => (
+            <option key={option.code} value={option.code}>{option.label}</option>
+          ))}
+        </select>
+      </label>
+    );
+  }
+
+  function swatchGroup(field: SiktaPart, title: string) {
     const options = preview?.options[field] ?? [];
     if (options.length === 0) return null;
     const value = choice[field] ?? "";
@@ -245,49 +261,26 @@ export function SiktaConfigurator({
           <b>{title}</b>
           <span>{label(field) || "Maak een keuze"}</span>
         </legend>
-        {swatchPart ? (
-          <div className={styles.swatches}>
-            {options.map((option) => (
-              <Swatch key={option.code} part={swatchPart} title={title} option={option}
-                checked={value === option.code} onSelect={() => {
-                  choose(field, option.code);
-                  if (field === "body") setHeatsinkPicks((count) => count + 1);
-                }} />
-            ))}
-          </div>
-        ) : options.length > 8 ? (
-          <div className={styles.fields}>
-            <label className={styles.field}>
-              <select aria-label={title} value={value} onChange={(event) => choose(field, event.target.value)}>
-                <option value="">Maak een keuze</option>
-                {options.map((option) => (
-                  <option key={option.code} value={option.code}>{option.label}</option>
-                ))}
-              </select>
-            </label>
-          </div>
-        ) : (
-          <div className={styles.segments}>
-            {options.map((option) => (
-              <label key={option.code}>
-                <input type="radio" name={`sikta-${field}`} checked={value === option.code}
-                  onChange={() => choose(field, option.code)} />
-                {option.label}
-              </label>
-            ))}
-          </div>
-        )}
-        {swatchPart && swatchPart !== "body" && value === "80" && preview && (
-          <ColorFields title={title} color={draft!.colors[swatchPart] ?? EMPTY_COLOR} options={preview.colorOptions}
-            disabled={draft!.kleurTbd} onChange={(patch) => chooseColor(swatchPart, patch)} />
+        <div className={styles.swatches}>
+          {options.map((option) => (
+            <Swatch key={option.code} part={field} title={title} option={option}
+              checked={value === option.code} onSelect={() => {
+                choose(field, option.code);
+                if (field === "body") setHeatsinkPicks((count) => count + 1);
+              }} />
+          ))}
+        </div>
+        {field !== "body" && value === "80" && preview && (
+          <ColorFields title={title} color={draft!.colors[field] ?? EMPTY_COLOR} options={preview.colorOptions}
+            disabled={draft!.kleurTbd} onChange={(patch) => chooseColor(field, patch)} />
         )}
       </fieldset>
     );
   }
 
   return (
-    <Dialog open onOpenChange={(open) => { if (!open && !saving) onClose(); }}>
-      <DialogContent className="top-0 left-0 block h-dvh w-screen max-w-none translate-x-0 translate-y-0 gap-0 rounded-none p-0 sm:max-w-none [&>[data-slot=dialog-close]]:z-10">
+    <Dialog open disablePointerDismissal onOpenChange={(open) => { if (!open && !saving) onClose(); }}>
+      <DialogContent className="block h-[min(720px,calc(100dvh-2rem))] max-w-[min(1080px,calc(100%-2rem))] overflow-hidden p-0 sm:max-w-[1080px] [&>[data-slot=dialog-close]]:z-10">
         <div className={styles.root}>
           <div className={styles.stage}>
             <div className={styles.brand}>
@@ -298,53 +291,6 @@ export function SiktaConfigurator({
               </div>
             </div>
             <SiktaViewer look={look} showBack={heatsinkPicks} onPick={pick} />
-          </div>
-          <aside className={styles.aside} aria-busy={!fresh}>
-            <p className={styles.note}>
-              {lijnnr === undefined ? "Nieuwe samenstelling" : `Samenstelling van lijn ${lijnnr} wijzigen`}
-            </p>
-            {notice && <p className={styles.note}>{notice}</p>}
-            {!preview && !error && <p className={styles.note}>Keuzes laden…</p>}
-            <div className={styles.row}>
-              {SIKTA_SETS.map((set) => (
-                <button key={set.name} type="button" className={styles.pill}
-                  disabled={saving || !preview || !(["coat", "skirt", "hinge"] as const).every((part) =>
-                    preview.options[part].some((option) => option.code === set[part]))}
-                  onClick={() => change((current) => ({
-                    ...current,
-                    choice: { ...current.choice, coat: set.coat, skirt: set.skirt, hinge: set.hinge },
-                  }))}>
-                  {set.name}
-                </button>
-              ))}
-            </div>
-            {SPOT_FIELDS.map(({ field, title }) => optionGroup(field, title))}
-            {PARTS.map(({ field, title }) => optionGroup(field, title, field))}
-            {preview && preview.colorParts.length > 0 && (
-              <label>
-                <input type="checkbox" checked={draft!.kleurTbd} disabled={saving}
-                  onChange={(event) => change((current) => ({ ...current, kleurTbd: event.target.checked }))} />{" "}
-                Speciale kleur nog te bepalen
-              </label>
-            )}
-            {ACCESSORY_FIELDS.map(({ field, title }) => optionGroup(field, title))}
-
-            {draft && (
-              <div className={styles.fields}>
-                <label className={styles.field}>
-                  Aantal
-                  <input inputMode="decimal" value={draft.aantal} disabled={saving}
-                    onChange={(event) => change((current) => ({ ...current, aantal: event.target.value }))} />
-                </label>
-                <label className={styles.field}>
-                  Korting %
-                  <input inputMode="decimal" value={draft.korting} disabled={saving}
-                    placeholder={preview ? String(preview.voorgesteldeKorting) : ""}
-                    onChange={(event) => change((current) => ({ ...current, korting: event.target.value }))} />
-                </label>
-              </div>
-            )}
-
             {preview && (
               <section className={styles.summary} aria-label="Voorstel">
                 <p>{preview.omschrijving}</p>
@@ -381,28 +327,79 @@ export function SiktaConfigurator({
                     Vervangt ook: {preview.teVerwijderen.map((line) => `lijn ${line.lijnnr} (${line.artnr})`).join(", ")}.
                   </p>
                 )}
-                {preview.errors.length > 0 && (
-                  <ul className={styles.errors} aria-label="Nog te doen">
-                    {preview.errors.map((item) => (
-                      <li key={`${item.code}-${item.field}`}>{item.message}</li>
-                    ))}
-                  </ul>
-                )}
               </section>
             )}
-
-            {error && <p role="alert" className={styles.errors}>{error}</p>}
-            <div className={styles.row}>
-              <button type="button" className={`${styles.pill} ${styles.primary}`} disabled={!canConfirm} onClick={() => void confirm()}>
-                {saving ? "Bezig…" : lijnnr === undefined ? "Toevoegen" : "Wijzigingen bewaren"}
-              </button>
-              <button type="button" className={styles.pill} disabled={saving} onClick={onClose}>Annuleren</button>
-              <button type="button" className={styles.pill} disabled={history.length === 0 || saving} onClick={undo}>Ongedaan maken</button>
-              <button type="button" className={styles.pill} disabled={!preview} onClick={() => void copy()}>
-                {copied ? "Gekopieerd" : "Kopieer keuze"}
-              </button>
+          </div>
+          <aside className={styles.aside} aria-busy={!fresh}>
+            <div className={styles.options}>
+              <p className={`${styles.note} ${styles.heading}`}>
+                {lijnnr === undefined ? "Nieuwe samenstelling" : `Samenstelling van lijn ${lijnnr} wijzigen`}
+              </p>
+              {notice && <p className={styles.note}>{notice}</p>}
+              {!preview && !error && <p className={styles.note}>Keuzes laden…</p>}
+              <div className={styles.row}>
+                {SIKTA_SETS.map((set) => (
+                  <button key={set.name} type="button" className={styles.pill}
+                    disabled={saving || !preview || !(["coat", "skirt", "hinge"] as const).every((part) =>
+                      preview.options[part].some((option) => option.code === set[part]))}
+                    onClick={() => change((current) => ({
+                      ...current,
+                      choice: { ...current.choice, coat: set.coat, skirt: set.skirt, hinge: set.hinge },
+                    }))}>
+                    {set.name}
+                  </button>
+                ))}
+              </div>
+              <div className={styles.grid}>{SPOT_FIELDS.map(({ field, title }) => selectField(field, title))}</div>
+              <div className={styles.parts}>{PARTS.map(({ field, title }) => swatchGroup(field, title))}</div>
+              {preview && preview.colorParts.length > 0 && (
+                <label className={styles.note}>
+                  <input type="checkbox" checked={draft!.kleurTbd} disabled={saving}
+                    onChange={(event) => change((current) => ({ ...current, kleurTbd: event.target.checked }))} />{" "}
+                  Speciale kleur nog te bepalen
+                </label>
+              )}
+              <div className={styles.grid}>
+                {ACCESSORY_FIELDS.map(({ field, title }) => selectField(field, title))}
+                {draft && (
+                  <>
+                    <label className={styles.field}>
+                      Aantal
+                      <input inputMode="decimal" value={draft.aantal} disabled={saving}
+                        onChange={(event) => change((current) => ({ ...current, aantal: event.target.value }))} />
+                    </label>
+                    <label className={styles.field}>
+                      Korting %
+                      <input inputMode="decimal" value={draft.korting} disabled={saving}
+                        placeholder={preview ? String(preview.voorgesteldeKorting) : ""}
+                        onChange={(event) => change((current) => ({ ...current, korting: event.target.value }))} />
+                    </label>
+                  </>
+                )}
+              </div>
+            {preview && preview.errors.length > 0 && (
+              <ul className={styles.errors} aria-label="Nog te doen">
+                {preview.errors.map((item) => (
+                  <li key={`${item.code}-${item.field}`}>{item.message}</li>
+                ))}
+              </ul>
+            )}
+              <p className={styles.note}>Kleuren op scherm zijn een benadering: vergelijk altijd met een staal.</p>
             </div>
-            <p className={styles.note}>Kleuren op scherm zijn een benadering: vergelijk altijd met een staal.</p>
+
+            <div className={styles.footer}>
+              {error && <p role="alert" className={styles.errors}>{error}</p>}
+              <div className={styles.row}>
+                <button type="button" className={`${styles.pill} ${styles.primary}`} disabled={!canConfirm} onClick={() => void confirm()}>
+                  {saving ? "Bezig…" : lijnnr === undefined ? "Toevoegen" : "Wijzigingen bewaren"}
+                </button>
+                <button type="button" className={styles.pill} disabled={saving} onClick={onClose}>Annuleren</button>
+                <button type="button" className={styles.pill} disabled={history.length === 0 || saving} onClick={undo}>Ongedaan maken</button>
+                <button type="button" className={styles.pill} disabled={!preview} onClick={() => void copy()}>
+                  {copied ? "Gekopieerd" : "Kopieer keuze"}
+                </button>
+              </div>
+            </div>
           </aside>
         </div>
       </DialogContent>
