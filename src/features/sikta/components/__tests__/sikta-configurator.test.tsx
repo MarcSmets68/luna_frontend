@@ -21,7 +21,7 @@ function preview(input: SiktaInput, patch: Partial<SiktaPreview> = {}): SiktaPre
   const complete = Boolean(choice.hinge && choice.coat);
   return {
     options: {
-      type: options("S50M"), ip: [], led: [], bundel: [], body: options("21"),
+      type: options("S40M", "S50M", "S35F", "S999"), ip: [], led: [], bundel: [], body: options("21"),
       hinge: options("01", "05", "80"), skirt: options("05"), coat: options("00", "01"),
       montage: options("M10"), monKleur: [], monExtra: [], filter: [], driver: [],
     },
@@ -60,6 +60,19 @@ describe("SiktaConfigurator", () => {
     vi.resetAllMocks();
     api.previewSikta.mockImplementation((_doc, input: SiktaInput) => Promise.resolve(preview(input)));
     api.confirmSikta.mockResolvedValue({ artnr: "S50M.TEST", subgroepnr: 1, lijnnrs: [10] });
+  });
+
+  it("groups the offered models per family and sends the chosen type", async () => {
+    const user = userEvent.setup();
+    render(<SiktaConfigurator document={document} onClose={vi.fn()} onSaved={vi.fn()} />);
+
+    const opbouw = await screen.findByRole("radiogroup", { name: "Opbouw" });
+    expect(within(opbouw).getByRole("radio", { name: "Model: Sikta 50 M10" })).toBeChecked();
+    expect(within(screen.getByRole("radiogroup", { name: "Inbouw trimless" })).getByRole("radio", { name: "Model: Sikta 35 Fix" })).toBeInTheDocument();
+    expect(within(screen.getByRole("radiogroup", { name: "Overige" })).getByRole("radio", { name: "Model: optie S999" })).toBeInTheDocument();
+
+    await user.click(within(opbouw).getByRole("radio", { name: "Model: Sikta 40 M10" }));
+    await waitFor(() => expect(api.previewSikta.mock.lastCall![1].choice).toMatchObject({ type: "S40M" }));
   });
 
   it("carries the Nomaled wordmark", async () => {

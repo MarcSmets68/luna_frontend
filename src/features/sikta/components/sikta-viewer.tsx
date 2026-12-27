@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { isOpbouw, isTilt } from "../lib/models";
 import type { SiktaLook, SiktaPart, SiktaScene } from "../lib/scene-types";
 import styles from "./sikta.module.css";
 
@@ -20,6 +21,8 @@ export function SiktaViewer({
   const pickRef = useRef(onPick);
   const [status, setStatus] = useState<"loading" | "ready" | "failed">("loading");
   const [tilted, setTilted] = useState(true);
+  const [ceiled, setCeiled] = useState(false);
+  const opbouw = isOpbouw(look.model);
 
   useEffect(() => {
     pickRef.current = onPick;
@@ -41,7 +44,7 @@ export function SiktaViewer({
       try {
         const [{ createSiktaScene }, response] = await Promise.all([
           import("../lib/scene"),
-          fetch("/sikta/s50m.json"),
+          fetch("/sikta/model.json"),
         ]);
         if (!response.ok) throw new Error("model niet geladen");
         const model: unknown = await response.json();
@@ -79,17 +82,32 @@ export function SiktaViewer({
             </button>
           ))}
           <i />
-          <button
-            type="button"
-            className={styles.pill}
-            aria-pressed={tilted}
-            onClick={() => {
-              sceneRef.current?.setTilted(!tilted);
-              setTilted(!tilted);
-            }}
-          >
-            30° gekanteld
-          </button>
+          {!opbouw && (
+            <button
+              type="button"
+              className={styles.pill}
+              aria-pressed={ceiled}
+              onClick={() => {
+                sceneRef.current?.setCeiled(!ceiled);
+                setCeiled(!ceiled);
+              }}
+            >
+              In plafond
+            </button>
+          )}
+          {(opbouw || isTilt(look.model)) && (
+            <button
+              type="button"
+              className={styles.pill}
+              aria-pressed={tilted}
+              onClick={() => {
+                sceneRef.current?.setTilted(!tilted);
+                setTilted(!tilted);
+              }}
+            >
+              30° gekanteld
+            </button>
+          )}
         </div>
       )}
     </div>

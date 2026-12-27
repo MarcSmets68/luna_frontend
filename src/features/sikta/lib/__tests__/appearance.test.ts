@@ -35,8 +35,16 @@ describe("siktaLook", () => {
     expect(mountKind("M10", "Enkel M10")).toBe("m10");
   });
 
-  it("limits the configurator to the S50M family", () => {
+  it("takes the model from the chosen type", () => {
+    expect(siktaLook({ type: "S40J" }, {}, undefined, "").model).toBe("S40J");
+    expect(siktaLook({}, {}, undefined, "").model).toBe("S50M");
+  });
+
+  it("opens the opbouw models and not yet the inbouw ones", () => {
     expect(isSiktaSpot("S50M.1702.21050501")).toBe(true);
-    expect(isSiktaSpot("S35M.1702.21050501")).toBe(false);
+    expect(isSiktaSpot("S40J.1702.21050501")).toBe(true);
+    expect(isSiktaSpot("S35F.1702.21050501")).toBe(false);
+    expect(isSiktaSpot("S50MX.1702")).toBe(false);
+    expect(isSiktaSpot("S99M.1702")).toBe(false);
   });
 });
