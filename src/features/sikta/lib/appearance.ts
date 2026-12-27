@@ -1,4 +1,5 @@
 import type { SiktaColor, SiktaColorOptions } from "@/lib/api/sikta";
+import { DEFAULT_MODEL } from "./models";
 import type { SiktaLook, SiktaMount, SiktaSurface } from "./scene-types";
 
 /** Screen approximation of the V12 finish codes, from Marc's S50M example. */
@@ -69,6 +70,7 @@ export function siktaLook(
     return finishSurface(key, code);
   };
   return {
+    model: choice.type || DEFAULT_MODEL,
     mount: mountKind(choice.montage ?? "", mountLabel),
     body: finishSurface("body", choice.body ?? ""),
     hinge: part("hinge"),

@@ -19,6 +19,7 @@ import {
 import { ApiError } from "@/lib/api/http";
 import { formatBedrag } from "@/lib/format";
 import { finishSurface, SIKTA_SETS, siktaLook } from "../lib/appearance";
+import { DEFAULT_MODEL, modelSpec, SIKTA_FAMILIES, SIKTA_MODELS } from "../lib/models";
 import type { SiktaPart } from "../lib/scene-types";
 import { NomaledLogo } from "./nomaled-logo";
 import { SiktaViewer } from "./sikta-viewer";
@@ -49,7 +50,7 @@ const ACCESSORY_FIELDS: { field: SiktaField; title: string }[] = [
 
 const EMPTY_COLOR: SiktaColor = { soort: "", kode: "", afwerking: "", techniek: "" };
 
-const NEW_DRAFT: Draft = { choice: { type: "S50M" }, colors: {}, kleurTbd: false, aantal: "1", korting: "" };
+const NEW_DRAFT: Draft = { choice: { type: DEFAULT_MODEL }, colors: {}, kleurTbd: false, aantal: "1", korting: "" };
 
 function toInput(draft: Draft): SiktaInput {
   const number = (value: string) => Number(value.replace(",", "."));
@@ -139,7 +140,7 @@ export function SiktaConfigurator({
           setDraft((current) => {
             if (!current) return current;
             const choice = Object.fromEntries(Object.entries(preview.choice).filter(([, value]) => value !== ""));
-            return { ...current, choice: { type: "S50M", ...choice } };
+            return { ...current, choice: { type: DEFAULT_MODEL, ...choice } };
           });
         },
         (cause: unknown) => {
@@ -204,6 +205,7 @@ export function SiktaConfigurator({
   const choice = useMemo(() => draft?.choice ?? {}, [draft]);
   const label = (field: SiktaField) =>
     preview?.options[field].find((option) => option.code === choice[field])?.label ?? "";
+  const model = choice.type || DEFAULT_MODEL;
   const mountLabel = label("montage");
   const look = useMemo(
     () => siktaLook(choice, draft?.colors ?? {}, preview?.colorOptions, mountLabel),
@@ -282,14 +284,13 @@ export function SiktaConfigurator({
     <Dialog open disablePointerDismissal onOpenChange={(open) => { if (!open && !saving) onClose(); }}>
       <DialogContent className="block h-[min(720px,calc(100dvh-2rem))] max-w-[min(1080px,calc(100%-2rem))] overflow-hidden p-0 sm:max-w-[min(1080px,calc(100%-2rem))] [&>[data-slot=dialog-close]]:z-10">
         <div className={styles.root}>
+          <header className={styles.header}>
+            <NomaledLogo />
+            <DialogTitle className={styles.title}>{SIKTA_MODELS[model]?.name ?? "Sikta"}</DialogTitle>
+            <p className={styles.code} title="Artikelcode van de gekozen spot">{preview?.artnr}</p>
+          </header>
           <div className={styles.stage}>
-            <div className={styles.brand}>
-              <NomaledLogo />
-              <div>
-                <DialogTitle className={styles.title}>Sikta 50</DialogTitle>
-                <p className={styles.code}>{preview?.artnr}</p>
-              </div>
-            </div>
+            <p className={styles.spec}>{modelSpec(model)}</p>
             <SiktaViewer look={look} showBack={heatsinkPicks} onPick={pick} />
             {preview && (
               <section className={styles.summary} aria-label="Voorstel">
@@ -337,7 +338,11 @@ export function SiktaConfigurator({
               </p>
               {notice && <p className={styles.note}>{notice}</p>}
               {!preview && !error && <p className={styles.note}>Keuzes laden…</p>}
-              <div className={styles.row}>
+              <ModelPicker options={preview?.options.type ?? []} value={choice.type ?? ""} disabled={saving}
+                onSelect={(code) => choose("type", code)} />
+              <div className={`${styles.line} ${styles.sets}`}>
+                <b>Combinatie</b>
+                <div className={styles.row}>
                 {SIKTA_SETS.map((set) => (
                   <button key={set.name} type="button" className={styles.pill}
                     disabled={saving || !preview || !(["coat", "skirt", "hinge"] as const).every((part) =>
@@ -349,6 +354,7 @@ export function SiktaConfigurator({
                     {set.name}
                   </button>
                 ))}
+                </div>
               </div>
               <div className={styles.grid}>{SPOT_FIELDS.map(({ field, title }) => selectField(field, title))}</div>
               <div className={styles.parts}>{PARTS.map(({ field, title }) => swatchGroup(field, title))}</div>
@@ -466,5 +472,40 @@ function ColorFields({ title, color, options, disabled, onChange }: {
         options.technieken.filter((item) => item.afwerking === color.afwerking && item.soorten.includes(color.soort)),
         (techniek) => onChange({ techniek }))}
     </div>
+  );
+}
+
+function ModelPicker({ options, value, disabled, onSelect }: {
+  options: SiktaOption[];
+  value: string;
+  disabled: boolean;
+  onSelect: (code: string) => void;
+}) {
+  if (options.length === 0) return null;
+  const known = new Set(Object.keys(SIKTA_MODELS));
+  const groups = [
+    ...SIKTA_FAMILIES.map((family) => ({
+      title: family.title,
+      items: options.filter((option) => SIKTA_MODELS[option.code]?.family === family.id),
+    })),
+    { title: "Overige", items: options.filter((option) => !known.has(option.code)) },
+  ].filter((group) => group.items.length > 0);
+  return (
+    <>
+      {groups.map((group) => (
+        <div key={group.title} className={styles.line} role="radiogroup" aria-label={group.title}>
+          <b>{group.title}</b>
+          <div className={styles.models}>
+            {group.items.map((option) => (
+              <label key={option.code} title={SIKTA_MODELS[option.code]?.name ?? option.label}>
+                <input type="radio" name="sikta-model" aria-label={`Model: ${SIKTA_MODELS[option.code]?.name ?? option.label}`}
+                  checked={value === option.code} disabled={disabled} onChange={() => onSelect(option.code)} />
+                {option.code}
+              </label>
+            ))}
+          </div>
+        </div>
+      ))}
+    </>
   );
 }
