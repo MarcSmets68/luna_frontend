@@ -59,7 +59,7 @@ export function createSiktaScene(view: HTMLElement, D: unknown, onPick: (part: S
     const coat=tag(lathe(o.coat,M.coat,-11),'coat'),skirt=tag(lathe(o.skirt,M.skirt,-11),'skirt'),ring=tag(lathe(o.ring,M.bodyR,-11),'body'),hs=tag(mesh(K+'body',M.body),'body');
     tip.add(coat,skirt,ring,hs,mesh(K+'holder',black));
     if(s===50)tip.add(mesh('50lens',glass),mesh('50led',led));else{tip.add(lathe([[0,-28.05],[12,-28.05],[14,-41.05],[0,-41.05]],glass,-11),lathe([[0,-41.2],[4,-41.2],[4,-41.1],[0,-41.1]],led,-11),mesh('40steel',steel))}
-    const picks=[coat,skirt,ring,hs],sh=v==='M'?o.sh:o.t+15,dy=sh-17.04,arm=tag(mesh(K+(v==='M'?'hinge':(s===50?'50kort':'40kort')),M.hinge),'hinge');g.add(arm);picks.push(arm);
+    const picks=[coat,skirt,ring,hs],sh=v==='M'?o.sh:o.t+15,dy=sh-17.04,arm=tag(mesh(K+(v==='M'?'hinge':'kort'),M.hinge),'hinge');g.add(arm);picks.push(arm);
     if(s===50)g.add(mesh('50steel',steel),mesh('50ring',steel));
     if(v!=='M'){const t=tag(lathe([[6,o.t],[6,o.t+15],[3.5,o.t+15],[3.5,o.t]],M.hingeL,-11),'hinge');g.add(t);picks.push(t)}
     let inb,smb;
