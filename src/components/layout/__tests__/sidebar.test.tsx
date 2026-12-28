@@ -51,6 +51,7 @@ describe("Sidebar", () => {
     ["/voorraad/inventaris", "Voorraad", "Inventaris"],
     ["/bestellingen/open-inkoop", "Bestellingen", "Open inkoop"],
     ["/voorraad/123", "Voorraad", "Stocklijst"],
+    ["/systeem/gebruikers", "Systeem", "Gebruikers"],
   ])("marks only the most specific link as current on %s", (route, section, activeLink) => {
     pathname.mockReturnValueOnce(route);
     render(<Sidebar />);
