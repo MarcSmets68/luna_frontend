@@ -474,6 +474,7 @@ export function OfferteLijnenEditor(props: OfferteLijnenEditorProps) {
   }
   const [newLineKind, setNewLineKind] = useState<LineKind>("artikel");
   const [newLineFields, setNewLineFields] = useState<LineFields>(emptyLineFields());
+  const [newDeliveryQuantityEdited, setNewDeliveryQuantityEdited] = useState(false);
   const [newPriceIncludesVat, setNewPriceIncludesVat] = useState(false);
   const pricingContext = props.pricingContext ?? { document: "offerte" };
   const newPrice = useFormPricing(pricingContext, [{
@@ -543,6 +544,7 @@ export function OfferteLijnenEditor(props: OfferteLijnenEditorProps) {
       };
       props.onChange((latest) => [...latest, newLijn]);
       setNewLineFields(emptyLineFields());
+      setNewDeliveryQuantityEdited(false);
       setNewPriceIncludesVat(false);
       setNewLineKind("artikel");
     } catch (e) {
@@ -653,6 +655,7 @@ export function OfferteLijnenEditor(props: OfferteLijnenEditorProps) {
       props.onLijnenChange((latest) => [...latest, created]);
       markLineSaved(created.lijnnr);
       setNewLineFields(emptyLineFields());
+      setNewDeliveryQuantityEdited(false);
       setNewPriceIncludesVat(false);
       setNewLineKind("artikel");
     } catch (e) {
@@ -1111,9 +1114,13 @@ export function OfferteLijnenEditor(props: OfferteLijnenEditorProps) {
                   <Input
                     type="number"
                     value={newLineFields.aantal}
-                    onChange={(e) =>
-                      setNewLineFields((prev) => ({ ...prev, ...linePatch(prev, { aantal: Number(e.target.value) }) }))
-                    }
+                    onChange={(e) => {
+                      const aantal = Number(e.target.value);
+                      setNewLineFields((prev) => ({
+                        ...prev,
+                        ...linePatch(prev, { aantal, teLeveren: newDeliveryQuantityEdited ? prev.teLeveren : aantal }),
+                      }));
+                    }}
                     aria-label="Aantal nieuwe lijn"
                     className="w-20"
                   />
@@ -1122,9 +1129,11 @@ export function OfferteLijnenEditor(props: OfferteLijnenEditorProps) {
                   <Input
                     type="number"
                     value={newLineFields.teLeveren}
-                    onChange={(e) =>
-                      setNewLineFields((prev) => ({ ...prev, teLeveren: Number(e.target.value) }))
-                    }
+                    onChange={(e) => {
+                      const teLeveren = Number(e.target.value);
+                      setNewDeliveryQuantityEdited(true);
+                      setNewLineFields((prev) => ({ ...prev, teLeveren }));
+                    }}
                     aria-label="Te leveren nieuwe lijn"
                     className="w-20"
                   />
