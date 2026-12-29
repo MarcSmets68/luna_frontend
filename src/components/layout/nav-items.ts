@@ -1,12 +1,29 @@
+import type { Session } from "@/features/auth/session";
+
 export type NavItem = {
   key: string;
   label: string;
   href: string;
   /** Only the dashboard is implemented for now; other sections are placeholders. */
   available: boolean;
+  maxNiveau?: number;
+  adminOnly?: boolean;
   /** Optional submenu items, shown inline (accordion-style) under the parent. */
   children?: NavItem[];
 };
+
+export function filterNavItems(items: NavItem[], session: Session | null): NavItem[] {
+  if (!session || session.everyoneAdminActive) return items;
+
+  return items.flatMap((item) => {
+    if ((item.maxNiveau !== undefined && session.niveau > item.maxNiveau) ||
+      (item.adminOnly && session.admin === false)) return [];
+    if (!item.children?.length) return [item];
+
+    const children = filterNavItems(item.children, session);
+    return children.length ? [{ ...item, children }] : [];
+  });
+}
 
 export const navItems: NavItem[] = [
   { key: "dashboard", label: "Dashboard", href: "/", available: true },
@@ -66,6 +83,7 @@ export const navItems: NavItem[] = [
     label: "Facturatie",
     href: "/facturatie",
     available: true,
+    maxNiveau: 2,
     children: [
       { key: "invoicing-all", label: "Alle facturen", href: "/facturatie/alle", available: true },
       { key: "invoicing-from-pakbon", label: "Factureren uit pakbon", href: "/facturatie/uit-pakbon", available: true },
@@ -84,6 +102,7 @@ export const navItems: NavItem[] = [
         label: "Vervaldagbalans",
         href: "/rapportage/vervaldagbalans",
         available: true,
+        maxNiveau: 2,
       },
       {
         key: "reports-verkoop-fur",
@@ -108,6 +127,7 @@ export const navItems: NavItem[] = [
         label: "Omzet en marge",
         href: "/rapportage/omzet-marge",
         available: true,
+        maxNiveau: 2,
       },
       {
         key: "reports-reservaties",

@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { clearSession, saveSession } from "@/features/auth/session";
 import { lakorderProefBeschikbaar } from "@/features/lakproductie/lakorder-proef";
 import { Sidebar, SidebarAvailabilityProvider } from "../sidebar";
 
@@ -9,7 +10,35 @@ vi.mock("next/navigation", () => ({
 }));
 
 describe("Sidebar", () => {
-  afterEach(() => vi.unstubAllEnvs());
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    clearSession();
+  });
+
+  it.each([
+    [1, true, false, true],
+    [2, false, false, true],
+    [3, false, false, false],
+    [3, false, true, true],
+  ])("shows Facturatie for niveau %i, admin=%s, test mode=%s: %s", (niveau, admin, everyoneAdminActive, allowed) => {
+    saveSession({ kode: "TEST", naam: "Testgebruiker", niveau, admin, everyoneAdminActive, expiresAt: "2099-01-01T00:00:00Z" });
+    render(<Sidebar />);
+    fireEvent.click(screen.getByRole("button", { name: "Rapportage" }));
+
+    if (allowed) {
+      expect(screen.getByRole("button", { name: "Facturatie" })).toBeInTheDocument();
+      expect(screen.getByRole("link", { name: "Omzet en marge" })).toBeInTheDocument();
+      expect(screen.getByRole("link", { name: "Vervaldagbalans" })).toBeInTheDocument();
+    } else {
+      expect(screen.queryByRole("button", { name: "Facturatie" })).not.toBeInTheDocument();
+      expect(screen.queryByRole("link", { name: "Omzet en marge" })).not.toBeInTheDocument();
+      expect(screen.queryByRole("link", { name: "Vervaldagbalans" })).not.toBeInTheDocument();
+    }
+
+    expect(screen.getByRole("link", { name: "Omzetanalyse dealers" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Systeem" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Planning" })).toBeInTheDocument();
+  });
 
   it("renders 'Offertes' collapsed by default with its submenu hidden", () => {
     render(<Sidebar />);
