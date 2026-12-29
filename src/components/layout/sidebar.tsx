@@ -8,8 +8,9 @@ import {
   FileText, FolderKanban, LayoutDashboard, Package, ReceiptText, Settings2,
   ShoppingCart, Truck, Users, Wrench, type LucideIcon,
 } from "lucide-react";
+import { useSession } from "@/features/auth/session";
 import { cn } from "@/lib/utils";
-import { navItems, type NavItem } from "./nav-items";
+import { filterNavItems, navItems, type NavItem } from "./nav-items";
 
 const LakorderOpvolgingContext = createContext(false);
 
@@ -46,9 +47,11 @@ const icons: Record<string, LucideIcon> = {
 
 export function Sidebar({ className, onNavigate }: { className?: string; onNavigate?: () => void }) {
   const pathname = usePathname();
+  const session = useSession();
   const lakorderOpvolgingEnabled = useContext(LakorderOpvolgingContext);
+  const visibleItems = filterNavItems(navItems, session);
   const [openKeys, setOpenKeys] = useState<string[]>(() =>
-    navItems.filter((item) => isItemActive(item, pathname)).map((item) => item.key)
+    visibleItems.filter((item) => isItemActive(item, pathname)).map((item) => item.key)
   );
 
   function toggleOpen(key: string) {
@@ -68,7 +71,7 @@ export function Sidebar({ className, onNavigate }: { className?: string; onNavig
       </div>
 
       <nav className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-3 py-5" aria-label="Hoofdnavigatie">
-        {navItems
+        {visibleItems
           // "dev-users" is a one-off dev-only verification page (see
           // /web/dev-users backend contract) - hidden outside development
           // rather than adding a devOnly field to the shared NavItem type.

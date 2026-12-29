@@ -9,6 +9,11 @@ export type LoginResult = {
   naam: string;
   niveau: number;
   everyoneAdminActive: boolean;
+  admin?: boolean;
+  swControle?: boolean;
+  swProductie?: boolean;
+  swPlanning?: boolean;
+  klant?: string;
   expiresAt: string;
 };
 

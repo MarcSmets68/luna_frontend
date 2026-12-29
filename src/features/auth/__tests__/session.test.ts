@@ -31,6 +31,19 @@ describe("session.ts", () => {
     expect(getSession()).toEqual(validSession);
   });
 
+  it("preserves the V12 login fields, including false flags", () => {
+    const session = {
+      ...validSession,
+      admin: false,
+      swControle: true,
+      swProductie: false,
+      swPlanning: false,
+      klant: "Lichthuis",
+    };
+    saveSession(session);
+    expect(getSession()).toStrictEqual(session);
+  });
+
   it("returns null when nothing is stored", () => {
     expect(getSession()).toBeNull();
   });

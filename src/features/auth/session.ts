@@ -26,6 +26,11 @@ export type Session = {
   naam: string;
   niveau: number;
   everyoneAdminActive: boolean;
+  admin?: boolean;
+  swControle?: boolean;
+  swProductie?: boolean;
+  swPlanning?: boolean;
+  klant?: string;
   expiresAt: string;
 };
 
@@ -56,9 +61,9 @@ function parseRaw(raw: string | null): Session | null {
  */
 export function saveSession(session: Session): void {
   if (!hasDocument()) return;
-  const { kode, naam, niveau, everyoneAdminActive, expiresAt } = session;
+  const { kode, naam, niveau, everyoneAdminActive, admin, swControle, swProductie, swPlanning, klant, expiresAt } = session;
   const value = encodeURIComponent(
-    JSON.stringify({ kode, naam, niveau, everyoneAdminActive, expiresAt })
+    JSON.stringify({ kode, naam, niveau, everyoneAdminActive, admin, swControle, swProductie, swPlanning, klant, expiresAt })
   );
   const expires = new Date(expiresAt);
   const expiry = Number.isNaN(expires.getTime()) ? "" : `; expires=${expires.toUTCString()}`;

@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { navItems } from "../nav-items";
+import { filterNavItems, navItems, type NavItem } from "../nav-items";
+
+const session = {
+  kode: "TEST",
+  naam: "Testgebruiker",
+  niveau: 3,
+  everyoneAdminActive: false,
+  expiresAt: "2099-01-01T00:00:00Z",
+};
 
 describe("nav-items", () => {
   it.each([
@@ -42,5 +50,35 @@ describe("nav-items", () => {
       href: "/planning",
       available: true,
     });
+  });
+
+  it.each([
+    [1, true, true],
+    [2, false, true],
+    [3, false, false],
+    [3, true, false],
+  ])("shows the V12 Facturatie entries for niveau %i, admin=%s: %s", (niveau, admin, allowed) => {
+    const items = filterNavItems(navItems, { ...session, niveau, admin });
+    const expected = navItems.filter((item) => allowed || item.key !== "invoicing").map((item) => item.key);
+    expect(items.map((item) => item.key)).toEqual(expected);
+    const otherReports = navItems.find((item) => item.key === "reports")?.children
+      ?.filter((item) => allowed || !["reports-omzet-marge", "reports-vervaldagbalans"].includes(item.key))
+      .map((item) => item.key);
+    expect(items.find((item) => item.key === "reports")?.children?.map((item) => item.key)).toEqual(otherReports);
+  });
+
+  it("hides an empty group when its only child is admin-only and admin is false", () => {
+    const items: NavItem[] = [{
+      key: "group", label: "Group", href: "/group", available: true,
+      children: [{ key: "admin", label: "Admin", href: "/group/admin", available: true, adminOnly: true }],
+    }];
+    expect(filterNavItems(items, { ...session, admin: false })).toEqual([]);
+    expect(filterNavItems(items, { ...session, admin: true })).toEqual(items);
+    expect(filterNavItems(items, session)).toEqual(items);
+  });
+
+  it("does not filter without a session or in everyone-admin mode", () => {
+    expect(filterNavItems(navItems, null)).toEqual(navItems);
+    expect(filterNavItems(navItems, { ...session, admin: false, everyoneAdminActive: true })).toEqual(navItems);
   });
 });
