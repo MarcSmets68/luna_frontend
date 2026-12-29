@@ -26,6 +26,7 @@ const RESOURCES = new Set([
   "dev-users",
   "documenten",
   "factuur",
+  "gebruiker",
   "herstel",
   "inventaris",
   "klant",
@@ -101,6 +102,9 @@ async function forward(request: NextRequest): Promise<NextResponse> {
   }
 
   const isRead = request.method === "GET" || request.method === "HEAD";
+  if (!isRead && (path === "/gebruiker" || path.startsWith("/gebruiker/"))) {
+    return json(405, "De gebruikerslijst is alleen-lezen.");
+  }
   const isLakexport = path === "/lakproduktie/export";
   if (!isRead && isLakexport) return json(405, "Gebruik GET voor de lakexport.");
   const isDocumentAction = request.method === "POST" &&

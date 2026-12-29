@@ -138,5 +138,14 @@ export const navItems: NavItem[] = [
       { key: "lakexport", label: "Export lak productie", href: "/speciaal/lakexport", available: true },
     ],
   },
+  {
+    key: "systeem",
+    label: "Systeem",
+    href: "/systeem/gebruikers",
+    available: true,
+    children: [
+      { key: "systeem-gebruikers", label: "Gebruikers", href: "/systeem/gebruikers", available: true },
+    ],
+  },
   { key: "dev-users", label: "Users (dev)", href: "/dev-users", available: true },
 ];

@@ -277,7 +277,7 @@ describe("/api/backend proxy route", () => {
     expect(headers).not.toHaveProperty("x-auth-token");
   });
 
-  it.each(["/klant", "/dev-users", "/npp/planning", "/npp/reservaties?mode=direct", "/leveranciersprijslijst/config"])(
+  it.each(["/klant", "/dev-users", "/gebruiker", "/npp/planning", "/npp/reservaties?mode=direct", "/leveranciersprijslijst/config"])(
     "answers 401 to %s without a session cookie and never calls the backend",
     async (path) => {
       const res = await GET(request(path));
@@ -291,6 +291,25 @@ describe("/api/backend proxy route", () => {
     expect(res.status).toBe(200);
     expect(sent()[0]).toBe(`${BACKEND}/dev-users`);
   });
+
+  it("forwards an authenticated GET of the gebruikerslijst in production", async () => {
+    vi.stubEnv("NODE_ENV", "production");
+    fetchMock.mockResolvedValue(upstreamJson({ items: [] }));
+    const res = await GET(request("/gebruiker", { headers: { cookie: "luna.auth.token=abc" } }));
+    expect(res.status).toBe(200);
+    await expect(res.json()).resolves.toEqual({ items: [] });
+    expect(sent()[0]).toBe(`${BACKEND}/gebruiker`);
+    expect(sent()[1]).toMatchObject({ method: "GET", headers: { "X-Auth-Token": "abc" } });
+  });
+
+  it.each([["POST", POST], ["PUT", PUT], ["DELETE", DELETE]] as const)(
+    "blocks %s to the read-only gebruikerslijst",
+    async (method, handler) => {
+      const res = await handler(request("/gebruiker", { method, headers: { cookie: "luna.auth.token=abc" } }));
+      expect(res.status).toBe(405);
+      expect(fetchMock).not.toHaveBeenCalled();
+    },
+  );
 
   it.each(["/dev-users", "/dev-users/x"])("does not proxy %s in production, even with a session", async (path) => {
     vi.stubEnv("NODE_ENV", "production");

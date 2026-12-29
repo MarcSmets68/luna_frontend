@@ -9,6 +9,7 @@ export * from "./api/bestellingen";
 export * from "./api/dashboard";
 export * from "./api/dev-users";
 export * from "./api/facturatie";
+export * from "./api/gebruikers";
 export * from "./api/klanten";
 export * from "./api/lakproductie";
 export * from "./api/leveranciers";
