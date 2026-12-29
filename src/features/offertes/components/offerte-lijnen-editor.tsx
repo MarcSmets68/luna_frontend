@@ -1042,7 +1042,14 @@ export function OfferteLijnenEditor(props: OfferteLijnenEditorProps) {
             <TableCell>
               <select
                 value={newLineKind}
-                onChange={(e) => setNewLineKind(e.target.value as LineKind)}
+                onChange={(e) => {
+                  const kind = e.target.value as LineKind;
+                  setNewLineKind(kind);
+                  if (kind !== "artikel") {
+                    setNewLineFields((prev) => ({ ...prev, aantal: 0, teLeveren: 0 }));
+                    setNewDeliveryQuantityEdited(false);
+                  }
+                }}
                 aria-label="Type nieuwe lijn"
                 className="h-8 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-sm outline-none"
               >

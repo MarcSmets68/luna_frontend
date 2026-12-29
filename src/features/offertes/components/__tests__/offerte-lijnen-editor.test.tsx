@@ -175,6 +175,22 @@ describe("OfferteLijnenEditor - local mode", () => {
     ]);
   });
 
+  it("does not carry article quantities into a draft title", async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<OfferteLijnenEditor mode="local" lijnen={[]} onChange={onChange} />);
+
+    fireEvent.change(screen.getByLabelText("Aantal nieuwe lijn"), { target: { value: "2" } });
+    await user.selectOptions(screen.getByLabelText("Type nieuwe lijn"), "titel");
+    await user.type(screen.getByLabelText("Omschrijving nieuwe lijn"), "Sectie");
+    await user.click(screen.getByRole("button", { name: /lijn toevoegen/i }));
+
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(onChange.mock.calls[0][0]([])).toEqual([
+      expect.objectContaining({ artnr: "K00", aantal: 0, teLeveren: 0 }),
+    ]);
+  });
+
   it("deletes a local line without a confirm prompt", async () => {
     const user = userEvent.setup();
     const onChange = vi.fn();
@@ -605,6 +621,21 @@ describe("OfferteLijnenEditor - persisted mode", () => {
       100, 1, expect.objectContaining({ artnr: "NEW1", aantal: 3, teLeveren })
     ));
     expect(delivery).toHaveValue(0);
+  });
+
+  it("does not send article quantities when adding an info line", async () => {
+    const user = userEvent.setup();
+    createOfflijnMock.mockResolvedValue(makeOfflijn({ infolijn: true, aantal: 0, teLeveren: 0 }));
+    render(<OfferteLijnenEditor mode="persisted" offnr={100} versie={1} lijnen={[]} onLijnenChange={vi.fn()} />);
+
+    fireEvent.change(screen.getByLabelText("Aantal nieuwe lijn"), { target: { value: "2" } });
+    await user.selectOptions(screen.getByLabelText("Type nieuwe lijn"), "infolijn");
+    await user.type(screen.getByLabelText("Omschrijving nieuwe lijn"), "Toelichting");
+    await user.click(screen.getByRole("button", { name: /lijn toevoegen/i }));
+
+    await waitFor(() => expect(createOfflijnMock).toHaveBeenCalledWith(
+      100, 1, expect.objectContaining({ infolijn: true, aantal: 0, teLeveren: 0 })
+    ));
   });
 
   it("sends only the subtotaal flag (mutually exclusive with kolomtitel/infolijn) when adding a subtotaal line", async () => {
