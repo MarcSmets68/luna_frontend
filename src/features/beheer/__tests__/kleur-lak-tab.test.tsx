@@ -99,6 +99,16 @@ describe("P4 Beheer", () => {
     expect(afwerkingen.remove).toHaveBeenCalledWith(afwerking);
   });
 
+  it("omits standaard when only the afwerking description changes", async () => {
+    vi.mocked(afwerkingen.update).mockResolvedValue({ ...afwerking, omschr: "Extra mat", standaard: true });
+    render(<CodeListPage lists={[]} categories={categories} />);
+    openTab("Kleurafwerkingen");
+    const edit = await openDialog("Wijzig RAL · MAT");
+    change(edit, "Omschrijving", "Extra mat");
+    submit(edit);
+    await waitFor(() => expect(afwerkingen.update).toHaveBeenCalledWith(afwerking, { omschr: "Extra mat" }));
+  });
+
   it("submits signed amounts without supplier key fields on update", async () => {
     vi.mocked(technieklever.update).mockResolvedValue(leverancier);
     render(<CodeListPage lists={[]} categories={categories} />);

@@ -158,9 +158,12 @@ export function KleurLakTab({ codelijsten }: { codelijsten: ReactNode }) {
           <KleurLakTabel title="Kleurafwerkingen" label="Kleurafwerking" fields={afwerkingVelden}
             description="Een nieuwe standaard vervangt alleen de standaard van dezelfde kleursoort."
             load={afwerkingen.list} remove={afwerkingen.remove} save={(row, form) => {
-              const fields = { omschr: tekst(form, "omschr"), standaard: form.has("standaard") };
-              return row ? afwerkingen.update(row, fields) : afwerkingen.create({
-                kleursoort: tekst(form, "kleursoort").trim(), kode: tekst(form, "kode").trim(), ...fields,
+              const omschr = tekst(form, "omschr");
+              const standaard = form.has("standaard");
+              return row ? afwerkingen.update(row, {
+                omschr, ...(standaard !== row.standaard ? { standaard } : {}),
+              }) : afwerkingen.create({
+                kleursoort: tekst(form, "kleursoort").trim(), kode: tekst(form, "kode").trim(), omschr, standaard,
               });
             }} />
         )}
