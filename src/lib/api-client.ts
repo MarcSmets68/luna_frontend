@@ -6,6 +6,7 @@
 export { ApiError } from "./api/http";
 export * from "./api/auth";
 export * from "./api/bestellingen";
+export * from "./api/codelijsten";
 export * from "./api/dashboard";
 export * from "./api/dev-users";
 export * from "./api/facturatie";
