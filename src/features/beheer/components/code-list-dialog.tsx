@@ -66,7 +66,13 @@ export function CodeListDialog({ metadata, action, pending, error, onCancel, onS
     const value = values[field.key];
     if (action.kind === "edit" && (keyFields.includes(field.key) ||
       JSON.stringify(value) === JSON.stringify(fieldValue(field, item)))) return [];
-    if (isNumeric(field)) return value === "" ? [] : [[field.key, Number(value)]];
+    if (isNumeric(field)) {
+      if (value !== "") return [[field.key, Number(value)]];
+      if (action.kind === "edit" && metadata.key === "post" && field.key === "boekhouding" && field.type === "integer") {
+        return [[field.key, 0]];
+      }
+      return [];
+    }
     return [[field.key, value]];
   }));
   const unchanged = action.kind === "edit" && Object.keys(submitted).length === 0;

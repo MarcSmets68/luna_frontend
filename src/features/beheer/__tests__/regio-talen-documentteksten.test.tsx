@@ -144,6 +144,28 @@ describe("P6 codelijsten", () => {
     }
   });
 
+  it("resets an existing postcode accounting code to zero when cleared", async () => {
+    const item = { land: "BE", postnr: "P6", stad: "Teststad", boekhouding: 42 };
+    const metadata = { ...post, fields: [...post.fields,
+      field("boekhouding", "Boekhoudcode", { type: "integer", min: 0, max: 9999 })] };
+    vi.mocked(updateCodeItem).mockResolvedValue({ ...item, boekhouding: 0 });
+    await openCategory(metadata, [item]);
+    fireEvent.click(await screen.findByRole("button", { name: "Wijzig BE · P6" }));
+    const dialog = within(screen.getByRole("dialog"));
+    const accountingCode = dialog.getByRole("spinbutton", { name: "Boekhoudcode" });
+    expect(accountingCode).toHaveValue(42);
+    expect(dialog.getByRole("button", { name: "Opslaan" })).toBeDisabled();
+
+    fireEvent.change(accountingCode, { target: { value: "-1" } });
+    submit();
+    expect(dialog.getByRole("alert")).toHaveTextContent("boekhouding moet minimaal 0 zijn.");
+    expect(updateCodeItem).not.toHaveBeenCalled();
+
+    fireEvent.change(accountingCode, { target: { value: "" } });
+    submit();
+    await waitFor(() => expect(updateCodeItem).toHaveBeenCalledWith("post", ["BE", "P6"], { boekhouding: 0 }));
+  });
+
   it.each([
     ["vakantie", "N", "opm", "Tekst"],
     ["privacy", "F", "opm", "Tekst"],
