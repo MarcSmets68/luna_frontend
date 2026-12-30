@@ -12,6 +12,7 @@ export * from "./api/dev-users";
 export * from "./api/facturatie";
 export * from "./api/gebruikers";
 export * from "./api/klanten";
+export * from "./api/kleur-lak-beheer";
 export * from "./api/kortingen-beheer";
 export * from "./api/lakproductie";
 export * from "./api/leveranciers";

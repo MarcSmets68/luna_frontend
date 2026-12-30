@@ -70,6 +70,39 @@ describe("CodeListPage", () => {
     expect(screen.getByRole("button", { name: "CSV exporteren" })).toBeEnabled();
   });
 
+  it("renders read-only RAL and NCS codes and searches numeric keys and descriptions", async () => {
+    const kleurLak = { key: "kleur-lak", label: "Kleur & Lak" };
+    const colorLists: CodeListMetadata[] = [
+      { key: "led_ral", keyField: "ral", label: "RAL", category: kleurLak.key, canWrite: false,
+        supportsUpdate: false, supportsStandard: false, supportsPassief: false,
+        fields: [{ key: "ral", label: "RAL", type: "integer", editable: false },
+          { key: "omschrijving", label: "Omschrijving", type: "string", editable: false }] },
+      { key: "led_ncs", keyField: "ncs", label: "NCS", category: kleurLak.key, canWrite: true,
+        supportsUpdate: false, supportsStandard: false, supportsPassief: false,
+        fields: [{ key: "ncs", label: "NCS", type: "string", editable: false },
+          { key: "omschrijving", label: "Omschrijving", type: "string", editable: false }] },
+    ];
+    vi.mocked(getCodeItems).mockImplementation(async (list) => list === "led_ral"
+      ? { lijst: list, items: [{ ral: 1000, omschrijving: "Groenbeige" }, { ral: 1001, omschrijving: "Beige" }], total: 2, canWrite: false }
+      : { lijst: list, items: [{ ncs: "S 1000-N", omschrijving: "Grijs" }], total: 1, canWrite: true, writable: false });
+    render(<CodeListPage lists={colorLists} categories={[kleurLak]} initialCategory="kleur-lak" />);
+
+    expect(await screen.findByText("Groenbeige")).toBeInTheDocument();
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "1000" } });
+    expect(screen.getByText("Groenbeige")).toBeInTheDocument();
+    expect(screen.queryByText("Beige")).not.toBeInTheDocument();
+    expect(screen.getByText("Alleen lezen")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /toevoegen|Wijzig|Verwijder/ })).not.toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText("Codelijst"), { target: { value: "led_ncs" } });
+    expect(await screen.findByText("S 1000-N")).toBeInTheDocument();
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "grijs" } });
+    expect(screen.getByText("S 1000-N")).toBeInTheDocument();
+    expect(screen.getByText("Alleen lezen")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /toevoegen|Wijzig|Verwijder/ })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "CSV exporteren" })).toBeEnabled();
+  });
+
   it("switches categories and does not offer editing for project types", async () => {
     vi.mocked(getCodeItems).mockImplementation(async (list) => list === "proj_type"
       ? { lijst: list, items: [{ kode: "Renovatie" }], total: 1, canWrite: true } : listData());

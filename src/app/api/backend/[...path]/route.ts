@@ -32,6 +32,7 @@ const RESOURCES = new Set([
   "herstel",
   "inventaris",
   "klant",
+  "kleur-lak",
   "korting",
   "lakproduktie",
   "leverancier",

@@ -8,6 +8,7 @@ const categories = [
   { key: "klant-verkoop", label: "Klant & Verkoop" },
   { key: "artikelen-projecten", label: "Artikelen & Projecten" },
   { key: "voorwaarden", label: "Voorwaarden & Statussen" },
+  { key: "kleur-lak", label: "Kleur & Lak" },
 ];
 
 export async function CodelijstenRoute({ initialCategory }: { initialCategory?: string }) {
