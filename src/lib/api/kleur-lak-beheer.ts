@@ -10,7 +10,7 @@ export type Technieklever = TechniekleverKey & { instelkost: number; vprijs: num
 export type QCControlepuntKey = { profielgroep: string; swComplex: boolean; lijnnr: number };
 export type QCControlepunt = QCControlepuntKey & { omschr: string; swInfo: boolean };
 
-export type KleurLakLijst<Row> = { items: Row[]; total: number; canWrite: boolean; writable?: boolean };
+export type KleurLakLijst<Row> = { items: Row[]; total: number; canWrite: boolean; canDelete?: boolean; writable?: boolean };
 
 function resource<Row, Key extends Record<string, string | boolean | number>, Create, Update>(
   name: string,

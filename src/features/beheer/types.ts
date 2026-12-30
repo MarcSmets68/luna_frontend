@@ -18,6 +18,7 @@ export type CodeListMetadata = {
   supportsStandard: boolean;
   supportsPassief: boolean;
   canWrite: boolean;
+  canDelete?: boolean;
   writable?: boolean;
   fields: CodeListField[];
 };
@@ -25,4 +26,4 @@ export type CodeListMetadata = {
 export type CodeValue = string | number | boolean | (string | null)[] | null;
 export type CodeItem = Record<string, CodeValue>;
 export type CodeFields = Record<string, CodeValue>;
-export type CodeListResponse = { lijst: string; items: CodeItem[]; total: number; canWrite: boolean; writable?: boolean };
+export type CodeListResponse = { lijst: string; items: CodeItem[]; total: number; canWrite: boolean; canDelete?: boolean; writable?: boolean };

@@ -70,6 +70,17 @@ describe("CodeListPage", () => {
     expect(screen.getByRole("button", { name: "CSV exporteren" })).toBeEnabled();
   });
 
+  it.each([
+    ["metadata", { canDelete: false }, {}],
+    ["list response", {}, { canDelete: false }],
+  ] as const)("hides delete when disabled by %s without hiding add or edit", async (_, metadata, response) => {
+    vi.mocked(getCodeItems).mockResolvedValue({ ...listData(), ...response });
+    render(<CodeListPage lists={[{ ...lists[0], ...metadata }]} categories={categories} />);
+    expect(await screen.findByRole("button", { name: "Wijzig T+ 7" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Code toevoegen" })).toBeEnabled();
+    expect(screen.queryByRole("button", { name: /Verwijder/ })).not.toBeInTheDocument();
+  });
+
   it("renders read-only RAL and NCS codes and searches numeric keys and descriptions", async () => {
     const kleurLak = { key: "kleur-lak", label: "Kleur & Lak" };
     const colorLists: CodeListMetadata[] = [

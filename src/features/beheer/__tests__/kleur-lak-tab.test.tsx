@@ -71,6 +71,15 @@ describe("P4 Beheer", () => {
     expect(screen.queryByRole("button", { name: /toevoegen|Wijzig|Verwijder/ })).not.toBeInTheDocument();
   });
 
+  it("hides delete for Kleurafwerkingen when disabled while keeping add and edit", async () => {
+    vi.mocked(afwerkingen.list).mockResolvedValue({ ...lijst([afwerking]), canDelete: false });
+    render(<CodeListPage lists={[]} categories={categories} />);
+    openTab("Kleurafwerkingen");
+    expect(await screen.findByRole("button", { name: "Wijzig RAL · MAT" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Kleurafwerking toevoegen" })).toBeEnabled();
+    expect(screen.queryByRole("button", { name: /Verwijder/ })).not.toBeInTheDocument();
+  });
+
   it("creates and edits an afwerking without changing its key, and keeps a blocked delete open", async () => {
     vi.mocked(afwerkingen.create).mockResolvedValue(afwerking);
     vi.mocked(afwerkingen.update).mockResolvedValue({ ...afwerking, standaard: true });

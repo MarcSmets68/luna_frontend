@@ -42,6 +42,7 @@ export function KleurLakTabel<Row extends BeheerRij>({ title, label, description
   }, [load, version]);
 
   const canWrite = data?.canWrite === true && data.writable !== false;
+  const canDelete = canWrite && data.canDelete !== false;
   const keyFields = fields.filter((field) => field.key);
   const columns = fields.filter((field) => field.only !== "create");
   const rowLabel = (row: Row) => keyFields.map((field) => format(row[field.name])).join(" · ");
@@ -58,7 +59,7 @@ export function KleurLakTabel<Row extends BeheerRij>({ title, label, description
   }
 
   async function saveAction(edit: KleurLakActie<Row>, form: FormData) {
-    if (!canWrite) return;
+    if (!canWrite || (edit.kind === "delete" && !canDelete)) return;
     if (edit.kind === "delete") {
       await remove(edit.row);
       setNotice(`${label} verwijderd.`);
@@ -106,8 +107,8 @@ export function KleurLakTabel<Row extends BeheerRij>({ title, label, description
                   <TableCell className="whitespace-nowrap text-right">
                     <Button variant="ghost" size="icon-sm" title="Wijzigen" aria-label={`Wijzig ${rowLabel(row)}`}
                       onClick={() => open({ kind: "edit", row })}><Pencil aria-hidden="true" /></Button>
-                    <Button variant="ghost" size="icon-sm" title="Verwijderen" aria-label={`Verwijder ${rowLabel(row)}`}
-                      onClick={() => open({ kind: "delete", row })}><Trash2 aria-hidden="true" /></Button>
+                    {canDelete && <Button variant="ghost" size="icon-sm" title="Verwijderen" aria-label={`Verwijder ${rowLabel(row)}`}
+                      onClick={() => open({ kind: "delete", row })}><Trash2 aria-hidden="true" /></Button>}
                   </TableCell>
                 )}
               </TableRow>
@@ -115,7 +116,7 @@ export function KleurLakTabel<Row extends BeheerRij>({ title, label, description
           </TableBody>
         </Table>
       )}
-      {action && canWrite && <KleurLakDialog action={action} fields={fields} label={label} description={description}
+      {action && canWrite && (action.kind !== "delete" || canDelete) && <KleurLakDialog action={action} fields={fields} label={label} description={description}
         rowLabel={rowLabel} onClose={() => setAction(undefined)} onSave={saveAction} />}
     </div>
   );

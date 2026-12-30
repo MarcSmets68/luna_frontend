@@ -88,6 +88,8 @@ function CodeListTable({ metadata }: { metadata: CodeListMetadata }) {
   }, [metadata.key, version]);
 
   const canWrite = data?.canWrite === true && data.writable !== false && metadata.canWrite && metadata.writable !== false;
+  const canDelete = canWrite && data.canDelete !== false && metadata.canDelete !== false;
+  const hasRowActions = canWrite && (metadata.supportsUpdate || canDelete);
   const keyField = metadata.keyField ?? "kode";
   const search = query.trim().toLowerCase();
   const items = data?.items.filter((item) => !search || matchesSearch(item, keyField, search)) ?? [];
@@ -99,7 +101,7 @@ function CodeListTable({ metadata }: { metadata: CodeListMetadata }) {
   }
 
   async function save(edit: CodeListAction, values: CodeFields) {
-    if (!canWrite || pending) return;
+    if (!canWrite || pending || (edit.kind === "delete" && !canDelete)) return;
     setPending(true);
     setError("");
     try {
@@ -167,7 +169,7 @@ function CodeListTable({ metadata }: { metadata: CodeListMetadata }) {
               <TableHeader>
                 <TableRow>
                   {metadata.fields.map((field) => <TableHead key={field.key}>{field.label}</TableHead>)}
-                  {canWrite && <TableHead className="text-right">Acties</TableHead>}
+                  {hasRowActions && <TableHead className="text-right">Acties</TableHead>}
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -181,17 +183,17 @@ function CodeListTable({ metadata }: { metadata: CodeListMetadata }) {
                           <CodeCell field={field} item={item} />
                         </TableCell>
                       ))}
-                      {canWrite && (
+                      {hasRowActions && (
                         <TableCell className="text-right">
                           {metadata.supportsUpdate && (
                             <Button variant="ghost" size="icon-sm" title="Wijzigen" aria-label={`Wijzig ${key}`}
                               onClick={() => open({ kind: "edit", item })}><Pencil aria-hidden="true" /></Button>
                           )}
-                          <span title={fixed ? fixedStatusMessage : undefined}>
+                          {canDelete && <span title={fixed ? fixedStatusMessage : undefined}>
                             <Button variant="ghost" size="icon-sm" title={fixed ? fixedStatusMessage : "Verwijderen"}
                               aria-label={`Verwijder ${key}`} disabled={fixed}
                               onClick={() => open({ kind: "delete", item })}><Trash2 aria-hidden="true" /></Button>
-                          </span>
+                          </span>}
                         </TableCell>
                       )}
                     </TableRow>
@@ -202,7 +204,7 @@ function CodeListTable({ metadata }: { metadata: CodeListMetadata }) {
           )}
         </>
       ) : <p role="status" className="border-t pt-4 text-sm text-muted-foreground">Codes laden…</p>}
-      {action && canWrite && (
+      {action && canWrite && (action.kind !== "delete" || canDelete) && (
         <CodeListDialog metadata={metadata} action={action} pending={pending} error={error}
           onCancel={() => setAction(undefined)} onSubmit={(fields) => save(action, fields)} />
       )}
