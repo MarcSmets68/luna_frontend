@@ -110,7 +110,9 @@ function CodeListTable({ metadata }: { metadata: CodeListMetadata }) {
   const keyFields = codeKeyFields(metadata);
   const search = query.trim().toLowerCase();
   const items = data?.items.filter((item) => !search || matchesSearch(item, keyFields, search)) ?? [];
-  const warning = listWarnings[metadata.key];
+  const warning = metadata.category === "sikta" && metadata.canDelete === false
+    ? "Sikta-stamdata verwijderen is uitgeschakeld tot de databasefase."
+    : listWarnings[metadata.key];
 
   function itemKey(item: CodeItem) {
     const values = keyFields.map((field) => String(item[field]));

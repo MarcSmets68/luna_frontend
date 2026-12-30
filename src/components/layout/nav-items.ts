@@ -170,6 +170,7 @@ export const navItems: NavItem[] = [
       { key: "beheer-financieel", label: "Fiscaal & Financieel", href: "/beheer/financieel", available: true },
       { key: "beheer-regio-talen", label: "Regio & Talen", href: "/beheer/regio-talen", available: true },
       { key: "beheer-documentteksten", label: "Documentteksten", href: "/beheer/documentteksten", available: true },
+      { key: "beheer-sikta", label: "Sikta-stamdata", href: "/beheer/sikta", available: true },
     ],
   },
   {

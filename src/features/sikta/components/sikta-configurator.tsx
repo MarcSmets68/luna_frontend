@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import {
@@ -391,6 +392,8 @@ export function SiktaConfigurator({
               </ul>
             )}
               <p className={styles.note}>Kleuren op scherm zijn een benadering: vergelijk altijd met een staal.</p>
+              <Link href="/beheer/sikta" target="_blank" rel="noopener noreferrer"
+                className={`${styles.note} underline underline-offset-2`}>Sikta-stamdata beheren (nieuw tabblad)</Link>
             </div>
 
             <div className={styles.footer}>

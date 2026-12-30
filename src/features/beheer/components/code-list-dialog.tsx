@@ -52,8 +52,11 @@ export function CodeListDialog({ metadata, action, pending, error, onCancel, onS
 }) {
   const item = action.kind === "create" ? undefined : action.item;
   const keyFields = codeKeyFields(metadata);
+  const isCreate = action.kind === "create";
+  const isRequiredOnCreate = (field: CodeListField) =>
+    isCreate && (keyFields.includes(field.key) || field.requiredOnCreate);
   const fields = metadata.fields.filter((field) =>
-    (field.editable || keyFields.includes(field.key)) &&
+    (keyFields.includes(field.key) || (field.createOnly ? isCreate : field.editable)) &&
     (field.key !== "standaard" || metadata.supportsStandard) &&
     (field.key !== "passief" || metadata.supportsPassief),
   );
@@ -100,7 +103,7 @@ export function CodeListDialog({ metadata, action, pending, error, onCancel, onS
               return;
             }
             for (const field of fields) {
-              if (action.kind === "create" && keyFields.includes(field.key) && !String(values[field.key] ?? "").trim()) {
+              if (isRequiredOnCreate(field) && !String(values[field.key] ?? "").trim()) {
                 setValidationError(`Geef een waarde op voor ${field.label}.`);
                 return;
               }
@@ -149,6 +152,7 @@ export function CodeListDialog({ metadata, action, pending, error, onCancel, onS
                   <label key={field.key} className="grid gap-1.5 font-medium">
                     {field.label}
                     <Textarea value={typeof value === "string" ? value : ""} maxLength={field.maxLength}
+                      required={isRequiredOnCreate(field)}
                       onChange={(event) => setField(field.key, event.target.value)} />
                   </label>
                 );
@@ -160,7 +164,7 @@ export function CodeListDialog({ metadata, action, pending, error, onCancel, onS
                       step={field.type === "integer" ? "1" : field.type === "decimal" ? (10 ** -(field.decimals ?? 2)).toFixed(field.decimals ?? 2) : undefined}
                       min={field.min}
                       max={field.max}
-                      required={isKey || (action.kind === "create" && metadata.key === "munt" && field.key === "koers")}
+                      required={isKey || isRequiredOnCreate(field) || (isCreate && metadata.key === "munt" && field.key === "koers")}
                       readOnly={isKey && action.kind === "edit"}
                       onChange={(event) => setField(field.key, event.target.value)} />
                   </label>
