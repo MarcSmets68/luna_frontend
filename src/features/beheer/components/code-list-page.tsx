@@ -14,32 +14,36 @@ import { CSV_BOM, CSV_DELIMITER, escapeCsvField } from "@/lib/export/csv";
 import { downloadBlob } from "@/lib/export/download";
 import { createCodeItem, deleteCodeItem, getCodeItems, updateCodeItem } from "../api";
 import type { CodeFields, CodeItem, CodeListField, CodeListMetadata, CodeListResponse, CodeValue } from "../types";
-import { CodeListDialog, type CodeListAction } from "./code-list-dialog";
+import { codeArrayLabel, CodeListDialog, type CodeListAction } from "./code-list-dialog";
 
 type Category = { key: string; label: string };
+const fixedStatusMessage = "Vaste herstelstatus kan niet verwijderd worden.";
 
 function displayValue(value: CodeValue | undefined): string {
   if (Array.isArray(value)) return value.filter(Boolean).join(" · ");
   if (typeof value === "boolean") return value ? "Ja" : "Nee";
-  return value ?? "";
+  return String(value ?? "");
 }
 
-function matchesSearch(item: CodeItem, query: string) {
-  return [item.kode, item.omschr, item.naam, ...(Array.isArray(item.vomschr) ? item.vomschr : [])]
+function matchesSearch(item: CodeItem, keyField: string, query: string) {
+  return [item[keyField], item.omschr, item.naam,
+    ...(Array.isArray(item.vomschr) ? item.vomschr : []), ...(Array.isArray(item.opm) ? item.opm : [])]
     .some((value) => typeof value === "string" && value.toLowerCase().includes(query));
 }
 
 function exportCsv(metadata: CodeListMetadata, items: CodeItem[]) {
   const columns = metadata.fields.flatMap<{ field: CodeListField; index?: number; label: string }>((field) =>
     field.arrayLength
-      ? Array.from({ length: field.arrayLength }, (_, index) => ({ field, index, label: `${field.label} ${index + 1}` }))
+      ? Array.from({ length: field.arrayLength }, (_, index) => ({ field, index, label: codeArrayLabel(field, index) }))
       : [{ field, label: field.label }],
   );
-  const row = (cells: string[]) => cells.map((cell) => escapeCsvField(cell)).join(CSV_DELIMITER);
-  const content = [row(columns.map(({ label }) => label)), ...items.map((item) => row(columns.map(({ field, index }) => {
+  const header = columns.map(({ label }) => escapeCsvField(label)).join(CSV_DELIMITER);
+  const rows = items.map((item) => columns.map(({ field, index }) => {
     const value = item[field.key];
-    return displayValue(Array.isArray(value) && index !== undefined ? value[index] : value);
-  })))].join("\r\n");
+    const cell = Array.isArray(value) && index !== undefined ? value[index] : value;
+    return escapeCsvField(displayValue(cell), { numeric: typeof cell === "number" });
+  }).join(CSV_DELIMITER));
+  const content = [header, ...rows].join("\r\n");
   downloadBlob(new Blob([CSV_BOM, content], { type: "text/csv;charset=utf-8" }), `${metadata.key}.csv`);
 }
 
@@ -50,7 +54,9 @@ function CodeCell({ field, item }: { field: CodeListField; item: CodeItem }) {
       ? <Badge variant={field.key === "standaard" ? "secondary" : "outline"}>{field.label}</Badge>
       : <span className="text-muted-foreground">—</span>;
   }
-  return displayValue(value) || <span className="text-muted-foreground">—</span>;
+  const text = displayValue(value);
+  if (!text) return <span className="text-muted-foreground">—</span>;
+  return field.multiline ? <span className="block max-w-xs truncate">{text.replace(/\s+/g, " ")}</span> : text;
 }
 
 function CodeListTable({ metadata }: { metadata: CodeListMetadata }) {
@@ -76,8 +82,9 @@ function CodeListTable({ metadata }: { metadata: CodeListMetadata }) {
   }, [metadata.key, version]);
 
   const canWrite = data?.canWrite === true && metadata.canWrite;
+  const keyField = metadata.keyField ?? "kode";
   const search = query.trim().toLowerCase();
-  const items = data?.items.filter((item) => !search || matchesSearch(item, search)) ?? [];
+  const items = data?.items.filter((item) => !search || matchesSearch(item, keyField, search)) ?? [];
 
   function open(next: CodeListAction) {
     setError("");
@@ -90,9 +97,9 @@ function CodeListTable({ metadata }: { metadata: CodeListMetadata }) {
     setPending(true);
     setError("");
     try {
-      if (edit.kind === "create") await createCodeItem(metadata.key, { ...values, kode: String(values.kode) });
-      else if (edit.kind === "edit") await updateCodeItem(metadata.key, edit.item.kode, values);
-      else await deleteCodeItem(metadata.key, edit.item.kode);
+      if (edit.kind === "create") await createCodeItem(metadata.key, values);
+      else if (edit.kind === "edit") await updateCodeItem(metadata.key, String(edit.item[keyField]), values);
+      else await deleteCodeItem(metadata.key, String(edit.item[keyField]));
       setAction(undefined);
       setData(undefined);
       setLoadError("");
@@ -158,25 +165,32 @@ function CodeListTable({ metadata }: { metadata: CodeListMetadata }) {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {items.map((item) => (
-                  <TableRow key={item.kode}>
-                    {metadata.fields.map((field) => (
-                      <TableCell key={field.key} className={field.key === "kode" ? "font-semibold" : undefined}>
-                        <CodeCell field={field} item={item} />
-                      </TableCell>
-                    ))}
-                    {canWrite && (
-                      <TableCell className="text-right">
-                        {metadata.supportsUpdate && (
-                          <Button variant="ghost" size="icon-sm" title="Wijzigen" aria-label={`Wijzig ${item.kode}`}
-                            onClick={() => open({ kind: "edit", item })}><Pencil aria-hidden="true" /></Button>
-                        )}
-                        <Button variant="ghost" size="icon-sm" title="Verwijderen" aria-label={`Verwijder ${item.kode}`}
-                          onClick={() => open({ kind: "delete", item })}><Trash2 aria-hidden="true" /></Button>
-                      </TableCell>
-                    )}
-                  </TableRow>
-                ))}
+                {items.map((item) => {
+                  const key = String(item[keyField]);
+                  const fixed = metadata.key === "herstelstatus" && item.swVast === true;
+                  return (
+                    <TableRow key={key}>
+                      {metadata.fields.map((field) => (
+                        <TableCell key={field.key} className={field.key === keyField ? "font-semibold" : undefined}>
+                          <CodeCell field={field} item={item} />
+                        </TableCell>
+                      ))}
+                      {canWrite && (
+                        <TableCell className="text-right">
+                          {metadata.supportsUpdate && (
+                            <Button variant="ghost" size="icon-sm" title="Wijzigen" aria-label={`Wijzig ${key}`}
+                              onClick={() => open({ kind: "edit", item })}><Pencil aria-hidden="true" /></Button>
+                          )}
+                          <span title={fixed ? fixedStatusMessage : undefined}>
+                            <Button variant="ghost" size="icon-sm" title={fixed ? fixedStatusMessage : "Verwijderen"}
+                              aria-label={`Verwijder ${key}`} disabled={fixed}
+                              onClick={() => open({ kind: "delete", item })}><Trash2 aria-hidden="true" /></Button>
+                          </span>
+                        </TableCell>
+                      )}
+                    </TableRow>
+                  );
+                })}
               </TableBody>
             </Table>
           )}

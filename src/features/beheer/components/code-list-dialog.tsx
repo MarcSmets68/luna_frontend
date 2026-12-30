@@ -4,9 +4,19 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import type { CodeFields, CodeItem, CodeListField, CodeListMetadata, CodeValue } from "../types";
 
 export type CodeListAction = { kind: "create" } | { kind: "edit" | "delete"; item: CodeItem };
+
+export function codeArrayLabel(field: CodeListField, index: number) {
+  const language = field.multiline ? ["NL", "FR", "EN", "DE"][index] : undefined;
+  return `${field.label} ${language ?? index + 1}`;
+}
+
+function isNumeric(field: CodeListField) {
+  return field.type === "integer" || field.type === "decimal";
+}
 
 function fieldValue(field: CodeListField, item?: CodeItem): CodeValue {
   const value = item?.[field.key];
@@ -14,7 +24,7 @@ function fieldValue(field: CodeListField, item?: CodeItem): CodeValue {
   if (field.type === "string[]") {
     return Array.from({ length: field.arrayLength ?? 0 }, (_, index) => Array.isArray(value) ? value[index] ?? "" : "");
   }
-  return typeof value === "string" ? value : "";
+  return typeof value === "string" || typeof value === "number" ? String(value) : "";
 }
 
 export function CodeListDialog({ metadata, action, pending, error, onCancel, onSubmit }: {
@@ -26,8 +36,9 @@ export function CodeListDialog({ metadata, action, pending, error, onCancel, onS
   onSubmit: (fields: CodeFields) => void;
 }) {
   const item = action.kind === "create" ? undefined : action.item;
+  const keyField = metadata.keyField ?? "kode";
   const fields = metadata.fields.filter((field) =>
-    (field.editable || field.key === "kode") &&
+    (field.editable || field.key === keyField) &&
     (field.key !== "standaard" || metadata.supportsStandard) &&
     (field.key !== "passief" || metadata.supportsPassief),
   );
@@ -35,11 +46,13 @@ export function CodeListDialog({ metadata, action, pending, error, onCancel, onS
     fields.map((field) => [field.key, fieldValue(field, item)]),
   ));
   const isDelete = action.kind === "delete";
-  const submitted = action.kind === "edit"
-    ? Object.fromEntries(fields.filter((field) => field.key !== "kode" &&
-      JSON.stringify(values[field.key]) !== JSON.stringify(fieldValue(field, item)))
-      .map((field) => [field.key, values[field.key]]))
-    : values;
+  const submitted = Object.fromEntries(fields.flatMap<[string, CodeValue]>((field) => {
+    const value = values[field.key];
+    if (action.kind === "edit" && (field.key === keyField ||
+      JSON.stringify(value) === JSON.stringify(fieldValue(field, item)))) return [];
+    if (isNumeric(field)) return value === "" ? [] : [[field.key, Number(value)]];
+    return [[field.key, value]];
+  }));
   const unchanged = action.kind === "edit" && Object.keys(submitted).length === 0;
 
   function setField(key: string, value: CodeValue) {
@@ -52,7 +65,7 @@ export function CodeListDialog({ metadata, action, pending, error, onCancel, onS
         <DialogHeader>
           <DialogTitle>{isDelete ? "Code verwijderen" : action.kind === "create" ? "Code toevoegen" : "Code wijzigen"}</DialogTitle>
           <DialogDescription>
-            {isDelete ? `Wil je code ${item?.kode} uit ${metadata.label} verwijderen?` : metadata.label}
+            {isDelete ? `Wil je code ${item?.[keyField]} uit ${metadata.label} verwijderen?` : metadata.label}
           </DialogDescription>
         </DialogHeader>
         <form className="grid gap-4" onSubmit={(event) => {
@@ -67,27 +80,34 @@ export function CodeListDialog({ metadata, action, pending, error, onCancel, onS
                 if (field.type === "boolean") return (
                   <label key={field.key} className="flex items-center gap-2 font-medium">
                     <input type="checkbox" className="size-4 accent-primary" checked={value === true}
+                      disabled={metadata.key === "herstelstatus" && field.key === "swVast" && item?.swVast === true}
                       onChange={(event) => setField(field.key, event.target.checked)} />
                     {field.label}
                   </label>
                 );
-                if (Array.isArray(value)) return (
-                  <fieldset key={field.key} className="grid gap-2 sm:grid-cols-2">
-                    <legend className="mb-1 font-medium">{field.label}</legend>
-                    {value.map((text, index) => (
-                      <label key={index} className="grid gap-1 text-muted-foreground">
-                        {field.label} {index + 1}
-                        <Input value={text ?? ""} maxLength={field.maxLength}
-                          onChange={(event) => setField(field.key, value.map((current, position) => position === index ? event.target.value : current))} />
-                      </label>
-                    ))}
-                  </fieldset>
-                );
+                if (Array.isArray(value)) {
+                  const TranslationInput = field.multiline ? Textarea : Input;
+                  return (
+                    <fieldset key={field.key} className="grid gap-2 sm:grid-cols-2">
+                      <legend className="mb-1 font-medium">{field.label}</legend>
+                      {value.map((text, index) => (
+                        <label key={index} className="grid gap-1 text-muted-foreground">
+                          {codeArrayLabel(field, index)}
+                          <TranslationInput value={text ?? ""} maxLength={field.maxLength}
+                            onChange={(event) => setField(field.key, value.map((current, position) => position === index ? event.target.value : current))} />
+                        </label>
+                      ))}
+                    </fieldset>
+                  );
+                }
                 return (
                   <label key={field.key} className="grid gap-1.5 font-medium">
                     {field.label}
                     <Input value={typeof value === "string" ? value : ""} maxLength={field.maxLength}
-                      required={field.key === "kode"} readOnly={field.key === "kode" && action.kind === "edit"}
+                      type={isNumeric(field) ? "number" : "text"}
+                      step={field.type === "integer" ? "1" : field.type === "decimal" ? "0.01" : undefined}
+                      min={field.min}
+                      required={field.key === keyField} readOnly={field.key === keyField && action.kind === "edit"}
                       onChange={(event) => setField(field.key, event.target.value)} />
                   </label>
                 );
