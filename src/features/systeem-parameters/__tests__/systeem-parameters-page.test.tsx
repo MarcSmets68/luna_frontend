@@ -94,8 +94,9 @@ describe("SysteemParametersPage", () => {
   });
 
   it("sends only real changes, even across filtered sections, and uses the saved response", async () => {
-    const save = Promise.withResolvers<SysteemParameters>();
-    vi.mocked(updateSysteemParameters).mockReturnValue(save.promise);
+    let resolveSave!: (value: SysteemParameters) => void;
+    const save = new Promise<SysteemParameters>((resolve) => { resolveSave = resolve; });
+    vi.mocked(updateSysteemParameters).mockReturnValue(save);
     render(<SysteemParametersPage initialParameters={parameters} />);
     change("Telefoon", "0001");
     change("Telefoon", "0000");
@@ -108,7 +109,7 @@ describe("SysteemParametersPage", () => {
     expect(screen.getByRole("button", { name: "Opslaan…" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Annuleren" })).toBeDisabled();
 
-    save.resolve({ ...parameters, waarden: { ...parameters.waarden, dagen_lever: 9, swLijnen: false, telefoon: "0002" } });
+    resolveSave({ ...parameters, waarden: { ...parameters.waarden, dagen_lever: 9, swLijnen: false, telefoon: "0002" } });
     expect(await screen.findByRole("status")).toHaveTextContent("Systeemparameters opgeslagen.");
     change("Zoek parameters", "");
     expect(screen.getByRole("textbox", { name: "Telefoon" })).toHaveValue("0002");
