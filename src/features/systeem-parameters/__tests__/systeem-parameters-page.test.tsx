@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError, updateSysteemParameters } from "@/lib/api-client";
 import { SysteemParametersPage } from "../components/systeem-parameters-page";
@@ -77,6 +78,18 @@ describe("SysteemParametersPage", () => {
     change("Zoek parameters", "geen-fictief-resultaat");
     expect(screen.getByRole("status")).toHaveTextContent("Geen systeemparameters gevonden.");
     expect(screen.queryByRole("navigation", { name: "Parametergroepen" })).not.toBeInTheDocument();
+  });
+
+  it("does not save hidden edits when Enter is pressed in search", async () => {
+    const user = userEvent.setup();
+    render(<SysteemParametersPage initialParameters={parameters} />);
+    change("Telefoon", "0001");
+    const search = screen.getByRole("searchbox", { name: "Zoek parameters" });
+    await user.type(search, "mailkop");
+    expect(screen.queryByRole("textbox", { name: "Telefoon" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Opslaan" })).toBeEnabled();
+    await user.keyboard("{Enter}");
+    expect(updateSysteemParameters).not.toHaveBeenCalled();
   });
 
   it("sends only real changes, even across filtered sections, and uses the saved response", async () => {

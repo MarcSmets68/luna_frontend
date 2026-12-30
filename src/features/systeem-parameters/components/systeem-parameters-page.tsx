@@ -136,7 +136,10 @@ export function SysteemParametersPage({ initialParameters }: { initialParameters
               <div className="grid w-full gap-1.5 sm:w-80">
                 <label htmlFor="systeem-parameter-search" className="text-sm font-medium">Zoek parameters</label>
                 <Input id="systeem-parameter-search" type="search" placeholder="Zoek op label of veldnaam"
-                  value={search} onChange={(event) => setSearch(event.target.value)} />
+                  value={search} onChange={(event) => setSearch(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter") event.preventDefault();
+                  }} />
               </div>
               {parameters.canWrite ? (
                 <div className="flex items-center gap-2">
