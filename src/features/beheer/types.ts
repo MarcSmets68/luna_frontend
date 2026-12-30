@@ -5,6 +5,9 @@ export type CodeListField = {
   maxLength?: number;
   arrayLength?: number;
   min?: number;
+  max?: number;
+  exclusiveMin?: number;
+  decimals?: number;
   multiline?: boolean;
   editable: boolean;
 };

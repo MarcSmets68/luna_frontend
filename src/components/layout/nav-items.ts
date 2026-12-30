@@ -165,6 +165,7 @@ export const navItems: NavItem[] = [
     available: true,
     children: [
       { key: "beheer-codelijsten", label: "Codelijsten", href: "/beheer/codelijsten", available: true },
+      { key: "beheer-financieel", label: "Fiscaal & Financieel", href: "/beheer/financieel", available: true },
     ],
   },
   {
