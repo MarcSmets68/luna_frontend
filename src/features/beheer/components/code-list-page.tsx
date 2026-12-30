@@ -14,6 +14,7 @@ import { CSV_BOM, CSV_DELIMITER, escapeCsvField } from "@/lib/export/csv";
 import { downloadBlob } from "@/lib/export/download";
 import { createCodeItem, deleteCodeItem, getCodeItems, updateCodeItem } from "../api";
 import { financieelCategory, financieelGeenLeesrecht } from "../financieel";
+import { codeKeyFields } from "../types";
 import type { CodeFields, CodeItem, CodeListField, CodeListMetadata, CodeListResponse, CodeValue } from "../types";
 import { codeArrayLabel, CodeListDialog, type CodeListAction } from "./code-list-dialog";
 import { KleurLakTab } from "./kleur-lak-tab";
@@ -25,6 +26,13 @@ const kortingCategory = "kortingen-acties";
 const kleurLakCategory = "kleur-lak";
 const qcCategory = "qc-controlepunten";
 const fixedStatusMessage = "Vaste herstelstatus kan niet verwijderd worden.";
+const listWarnings: Record<string, string> = {
+  land: "Landen verwijderen is uitgeschakeld tot de databasefase.",
+  taal: "Talen verwijderen is uitgeschakeld tot de databasefase.",
+  mail_tekst: "Alleen Directie/Beheer kan mailteksten toevoegen of wijzigen. Verwijderen is niet mogelijk.",
+  privacy: "Alleen Directie/Beheer kan privacyteksten wijzigen.",
+  verkvwde: "Alleen Directie/Beheer kan verkoopsvoorwaarden wijzigen.",
+};
 
 function displayValue(value: CodeValue | undefined): string {
   if (Array.isArray(value)) return value.filter(Boolean).join(" · ");
@@ -32,16 +40,18 @@ function displayValue(value: CodeValue | undefined): string {
   return String(value ?? "");
 }
 
-function matchesSearch(item: CodeItem, keyField: string, query: string) {
-  return [item[keyField], item.omschr, item.naam, item.omschrijving,
-    ...(Array.isArray(item.vomschr) ? item.vomschr : []), ...(Array.isArray(item.opm) ? item.opm : [])]
+function matchesSearch(item: CodeItem, keyFields: string[], query: string) {
+  return [...keyFields.map((key) => item[key]), item.omschr, item.naam, item.omschrijving, item.stad,
+    ...(Array.isArray(item.vomschr) ? item.vomschr : []), ...(Array.isArray(item.opm) ? item.opm : [item.opm])]
     .some((value) => (typeof value === "string" || typeof value === "number") && String(value).toLowerCase().includes(query));
 }
 
 function exportCsv(metadata: CodeListMetadata, items: CodeItem[]) {
   const columns = metadata.fields.flatMap<{ field: CodeListField; index?: number; label: string }>((field) =>
     field.arrayLength
-      ? Array.from({ length: field.arrayLength }, (_, index) => ({ field, index, label: codeArrayLabel(field, index) }))
+      ? Array.from({ length: field.arrayLength }, (_, index) => ({
+        field, index, label: codeArrayLabel(field, index, metadata.category === "documentteksten"),
+      }))
       : [{ field, label: field.label }],
   );
   const header = columns.map(({ label }) => escapeCsvField(label)).join(CSV_DELIMITER);
@@ -94,11 +104,18 @@ function CodeListTable({ metadata }: { metadata: CodeListMetadata }) {
   }, [metadata.category, metadata.key, version]);
 
   const canWrite = data?.canWrite === true && data.writable !== false && metadata.canWrite && metadata.writable !== false;
+  const canCreate = canWrite && data.canCreate !== false && metadata.canCreate !== false;
   const canDelete = canWrite && data.canDelete !== false && metadata.canDelete !== false;
   const hasRowActions = canWrite && (metadata.supportsUpdate || canDelete);
-  const keyField = metadata.keyField ?? "kode";
+  const keyFields = codeKeyFields(metadata);
   const search = query.trim().toLowerCase();
-  const items = data?.items.filter((item) => !search || matchesSearch(item, keyField, search)) ?? [];
+  const items = data?.items.filter((item) => !search || matchesSearch(item, keyFields, search)) ?? [];
+  const warning = listWarnings[metadata.key];
+
+  function itemKey(item: CodeItem) {
+    const values = keyFields.map((field) => String(item[field]));
+    return values.length === 1 ? values[0] : values;
+  }
 
   function open(next: CodeListAction) {
     setError("");
@@ -107,13 +124,13 @@ function CodeListTable({ metadata }: { metadata: CodeListMetadata }) {
   }
 
   async function save(edit: CodeListAction, values: CodeFields) {
-    if (!canWrite || pending || (edit.kind === "delete" && !canDelete)) return;
+    if (!canWrite || pending || (edit.kind === "create" && !canCreate) || (edit.kind === "delete" && !canDelete)) return;
     setPending(true);
     setError("");
     try {
       if (edit.kind === "create") await createCodeItem(metadata.key, values);
-      else if (edit.kind === "edit") await updateCodeItem(metadata.key, String(edit.item[keyField]), values);
-      else await deleteCodeItem(metadata.key, String(edit.item[keyField]));
+      else if (edit.kind === "edit") await updateCodeItem(metadata.key, itemKey(edit.item), values);
+      else await deleteCodeItem(metadata.key, itemKey(edit.item));
       setAction(undefined);
       setData(undefined);
       setLoadError("");
@@ -128,6 +145,12 @@ function CodeListTable({ metadata }: { metadata: CodeListMetadata }) {
 
   return (
     <div className="space-y-4">
+      {warning && (
+        <aside className="flex items-start gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-sm">
+          <TriangleAlert aria-hidden="true" className="size-5 shrink-0 text-amber-600" />
+          <p>{warning}</p>
+        </aside>
+      )}
       <div className="flex flex-wrap items-end gap-3">
         <label className="grid w-full gap-1.5 text-sm font-medium sm:w-80">
           Zoek codes
@@ -149,7 +172,7 @@ function CodeListTable({ metadata }: { metadata: CodeListMetadata }) {
           }}>
             <Download aria-hidden="true" /> CSV exporteren
           </Button>
-          {canWrite && <Button onClick={() => open({ kind: "create" })}><Plus aria-hidden="true" /> Code toevoegen</Button>}
+          {canCreate && <Button onClick={() => open({ kind: "create" })}><Plus aria-hidden="true" /> Code toevoegen</Button>}
         </div>
       </div>
       {notice && <p role="status" className="rounded-lg border bg-muted/40 px-3 py-2 text-sm">{notice}</p>}
@@ -180,24 +203,25 @@ function CodeListTable({ metadata }: { metadata: CodeListMetadata }) {
               </TableHeader>
               <TableBody>
                 {items.map((item) => {
-                  const key = String(item[keyField]);
+                  const key = itemKey(item);
+                  const keyLabel = typeof key === "string" ? key : key.join(" · ");
                   const fixed = metadata.key === "herstelstatus" && item.swVast === true;
                   return (
-                    <TableRow key={key}>
+                    <TableRow key={typeof key === "string" ? key : JSON.stringify(key)}>
                       {metadata.fields.map((field) => (
-                        <TableCell key={field.key} className={field.key === keyField ? "font-semibold" : undefined}>
+                        <TableCell key={field.key} className={keyFields.includes(field.key) ? "font-semibold" : undefined}>
                           <CodeCell field={field} item={item} />
                         </TableCell>
                       ))}
                       {hasRowActions && (
                         <TableCell className="text-right">
                           {metadata.supportsUpdate && (
-                            <Button variant="ghost" size="icon-sm" title="Wijzigen" aria-label={`Wijzig ${key}`}
+                            <Button variant="ghost" size="icon-sm" title="Wijzigen" aria-label={`Wijzig ${keyLabel}`}
                               onClick={() => open({ kind: "edit", item })}><Pencil aria-hidden="true" /></Button>
                           )}
                           {canDelete && <span title={fixed ? fixedStatusMessage : undefined}>
                             <Button variant="ghost" size="icon-sm" title={fixed ? fixedStatusMessage : "Verwijderen"}
-                              aria-label={`Verwijder ${key}`} disabled={fixed}
+                              aria-label={`Verwijder ${keyLabel}`} disabled={fixed}
                               onClick={() => open({ kind: "delete", item })}><Trash2 aria-hidden="true" /></Button>
                           </span>}
                         </TableCell>
@@ -210,7 +234,7 @@ function CodeListTable({ metadata }: { metadata: CodeListMetadata }) {
           )}
         </>
       ) : <p role="status" className="border-t pt-4 text-sm text-muted-foreground">Codes laden…</p>}
-      {action && canWrite && (action.kind !== "delete" || canDelete) && (
+      {action && canWrite && (action.kind !== "create" || canCreate) && (action.kind !== "delete" || canDelete) && (
         <CodeListDialog metadata={metadata} action={action} pending={pending} error={error}
           onCancel={() => setAction(undefined)} onSubmit={(fields) => save(action, fields)} />
       )}

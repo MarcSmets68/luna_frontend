@@ -14,6 +14,12 @@ const categories = [
   { key: "kleur-lak", label: "Kleur & Lak" },
 ];
 
+const optionalCategories = [
+  financieelCategory,
+  { key: "regio-talen", label: "Regio & Talen" },
+  { key: "documentteksten", label: "Documentteksten" },
+];
+
 export async function CodelijstenRoute({ initialCategory }: { initialCategory?: string }) {
   const isFinancieel = initialCategory === financieelCategory.key;
   let data;
@@ -32,14 +38,14 @@ export async function CodelijstenRoute({ initialCategory }: { initialCategory?: 
     return <ApiErrorMessage error={error} pageName="de codelijsten" />;
   }
 
-  const visibleCategories = isFinancieel || data.lijsten.some((list) => list.category === financieelCategory.key)
-    ? [...categories, financieelCategory]
-    : categories;
+  const visibleCategories = [...categories, ...optionalCategories.filter(({ key }) =>
+    key === initialCategory || data.lijsten.some((list) => list.category === key),
+  )];
 
   return (
     <AppShell>
       <CodeListPage lists={data.lijsten} categories={visibleCategories} initialCategory={initialCategory}
-        title={isFinancieel ? financieelCategory.label : undefined} />
+        title={optionalCategories.find(({ key }) => key === initialCategory)?.label} />
     </AppShell>
   );
 }
