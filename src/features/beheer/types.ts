@@ -9,6 +9,8 @@ export type CodeListField = {
   exclusiveMin?: number;
   decimals?: number;
   multiline?: boolean;
+  createOnly?: boolean;
+  requiredOnCreate?: boolean;
   editable: boolean;
 };
 

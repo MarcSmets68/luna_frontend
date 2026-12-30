@@ -80,6 +80,13 @@ describe("SiktaConfigurator", () => {
     expect(await screen.findByRole("img", { name: "Nomaled" })).toHaveTextContent("Nomaled");
   });
 
+  it("links to Sikta-stamdata without navigating away from the draft", () => {
+    render(<SiktaConfigurator document={document} onClose={vi.fn()} onSaved={vi.fn()} />);
+    const link = screen.getByRole("link", { name: "Sikta-stamdata beheren (nieuw tabblad)" });
+    expect(link).toHaveAttribute("href", "/beheer/sikta");
+    expect(link).toHaveAttribute("target", "_blank");
+  });
+
   it("blocks confirming until the preview has no errors and sends its token", async () => {
     const user = userEvent.setup();
     const onSaved = vi.fn();

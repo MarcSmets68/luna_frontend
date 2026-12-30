@@ -18,6 +18,7 @@ const optionalCategories = [
   financieelCategory,
   { key: "regio-talen", label: "Regio & Talen" },
   { key: "documentteksten", label: "Documentteksten" },
+  { key: "sikta", label: "Sikta-stamdata" },
 ];
 
 export async function CodelijstenRoute({ initialCategory }: { initialCategory?: string }) {
