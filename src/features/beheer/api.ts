@@ -1,1 +1,1 @@
-export { createCodeItem, deleteCodeItem, getCodeItems, getCodeLists, updateCodeItem } from "@/lib/api-client";
+export { createCodeItem, deleteCodeItem, getCodeItem, getCodeItems, getCodeLists, updateCodeItem } from "@/lib/api-client";

@@ -5,12 +5,13 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { codeKeyFields } from "../types";
 import type { CodeFields, CodeItem, CodeListField, CodeListMetadata, CodeValue } from "../types";
 
 export type CodeListAction = { kind: "create" } | { kind: "edit" | "delete"; item: CodeItem };
 
-export function codeArrayLabel(field: CodeListField, index: number) {
-  const language = field.multiline ? ["NL", "FR", "EN", "DE"][index] : undefined;
+export function codeArrayLabel(field: CodeListField, index: number, localized = false) {
+  const language = localized || field.multiline ? ["NL", "FR", "EN", "DE"][index] : undefined;
   return `${field.label} ${language ?? index + 1}`;
 }
 
@@ -50,9 +51,9 @@ export function CodeListDialog({ metadata, action, pending, error, onCancel, onS
   onSubmit: (fields: CodeFields) => void;
 }) {
   const item = action.kind === "create" ? undefined : action.item;
-  const keyField = metadata.keyField ?? "kode";
+  const keyFields = codeKeyFields(metadata);
   const fields = metadata.fields.filter((field) =>
-    (field.editable || field.key === keyField) &&
+    (field.editable || keyFields.includes(field.key)) &&
     (field.key !== "standaard" || metadata.supportsStandard) &&
     (field.key !== "passief" || metadata.supportsPassief),
   );
@@ -63,7 +64,7 @@ export function CodeListDialog({ metadata, action, pending, error, onCancel, onS
   const isDelete = action.kind === "delete";
   const submitted = Object.fromEntries(fields.flatMap<[string, CodeValue]>((field) => {
     const value = values[field.key];
-    if (action.kind === "edit" && (field.key === keyField ||
+    if (action.kind === "edit" && (keyFields.includes(field.key) ||
       JSON.stringify(value) === JSON.stringify(fieldValue(field, item)))) return [];
     if (isNumeric(field)) return value === "" ? [] : [[field.key, Number(value)]];
     return [[field.key, value]];
@@ -81,7 +82,7 @@ export function CodeListDialog({ metadata, action, pending, error, onCancel, onS
         <DialogHeader>
           <DialogTitle>{isDelete ? "Code verwijderen" : action.kind === "create" ? "Code toevoegen" : "Code wijzigen"}</DialogTitle>
           <DialogDescription>
-            {isDelete ? `Wil je code ${item?.[keyField]} uit ${metadata.label} verwijderen?` : metadata.label}
+            {isDelete ? `Wil je code ${keyFields.map((key) => item?.[key]).join(" · ")} uit ${metadata.label} verwijderen?` : metadata.label}
           </DialogDescription>
         </DialogHeader>
         <form noValidate className="grid gap-4" onSubmit={(event) => {
@@ -93,6 +94,10 @@ export function CodeListDialog({ metadata, action, pending, error, onCancel, onS
               return;
             }
             for (const field of fields) {
+              if (action.kind === "create" && keyFields.includes(field.key) && !String(values[field.key] ?? "").trim()) {
+                setValidationError(`Geef een waarde op voor ${field.label}.`);
+                return;
+              }
               const value = submitted[field.key];
               if (!isNumeric(field) || typeof value !== "number") continue;
               const message = numberError(field, value);
@@ -125,7 +130,7 @@ export function CodeListDialog({ metadata, action, pending, error, onCancel, onS
                       <legend className="mb-1 font-medium">{field.label}</legend>
                       {value.map((text, index) => (
                         <label key={index} className="grid gap-1 text-muted-foreground">
-                          {codeArrayLabel(field, index)}
+                          {codeArrayLabel(field, index, metadata.category === "documentteksten")}
                           <TranslationInput value={text ?? ""} maxLength={field.maxLength}
                             onChange={(event) => setField(field.key, value.map((current, position) => position === index ? event.target.value : current))} />
                         </label>
@@ -133,6 +138,14 @@ export function CodeListDialog({ metadata, action, pending, error, onCancel, onS
                     </fieldset>
                   );
                 }
+                const isKey = keyFields.includes(field.key);
+                if (field.multiline && !isKey) return (
+                  <label key={field.key} className="grid gap-1.5 font-medium">
+                    {field.label}
+                    <Textarea value={typeof value === "string" ? value : ""} maxLength={field.maxLength}
+                      onChange={(event) => setField(field.key, event.target.value)} />
+                  </label>
+                );
                 return (
                   <label key={field.key} className="grid gap-1.5 font-medium">
                     {field.label}
@@ -141,8 +154,8 @@ export function CodeListDialog({ metadata, action, pending, error, onCancel, onS
                       step={field.type === "integer" ? "1" : field.type === "decimal" ? (10 ** -(field.decimals ?? 2)).toFixed(field.decimals ?? 2) : undefined}
                       min={field.min}
                       max={field.max}
-                      required={field.key === keyField || (action.kind === "create" && metadata.key === "munt" && field.key === "koers")}
-                      readOnly={field.key === keyField && action.kind === "edit"}
+                      required={isKey || (action.kind === "create" && metadata.key === "munt" && field.key === "koers")}
+                      readOnly={isKey && action.kind === "edit"}
                       onChange={(event) => setField(field.key, event.target.value)} />
                   </label>
                 );
