@@ -77,8 +77,23 @@ describe("nav-items", () => {
     expect(filterNavItems(items, session)).toEqual(items);
   });
 
-  it("does not filter without a session or in everyone-admin mode", () => {
-    expect(filterNavItems(navItems, null)).toEqual(navItems);
+  it("keeps other routes visible without a session, and all routes visible in everyone-admin mode", () => {
+    expect(filterNavItems(navItems, null)).toEqual(navItems.map((item) =>
+      item.key === "systeem" ? { ...item, children: item.children?.filter((child) => child.key !== "systeem-parameters") } : item,
+    ));
     expect(filterNavItems(navItems, { ...session, admin: false, everyoneAdminActive: true })).toEqual(navItems);
+  });
+
+  it.each([
+    [0, false, false],
+    [1, false, true],
+    [2, false, false],
+    [3, undefined, false],
+    [3, true, true],
+  ])("shows system parameters for niveau %i, admin=%s: %s", (niveau, admin, allowed) => {
+    const systeem = filterNavItems(navItems, { ...session, niveau, admin }).find((item) => item.key === "systeem");
+    expect(systeem?.children?.map((item) => item.href)).toEqual(
+      allowed ? ["/systeem/gebruikers", "/systeem/parameters"] : ["/systeem/gebruikers"],
+    );
   });
 });

@@ -52,7 +52,7 @@ export function Sidebar({ className, onNavigate }: { className?: string; onNavig
   const lakorderOpvolgingEnabled = useContext(LakorderOpvolgingContext);
   const visibleItems = filterNavItems(navItems, session);
   const [openKeys, setOpenKeys] = useState<string[]>(() =>
-    visibleItems.filter((item) => isItemActive(item, pathname)).map((item) => item.key)
+    navItems.filter((item) => isItemActive(item, pathname)).map((item) => item.key)
   );
 
   function toggleOpen(key: string) {
