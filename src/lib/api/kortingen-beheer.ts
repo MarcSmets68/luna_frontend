@@ -34,7 +34,8 @@ const acties = "/actie";
 
 function itemPath(base: string, field: string, key: string, suffix = "") {
   const encoded = pathSegment(key);
-  return key === "." || key === ".." || /[/\\;]/.test(key)
+  const hasAsciiControl = [...key].some((char) => char.charCodeAt(0) < 32 || char.charCodeAt(0) === 127);
+  return key === "." || key === ".." || /[/\\;]/.test(key) || hasAsciiControl
     ? `${base}${suffix}?${field}=${encoded}`
     : `${base}/${encoded}${suffix}`;
 }

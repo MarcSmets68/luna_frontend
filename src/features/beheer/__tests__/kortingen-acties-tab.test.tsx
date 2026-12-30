@@ -227,7 +227,7 @@ describe("P3 PASOE requests", () => {
     const fetchMock = vi.fn(async () => new Response("{}"));
     vi.stubGlobal("fetch", fetchMock);
     try {
-      for (const key of ["A/B", "A\\B", "A;B", ".", ".."]) {
+      for (const key of ["A/B", "A\\B", "A;B", ".", "..", "A\tB"]) {
         await real.deleteBasisKorting(key);
         await real.deleteActie(key);
         await real.applyBasisKorting(key, { klnr: 101, confirm: false });
