@@ -88,7 +88,7 @@ export function CodeListDialog({ metadata, action, pending, error, onCancel, onS
           event.preventDefault();
           if (pending || unchanged) return;
           if (!isDelete) {
-            if (action.kind === "create" && metadata.key === "munt" && submitted.koers === undefined) {
+            if (metadata.key === "munt" && (values.koers === undefined || values.koers === "")) {
               setValidationError("Geef een koers op.");
               return;
             }
