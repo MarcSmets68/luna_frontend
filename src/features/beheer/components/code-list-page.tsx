@@ -15,10 +15,14 @@ import { downloadBlob } from "@/lib/export/download";
 import { createCodeItem, deleteCodeItem, getCodeItems, updateCodeItem } from "../api";
 import type { CodeFields, CodeItem, CodeListField, CodeListMetadata, CodeListResponse, CodeValue } from "../types";
 import { codeArrayLabel, CodeListDialog, type CodeListAction } from "./code-list-dialog";
+import { KleurLakTab } from "./kleur-lak-tab";
 import { KortingenActiesTab } from "./kortingen-acties-tab";
+import { QCControlepuntenTab } from "./qc-controlepunten-tab";
 
 type Category = { key: string; label: string };
 const kortingCategory = "kortingen-acties";
+const kleurLakCategory = "kleur-lak";
+const qcCategory = "qc-controlepunten";
 const fixedStatusMessage = "Vaste herstelstatus kan niet verwijderd worden.";
 
 function displayValue(value: CodeValue | undefined): string {
@@ -28,9 +32,9 @@ function displayValue(value: CodeValue | undefined): string {
 }
 
 function matchesSearch(item: CodeItem, keyField: string, query: string) {
-  return [item[keyField], item.omschr, item.naam,
+  return [item[keyField], item.omschr, item.naam, item.omschrijving,
     ...(Array.isArray(item.vomschr) ? item.vomschr : []), ...(Array.isArray(item.opm) ? item.opm : [])]
-    .some((value) => typeof value === "string" && value.toLowerCase().includes(query));
+    .some((value) => (typeof value === "string" || typeof value === "number") && String(value).toLowerCase().includes(query));
 }
 
 function exportCsv(metadata: CodeListMetadata, items: CodeItem[]) {
@@ -83,7 +87,9 @@ function CodeListTable({ metadata }: { metadata: CodeListMetadata }) {
     return () => { active = false; };
   }, [metadata.key, version]);
 
-  const canWrite = data?.canWrite === true && metadata.canWrite;
+  const canWrite = data?.canWrite === true && data.writable !== false && metadata.canWrite && metadata.writable !== false;
+  const canDelete = canWrite && data.canDelete !== false && metadata.canDelete !== false;
+  const hasRowActions = canWrite && (metadata.supportsUpdate || canDelete);
   const keyField = metadata.keyField ?? "kode";
   const search = query.trim().toLowerCase();
   const items = data?.items.filter((item) => !search || matchesSearch(item, keyField, search)) ?? [];
@@ -95,7 +101,7 @@ function CodeListTable({ metadata }: { metadata: CodeListMetadata }) {
   }
 
   async function save(edit: CodeListAction, values: CodeFields) {
-    if (!canWrite || pending) return;
+    if (!canWrite || pending || (edit.kind === "delete" && !canDelete)) return;
     setPending(true);
     setError("");
     try {
@@ -163,7 +169,7 @@ function CodeListTable({ metadata }: { metadata: CodeListMetadata }) {
               <TableHeader>
                 <TableRow>
                   {metadata.fields.map((field) => <TableHead key={field.key}>{field.label}</TableHead>)}
-                  {canWrite && <TableHead className="text-right">Acties</TableHead>}
+                  {hasRowActions && <TableHead className="text-right">Acties</TableHead>}
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -177,17 +183,17 @@ function CodeListTable({ metadata }: { metadata: CodeListMetadata }) {
                           <CodeCell field={field} item={item} />
                         </TableCell>
                       ))}
-                      {canWrite && (
+                      {hasRowActions && (
                         <TableCell className="text-right">
                           {metadata.supportsUpdate && (
                             <Button variant="ghost" size="icon-sm" title="Wijzigen" aria-label={`Wijzig ${key}`}
                               onClick={() => open({ kind: "edit", item })}><Pencil aria-hidden="true" /></Button>
                           )}
-                          <span title={fixed ? fixedStatusMessage : undefined}>
+                          {canDelete && <span title={fixed ? fixedStatusMessage : undefined}>
                             <Button variant="ghost" size="icon-sm" title={fixed ? fixedStatusMessage : "Verwijderen"}
                               aria-label={`Verwijder ${key}`} disabled={fixed}
                               onClick={() => open({ kind: "delete", item })}><Trash2 aria-hidden="true" /></Button>
-                          </span>
+                          </span>}
                         </TableCell>
                       )}
                     </TableRow>
@@ -198,7 +204,7 @@ function CodeListTable({ metadata }: { metadata: CodeListMetadata }) {
           )}
         </>
       ) : <p role="status" className="border-t pt-4 text-sm text-muted-foreground">Codes laden…</p>}
-      {action && canWrite && (
+      {action && canWrite && (action.kind !== "delete" || canDelete) && (
         <CodeListDialog metadata={metadata} action={action} pending={pending} error={error}
           onCancel={() => setAction(undefined)} onSubmit={(fields) => save(action, fields)} />
       )}
@@ -217,6 +223,18 @@ export function CodeListPage({ lists, categories, initialCategory, title = "Code
   const [selectedLists, setSelectedLists] = useState<Record<string, string>>({});
   const options = lists.filter((list) => list.category === category);
   const selected = options.find((list) => list.key === selectedLists[category]) ?? options[0];
+  const codelijsten = selected ? (
+    <div className="space-y-4">
+      <label className="grid w-full gap-1.5 text-sm font-medium sm:w-80">
+        Codelijst
+        <select className="h-9 rounded-lg border border-input bg-card px-3 shadow-xs" value={selected.key}
+          onChange={(event) => setSelectedLists({ ...selectedLists, [category]: event.target.value })}>
+          {options.map((list) => <option key={list.key} value={list.key}>{list.label}</option>)}
+        </select>
+      </label>
+      <CodeListTable key={selected.key} metadata={selected} />
+    </div>
+  ) : <p className="text-sm text-muted-foreground">Er zijn geen codelijsten in deze categorie.</p>;
 
   return (
     <>
@@ -226,21 +244,14 @@ export function CodeListPage({ lists, categories, initialCategory, title = "Code
           <Tabs value={category} onValueChange={setCategory}>
             <TabsList aria-label="Categorie">
               {categories.map(({ key, label }) => <TabsTrigger value={key} key={key}>{label}</TabsTrigger>)}
+              <TabsTrigger value={qcCategory}>QC-controlepunten</TabsTrigger>
               <TabsTrigger value={kortingCategory}>Kortingen &amp; Acties</TabsTrigger>
             </TabsList>
             <TabsContent key={category} value={category}>
-              {category === kortingCategory ? <KortingenActiesTab /> : selected ? (
-                <div className="space-y-4">
-                  <label className="grid w-full gap-1.5 text-sm font-medium sm:w-80">
-                    Codelijst
-                    <select className="h-9 rounded-lg border border-input bg-card px-3 shadow-xs" value={selected.key}
-                      onChange={(event) => setSelectedLists({ ...selectedLists, [category]: event.target.value })}>
-                      {options.map((list) => <option key={list.key} value={list.key}>{list.label}</option>)}
-                    </select>
-                  </label>
-                  <CodeListTable key={selected.key} metadata={selected} />
-                </div>
-              ) : <p className="text-sm text-muted-foreground">Er zijn geen codelijsten in deze categorie.</p>}
+              {category === kortingCategory ? <KortingenActiesTab />
+                : category === kleurLakCategory ? <KleurLakTab codelijsten={codelijsten} />
+                : category === qcCategory ? <QCControlepuntenTab />
+                : codelijsten}
             </TabsContent>
           </Tabs>
         </CardContent>

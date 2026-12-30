@@ -57,6 +57,19 @@ describe("/api/backend proxy route", () => {
     expect(fetchMock).toHaveBeenLastCalledWith(`${BACKEND}${path}`, expect.objectContaining({ body, method: "POST" }));
   });
 
+  it("forwards authenticated P4 lists and same-origin composite writes with intact query keys", async () => {
+    const headers = { cookie: "luna.auth.token=abc", origin: "http://localhost:3000" };
+    await expect(GET(request("/kleur-lak/afwerkingen", { headers }))).resolves.toHaveProperty("status", 200);
+    expect(sent()[0]).toBe(`${BACKEND}/kleur-lak/afwerkingen`);
+    const path = "/kleur-lak/qc-controlepunten?profielgroep=A%2FB%25&swComplex=false&lijnnr=100";
+    const body = '{"swInfo":true}';
+    await expect(PUT(request(path, { method: "PUT", body, headers }))).resolves.toHaveProperty("status", 200);
+    expect(fetchMock).toHaveBeenLastCalledWith(`${BACKEND}${path}`, expect.objectContaining({ body, method: "PUT" }));
+    await expect(PUT(request(path, { method: "PUT", body, headers: { ...headers, origin: "https://elsewhere.example" } })))
+      .resolves.toHaveProperty("status", 403);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
   it("forwards only the authenticated same-origin form pricing POST", async () => {
     const path = "/pricing/formulier";
     const body = '{"document":"bon","regels":[]}';
