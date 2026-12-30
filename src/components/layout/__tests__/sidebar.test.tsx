@@ -89,6 +89,20 @@ describe("Sidebar", () => {
     expect(screen.getByRole("link", { current: "page" })).toHaveAccessibleName(activeLink);
   });
 
+  it("opens Systeem on the parameters page when an authorised session arrives", () => {
+    pathname.mockReturnValue("/systeem/parameters");
+    try {
+      const { rerender } = render(<Sidebar />);
+      expect(screen.queryByRole("link", { name: "Systeemparameters" })).not.toBeInTheDocument();
+      saveSession({ kode: "TEST", naam: "Testgebruiker", niveau: 1, everyoneAdminActive: false, expiresAt: "2099-01-01T00:00:00Z" });
+      rerender(<Sidebar />);
+      expect(screen.getByRole("button", { name: "Systeem" })).toHaveAttribute("aria-expanded", "true");
+      expect(screen.getByRole("link", { current: "page" })).toHaveAccessibleName("Systeemparameters");
+    } finally {
+      pathname.mockReturnValue("/");
+    }
+  });
+
   it.each([
     ["development", "1", "Lakproduktie opvolging"],
     ["development", undefined, "Lakproduktie"],

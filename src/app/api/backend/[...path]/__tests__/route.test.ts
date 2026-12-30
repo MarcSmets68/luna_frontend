@@ -85,6 +85,26 @@ describe("/api/backend proxy route", () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
+  it("forwards only authenticated GET and same-origin PUT for the exact P7 system parameters route", async () => {
+    const path = "/systeem/parameters";
+    const headers = { cookie: "luna.auth.token=v1:test:abc", origin: "http://localhost:3000", "content-type": "application/json" };
+    const response = await GET(request(path, { headers }));
+    expect(response.status).toBe(200);
+    expect(response.headers.get("cache-control")).toBe("private, no-store");
+    expect(sent()[0]).toBe(`${BACKEND}${path}`);
+    const body = '{"swLijnen":false}';
+    await expect(PUT(request(path, { method: "PUT", headers, body }))).resolves.toHaveProperty("status", 200);
+    expect(fetchMock).toHaveBeenLastCalledWith(`${BACKEND}${path}`, expect.objectContaining({
+      method: "PUT", body, headers: { "X-Auth-Token": "abc", "content-type": "application/json" },
+    }));
+    await expect(GET(request(path))).resolves.toHaveProperty("status", 401);
+    await expect(PUT(request(path, { method: "PUT", body, headers: { ...headers, origin: "https://elsewhere.example" } })))
+      .resolves.toHaveProperty("status", 403);
+    await expect(DELETE(request(path, { method: "DELETE", headers }))).resolves.toHaveProperty("status", 405);
+    await expect(GET(request("/systeem/gebruikers", { headers }))).resolves.toHaveProperty("status", 404);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
   it("routes a production session to production with its original token", async () => {
     vi.stubEnv("API_BASE_URL_PRODUCTION", "http://production-fixture/web");
     await expect(GET(request("/klant", { headers: { cookie: "luna.auth.token=v1:production:abc", "X-Luna-Environment": "production" } })))

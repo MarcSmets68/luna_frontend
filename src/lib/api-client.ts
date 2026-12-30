@@ -22,4 +22,5 @@ export * from "./api/orders";
 export * from "./api/pakbonnen";
 export * from "./api/plaatsingen";
 export * from "./api/rapportage";
+export * from "./api/systeem-parameters";
 export * from "./api/voorraad";

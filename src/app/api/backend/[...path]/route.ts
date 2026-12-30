@@ -60,7 +60,7 @@ function isSafeSegment(raw: string): boolean {
 }
 
 function isAllowedPath(path: string): boolean {
-  if (path === "/pricing/formulier") return true;
+  if (path === "/pricing/formulier" || path === "/systeem/parameters") return true;
   if (!path.startsWith("/")) return false;
   const segments = path.slice(1).split("/");
   if (!segments.every(isSafeSegment) || !RESOURCES.has(segments[0])) return false;
@@ -106,6 +106,10 @@ async function forward(request: NextRequest): Promise<NextResponse> {
   }
 
   const isRead = request.method === "GET" || request.method === "HEAD";
+  const isSysteemParameters = path === "/systeem/parameters";
+  if (isSysteemParameters && !isRead && request.method !== "PUT") {
+    return json(405, "Deze methode is niet toegestaan voor systeemparameters.");
+  }
   if (!isRead && (path === "/gebruiker" || path.startsWith("/gebruiker/"))) {
     return json(405, "De gebruikerslijst is alleen-lezen.");
   }
@@ -143,7 +147,7 @@ async function forward(request: NextRequest): Promise<NextResponse> {
     headers: {
       "content-type": upstream.headers.get("content-type") ?? "application/json",
       ...(attachment ? { "content-disposition": attachment } : {}),
-      ...(path.startsWith("/documenten/") || path === "/factuur/boekhoudexport" || isLakexport
+      ...(path.startsWith("/documenten/") || path === "/factuur/boekhoudexport" || isLakexport || isSysteemParameters
         ? { "cache-control": "private, no-store" } : {}),
     },
   });

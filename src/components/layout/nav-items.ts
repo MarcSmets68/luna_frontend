@@ -8,16 +8,18 @@ export type NavItem = {
   available: boolean;
   maxNiveau?: number;
   adminOnly?: boolean;
+  directieBeheerOnly?: boolean;
   /** Optional submenu items, shown inline (accordion-style) under the parent. */
   children?: NavItem[];
 };
 
 export function filterNavItems(items: NavItem[], session: Session | null): NavItem[] {
-  if (!session || session.everyoneAdminActive) return items;
+  if (session?.everyoneAdminActive) return items;
 
   return items.flatMap((item) => {
-    if ((item.maxNiveau !== undefined && session.niveau > item.maxNiveau) ||
-      (item.adminOnly && session.admin === false)) return [];
+    if (item.directieBeheerOnly && session?.niveau !== 1 && session?.admin !== true) return [];
+    if (session && ((item.maxNiveau !== undefined && session.niveau > item.maxNiveau) ||
+      (item.adminOnly && session.admin === false))) return [];
     if (!item.children?.length) return [item];
 
     const children = filterNavItems(item.children, session);
@@ -177,6 +179,7 @@ export const navItems: NavItem[] = [
     available: true,
     children: [
       { key: "systeem-gebruikers", label: "Gebruikers", href: "/systeem/gebruikers", available: true },
+      { key: "systeem-parameters", label: "Systeemparameters", href: "/systeem/parameters", available: true, directieBeheerOnly: true },
     ],
   },
   { key: "dev-users", label: "Users (dev)", href: "/dev-users", available: true },
