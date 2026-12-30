@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { PageHeader } from "@/components/ui/page-header";
 import { Textarea } from "@/components/ui/textarea";
 import { ApiError, updateSysteemParameters } from "@/lib/api-client";
+import { useUnsavedChanges } from "@/lib/unsaved-changes";
 import type {
   SysteemParameterChanges,
   SysteemParameterField,
@@ -101,6 +102,7 @@ export function SysteemParametersPage({ initialParameters }: { initialParameters
   const { changes, invalidField } = collectChanges(parameters, draft);
   const changeCount = Object.keys(changes).length;
   const dirty = changeCount > 0 || !!invalidField;
+  useUnsavedChanges(dirty);
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();

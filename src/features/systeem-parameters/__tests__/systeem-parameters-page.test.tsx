@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError, updateSysteemParameters } from "@/lib/api-client";
+import { confirmNavigation, UNSAVED_CHANGES_MESSAGE } from "@/lib/unsaved-changes";
 import { SysteemParametersPage } from "../components/systeem-parameters-page";
 import type { SysteemParameters } from "../types";
 
@@ -113,6 +114,31 @@ describe("SysteemParametersPage", () => {
     expect(screen.getByRole("textbox", { name: "Telefoon" })).toHaveValue("0002");
     expect(screen.getByRole("spinbutton", { name: "Dagen levering" })).toHaveValue(9);
     expect(screen.getByRole("button", { name: "Opslaan" })).toBeDisabled();
+  });
+
+  it("warns before leaving with unsaved edits and stops warning after saving or canceling", async () => {
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+    vi.mocked(updateSysteemParameters).mockResolvedValue({
+      ...parameters, waarden: { ...parameters.waarden, telefoon: "0001" },
+    });
+    try {
+      render(<SysteemParametersPage initialParameters={parameters} />);
+      expect(confirmNavigation()).toBe(true);
+      expect(confirm).not.toHaveBeenCalled();
+      change("Telefoon", "0001");
+      expect(confirmNavigation()).toBe(false);
+      expect(confirm).toHaveBeenCalledWith(UNSAVED_CHANGES_MESSAGE);
+      fireEvent.click(screen.getByRole("button", { name: "Opslaan" }));
+      expect(await screen.findByRole("status")).toHaveTextContent("Systeemparameters opgeslagen.");
+      expect(confirmNavigation()).toBe(true);
+      change("Dagen levering", "");
+      expect(confirmNavigation()).toBe(false);
+      fireEvent.click(screen.getByRole("button", { name: "Annuleren" }));
+      expect(confirmNavigation()).toBe(true);
+      expect(confirm).toHaveBeenCalledTimes(2);
+    } finally {
+      confirm.mockRestore();
+    }
   });
 
   it("disables previously editable inputs and hides save actions if canWrite is false", () => {
