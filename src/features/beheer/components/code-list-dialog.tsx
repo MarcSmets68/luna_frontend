@@ -18,6 +18,20 @@ function isNumeric(field: CodeListField) {
   return field.type === "integer" || field.type === "decimal";
 }
 
+function numberError(field: CodeListField, value: number) {
+  const { key, type, min, max, exclusiveMin, decimals } = field;
+  if (!Number.isFinite(value)) return `${key} is geen geldig getal.`;
+  if (type === "integer" && (!Number.isInteger(value) || value < -2147483648 || value > 2147483647)) {
+    return `${key} moet een geldig geheel getal zijn.`;
+  }
+  if (min !== undefined && value < min) return `${key} moet minimaal ${min} zijn.`;
+  if (max !== undefined && value > max) return `${key} mag maximaal ${max} zijn.`;
+  if (exclusiveMin !== undefined && value <= exclusiveMin) return `${key} moet groter zijn dan ${exclusiveMin}.`;
+  if (decimals !== undefined && value !== Number(value.toFixed(decimals))) {
+    return `${key} mag maximaal ${decimals} decimalen hebben.`;
+  }
+}
+
 function fieldValue(field: CodeListField, item?: CodeItem): CodeValue {
   const value = item?.[field.key];
   if (field.type === "boolean") return value === true;
@@ -45,6 +59,7 @@ export function CodeListDialog({ metadata, action, pending, error, onCancel, onS
   const [values, setValues] = useState<CodeFields>(() => Object.fromEntries(
     fields.map((field) => [field.key, fieldValue(field, item)]),
   ));
+  const [validationError, setValidationError] = useState("");
   const isDelete = action.kind === "delete";
   const submitted = Object.fromEntries(fields.flatMap<[string, CodeValue]>((field) => {
     const value = values[field.key];
@@ -56,6 +71,7 @@ export function CodeListDialog({ metadata, action, pending, error, onCancel, onS
   const unchanged = action.kind === "edit" && Object.keys(submitted).length === 0;
 
   function setField(key: string, value: CodeValue) {
+    setValidationError("");
     setValues((previous) => ({ ...previous, [key]: value }));
   }
 
@@ -68,9 +84,26 @@ export function CodeListDialog({ metadata, action, pending, error, onCancel, onS
             {isDelete ? `Wil je code ${item?.[keyField]} uit ${metadata.label} verwijderen?` : metadata.label}
           </DialogDescription>
         </DialogHeader>
-        <form className="grid gap-4" onSubmit={(event) => {
+        <form noValidate className="grid gap-4" onSubmit={(event) => {
           event.preventDefault();
           if (pending || unchanged) return;
+          if (!isDelete) {
+            if (metadata.key === "munt" && (values.koers === undefined || values.koers === "")) {
+              setValidationError("Geef een koers op.");
+              return;
+            }
+            for (const field of fields) {
+              const value = submitted[field.key];
+              if (!isNumeric(field) || typeof value !== "number") continue;
+              const message = numberError(field, value);
+              if (message) {
+                setValidationError(message);
+                return;
+              }
+            }
+            if (!event.currentTarget.reportValidity()) return;
+          }
+          setValidationError("");
           onSubmit(submitted);
         }}>
           {!isDelete && (
@@ -105,16 +138,18 @@ export function CodeListDialog({ metadata, action, pending, error, onCancel, onS
                     {field.label}
                     <Input value={typeof value === "string" ? value : ""} maxLength={field.maxLength}
                       type={isNumeric(field) ? "number" : "text"}
-                      step={field.type === "integer" ? "1" : field.type === "decimal" ? "0.01" : undefined}
+                      step={field.type === "integer" ? "1" : field.type === "decimal" ? (10 ** -(field.decimals ?? 2)).toFixed(field.decimals ?? 2) : undefined}
                       min={field.min}
-                      required={field.key === keyField} readOnly={field.key === keyField && action.kind === "edit"}
+                      max={field.max}
+                      required={field.key === keyField || (action.kind === "create" && metadata.key === "munt" && field.key === "koers")}
+                      readOnly={field.key === keyField && action.kind === "edit"}
                       onChange={(event) => setField(field.key, event.target.value)} />
                   </label>
                 );
               })}
             </fieldset>
           )}
-          {error && <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-destructive">{error}</p>}
+          {(validationError || error) && <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-destructive">{validationError || error}</p>}
           <DialogFooter>
             <Button type="button" variant="outline" disabled={pending} onClick={onCancel}>Annuleren</Button>
             <Button type="submit" variant={isDelete ? "destructive" : "default"} disabled={pending || unchanged}>

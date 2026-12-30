@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Download, LockKeyhole, Pencil, Plus, Search, Trash2 } from "lucide-react";
+import { Download, LockKeyhole, Pencil, Plus, Search, Trash2, TriangleAlert } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -13,6 +13,7 @@ import { ApiError } from "@/lib/api-client";
 import { CSV_BOM, CSV_DELIMITER, escapeCsvField } from "@/lib/export/csv";
 import { downloadBlob } from "@/lib/export/download";
 import { createCodeItem, deleteCodeItem, getCodeItems, updateCodeItem } from "../api";
+import { financieelCategory, financieelGeenLeesrecht } from "../financieel";
 import type { CodeFields, CodeItem, CodeListField, CodeListMetadata, CodeListResponse, CodeValue } from "../types";
 import { codeArrayLabel, CodeListDialog, type CodeListAction } from "./code-list-dialog";
 import { KleurLakTab } from "./kleur-lak-tab";
@@ -80,12 +81,17 @@ function CodeListTable({ metadata }: { metadata: CodeListMetadata }) {
     getCodeItems(metadata.key).then(
       (response) => { if (active) setData(response); },
       (error) => {
-        if (active) setLoadError(error instanceof ApiError && error.backendMessage
-          ? error.backendMessage : "De codes konden niet worden geladen.");
+        if (!active) return;
+        if (metadata.category === financieelCategory.key && error instanceof ApiError && error.status === 403) {
+          setLoadError(financieelGeenLeesrecht);
+        } else {
+          setLoadError(error instanceof ApiError && error.backendMessage
+            ? error.backendMessage : "De codes konden niet worden geladen.");
+        }
       },
     );
     return () => { active = false; };
-  }, [metadata.key, version]);
+  }, [metadata.category, metadata.key, version]);
 
   const canWrite = data?.canWrite === true && data.writable !== false && metadata.canWrite && metadata.writable !== false;
   const canDelete = canWrite && data.canDelete !== false && metadata.canDelete !== false;
@@ -234,7 +240,9 @@ export function CodeListPage({ lists, categories, initialCategory, title = "Code
       </label>
       <CodeListTable key={selected.key} metadata={selected} />
     </div>
-  ) : <p className="text-sm text-muted-foreground">Er zijn geen codelijsten in deze categorie.</p>;
+  ) : category === financieelCategory.key
+    ? <p role="alert" className="text-sm text-destructive">{financieelGeenLeesrecht}</p>
+    : <p className="text-sm text-muted-foreground">Er zijn geen codelijsten in deze categorie.</p>;
 
   return (
     <>
@@ -248,6 +256,12 @@ export function CodeListPage({ lists, categories, initialCategory, title = "Code
               <TabsTrigger value={kortingCategory}>Kortingen &amp; Acties</TabsTrigger>
             </TabsList>
             <TabsContent key={category} value={category}>
+              {category === financieelCategory.key && selected && (
+                <aside className="mb-4 flex items-start gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-sm">
+                  <TriangleAlert aria-hidden="true" className="size-5 shrink-0 text-amber-600" />
+                  <p><strong>Let op:</strong> Wijzigingen in deze codelijsten kunnen gevolgen hebben voor de boekhouding, Peppol-facturen, btw-berekeningen en prijzen. Controleer de gevolgen voordat je wijzigingen opslaat.</p>
+                </aside>
+              )}
               {category === kortingCategory ? <KortingenActiesTab />
                 : category === kleurLakCategory ? <KleurLakTab codelijsten={codelijsten} />
                 : category === qcCategory ? <QCControlepuntenTab />
