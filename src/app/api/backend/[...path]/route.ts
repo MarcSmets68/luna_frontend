@@ -22,6 +22,7 @@ const RESOURCES = new Set([
   "artikelbeheer",
   "bestelorder",
   "bon",
+  "codes",
   "dashboard",
   "dev-users",
   "documenten",

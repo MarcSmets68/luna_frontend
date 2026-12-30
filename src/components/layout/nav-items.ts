@@ -159,6 +159,15 @@ export const navItems: NavItem[] = [
     ],
   },
   {
+    key: "beheer",
+    label: "Beheer",
+    href: "/beheer/codelijsten",
+    available: true,
+    children: [
+      { key: "beheer-codelijsten", label: "Codelijsten", href: "/beheer/codelijsten", available: true },
+    ],
+  },
+  {
     key: "systeem",
     label: "Systeem",
     href: "/systeem/gebruikers",

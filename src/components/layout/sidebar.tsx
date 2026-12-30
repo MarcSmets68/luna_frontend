@@ -41,6 +41,7 @@ const icons: Record<string, LucideIcon> = {
   scheduling: CalendarDays,
   reports: BarChart3,
   speciaal: Wrench,
+  beheer: Settings2,
   systeem: Settings2,
   "dev-users": Settings2,
 };
