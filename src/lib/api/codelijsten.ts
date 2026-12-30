@@ -3,11 +3,11 @@ import { pathSegment, request } from "./http";
 
 const listPath = (list: string) => `/codes/${pathSegment(list)}`;
 
-function itemPath(list: string, code: string): string {
+function itemPath(list: string, key: string): string {
   const base = listPath(list);
-  const encoded = pathSegment(code);
+  const encoded = pathSegment(key);
   // The PASOE proxy rejects path separators, path parameters and dot segments.
-  return code === "." || code === ".." || /[/\\;]/.test(code)
+  return key === "." || key === ".." || /[/\\;]/.test(key)
     ? `${base}?kode=${encoded}`
     : `${base}/${encoded}`;
 }
@@ -20,14 +20,14 @@ export function getCodeItems(list: string) {
   return request<CodeListResponse>("GET", listPath(list));
 }
 
-export function createCodeItem(list: string, fields: CodeItem) {
+export function createCodeItem(list: string, fields: CodeFields) {
   return request<CodeItem>("POST", listPath(list), { body: fields });
 }
 
-export function updateCodeItem(list: string, code: string, fields: CodeFields) {
-  return request<CodeItem>("PUT", itemPath(list, code), { body: fields });
+export function updateCodeItem(list: string, key: string, fields: CodeFields) {
+  return request<CodeItem>("PUT", itemPath(list, key), { body: fields });
 }
 
-export function deleteCodeItem(list: string, code: string) {
-  return request<{ deleted: boolean }>("DELETE", itemPath(list, code));
+export function deleteCodeItem(list: string, key: string) {
+  return request<{ deleted: boolean }>("DELETE", itemPath(list, key));
 }

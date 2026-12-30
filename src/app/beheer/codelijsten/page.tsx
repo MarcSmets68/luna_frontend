@@ -7,6 +7,7 @@ import { CodeListPage } from "@/features/beheer/components/code-list-page";
 const categories = [
   { key: "klant-verkoop", label: "Klant & Verkoop" },
   { key: "artikelen-projecten", label: "Artikelen & Projecten" },
+  { key: "voorwaarden", label: "Voorwaarden & Statussen" },
 ];
 
 export default async function CodelijstenRoute() {
