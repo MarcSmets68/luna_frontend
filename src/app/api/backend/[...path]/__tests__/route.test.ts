@@ -47,6 +47,16 @@ describe("/api/backend proxy route", () => {
     expect(sent()[0]).toBe(`${BACKEND}/artikel/a%20b%25`);
   });
 
+  it("forwards P3 action reads and discount previews with special keys in the query", async () => {
+    const headers = { cookie: "luna.auth.token=abc", origin: "http://localhost:3000" };
+    await expect(GET(request("/actie?alleenActief=true", { headers }))).resolves.toHaveProperty("status", 200);
+    expect(sent()[0]).toBe(`${BACKEND}/actie?alleenActief=true`);
+    const path = "/korting/basis/toepassen?kode=A%2FB";
+    const body = '{"klnr":1,"confirm":false}';
+    await expect(POST(request(path, { method: "POST", body, headers }))).resolves.toHaveProperty("status", 200);
+    expect(fetchMock).toHaveBeenLastCalledWith(`${BACKEND}${path}`, expect.objectContaining({ body, method: "POST" }));
+  });
+
   it("forwards only the authenticated same-origin form pricing POST", async () => {
     const path = "/pricing/formulier";
     const body = '{"document":"bon","regels":[]}';

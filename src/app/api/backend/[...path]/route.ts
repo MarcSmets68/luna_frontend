@@ -17,6 +17,7 @@ import { normalizePasoeQuery } from "@/lib/api/pasoe-query";
 
 const PREFIX = "/api/backend";
 const RESOURCES = new Set([
+  "actie",
   "ai-search",
   "artikel",
   "artikelbeheer",
@@ -31,6 +32,7 @@ const RESOURCES = new Set([
   "herstel",
   "inventaris",
   "klant",
+  "korting",
   "lakproduktie",
   "leverancier",
   "leveranciersprijslijst",

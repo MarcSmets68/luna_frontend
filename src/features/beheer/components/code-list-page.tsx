@@ -15,8 +15,10 @@ import { downloadBlob } from "@/lib/export/download";
 import { createCodeItem, deleteCodeItem, getCodeItems, updateCodeItem } from "../api";
 import type { CodeFields, CodeItem, CodeListField, CodeListMetadata, CodeListResponse, CodeValue } from "../types";
 import { codeArrayLabel, CodeListDialog, type CodeListAction } from "./code-list-dialog";
+import { KortingenActiesTab } from "./kortingen-acties-tab";
 
 type Category = { key: string; label: string };
+const kortingCategory = "kortingen-acties";
 const fixedStatusMessage = "Vaste herstelstatus kan niet verwijderd worden.";
 
 function displayValue(value: CodeValue | undefined): string {
@@ -204,13 +206,14 @@ function CodeListTable({ metadata }: { metadata: CodeListMetadata }) {
   );
 }
 
-export function CodeListPage({ lists, categories, title = "Codelijsten", description = "Raadpleeg en beheer de stamcodes per codelijst." }: {
+export function CodeListPage({ lists, categories, initialCategory, title = "Codelijsten", description = "Raadpleeg en beheer de stamcodes per codelijst." }: {
   lists: CodeListMetadata[];
   categories: Category[];
+  initialCategory?: string;
   title?: string;
   description?: string;
 }) {
-  const [category, setCategory] = useState(categories[0]?.key ?? "");
+  const [category, setCategory] = useState(initialCategory ?? categories[0]?.key ?? kortingCategory);
   const [selectedLists, setSelectedLists] = useState<Record<string, string>>({});
   const options = lists.filter((list) => list.category === category);
   const selected = options.find((list) => list.key === selectedLists[category]) ?? options[0];
@@ -220,27 +223,26 @@ export function CodeListPage({ lists, categories, title = "Codelijsten", descrip
       <PageHeader section="Beheer" title={title}>{description}</PageHeader>
       <Card>
         <CardContent>
-          {!categories.length ? <p className="text-sm text-muted-foreground">Er zijn geen codelijsten beschikbaar.</p> : (
-            <Tabs value={category} onValueChange={setCategory}>
-              <TabsList aria-label="Categorie">
-                {categories.map(({ key, label }) => <TabsTrigger value={key} key={key}>{label}</TabsTrigger>)}
-              </TabsList>
-              <TabsContent key={category} value={category}>
-                {selected ? (
-                  <div className="space-y-4">
-                    <label className="grid w-full gap-1.5 text-sm font-medium sm:w-80">
-                      Codelijst
-                      <select className="h-9 rounded-lg border border-input bg-card px-3 shadow-xs" value={selected.key}
-                        onChange={(event) => setSelectedLists({ ...selectedLists, [category]: event.target.value })}>
-                        {options.map((list) => <option key={list.key} value={list.key}>{list.label}</option>)}
-                      </select>
-                    </label>
-                    <CodeListTable key={selected.key} metadata={selected} />
-                  </div>
-                ) : <p className="text-sm text-muted-foreground">Er zijn geen codelijsten in deze categorie.</p>}
-              </TabsContent>
-            </Tabs>
-          )}
+          <Tabs value={category} onValueChange={setCategory}>
+            <TabsList aria-label="Categorie">
+              {categories.map(({ key, label }) => <TabsTrigger value={key} key={key}>{label}</TabsTrigger>)}
+              <TabsTrigger value={kortingCategory}>Kortingen &amp; Acties</TabsTrigger>
+            </TabsList>
+            <TabsContent key={category} value={category}>
+              {category === kortingCategory ? <KortingenActiesTab /> : selected ? (
+                <div className="space-y-4">
+                  <label className="grid w-full gap-1.5 text-sm font-medium sm:w-80">
+                    Codelijst
+                    <select className="h-9 rounded-lg border border-input bg-card px-3 shadow-xs" value={selected.key}
+                      onChange={(event) => setSelectedLists({ ...selectedLists, [category]: event.target.value })}>
+                      {options.map((list) => <option key={list.key} value={list.key}>{list.label}</option>)}
+                    </select>
+                  </label>
+                  <CodeListTable key={selected.key} metadata={selected} />
+                </div>
+              ) : <p className="text-sm text-muted-foreground">Er zijn geen codelijsten in deze categorie.</p>}
+            </TabsContent>
+          </Tabs>
         </CardContent>
       </Card>
     </>
